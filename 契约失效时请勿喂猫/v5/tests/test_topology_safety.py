@@ -13,7 +13,7 @@ from engine.core import Entity, World, apply_atom
 from engine.events import Event, EventLog, dump_log, replay
 from engine.resolve import resolve
 from engine.rules import submit
-from engine.seed import load
+from engine.seed import load, build
 from stories.s6_parcel_station.scenario import DEFAULT_SEED
 
 
@@ -116,6 +116,37 @@ class TopologySafetyTests(unittest.TestCase):
         self.assertEqual(json.loads(dump_log(log)), [row])
         with self.assertRaises(ValueError):
             replay(fixture, log)
+
+    def test_bad_ancestor_types_and_unknown_child_keys_reject_as_checkpoint_errors(self):
+        for invalid in ({}, [], ["room"], 7):
+            with self.subTest(invalid=invalid):
+                w = fixture()
+                # box -> small -> malformed parent, reached inside the loop.
+                w.parent["box"] = "small"
+                w.parent["small"] = invalid
+                before = w.digest()
+                with self.assertRaises(ValueError):
+                    w.validate_parent("box", "small")
+                with self.assertRaises(checkpoint.CheckpointError):
+                    checkpoint.restore(checkpoint.snapshot(w, EventLog()))
+                self.assertEqual(w.digest(), before)
+        w = fixture()
+        w.parent["unregistered"] = "room"
+        with self.assertRaises(checkpoint.CheckpointError):
+            checkpoint.restore(checkpoint.snapshot(w, EventLog()))
+
+    def test_seed_cycles_refused_but_forward_parent_succeeds(self):
+        base = {"story": "topology", "places": [{"id": "room", "name": "屋"}]}
+        for objects in ([{"id": "a", "name": "盒", "parent": "a"}],
+                        [{"id": "a", "name": "盒", "parent": "b"},
+                         {"id": "b", "name": "箱", "parent": "a"}]):
+            with self.assertRaises(ValueError):
+                build({**base, "objects": objects})
+        w = build({**base, "objects": [{"id": "a", "name": "盒", "parent": "b"},
+                                       {"id": "b", "name": "箱", "parent": "room"}]})
+        self.assertEqual(w.container("a"), "b")
+        self.assertEqual(w.place_of("a"), "room")
+        w.validate_topology()
 
 
 if __name__ == "__main__":

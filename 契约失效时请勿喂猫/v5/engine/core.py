@@ -93,6 +93,8 @@ class World:
         seen = {eid}
         cur = parent
         while cur is not None:
+            if not isinstance(cur, str):
+                raise ValueError("包含关系的祖先必须是已登记实体")
             if cur in seen:
                 raise ValueError("包含关系不能形成自身或后代环")
             if cur not in self.entities:

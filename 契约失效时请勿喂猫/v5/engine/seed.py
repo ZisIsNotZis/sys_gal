@@ -97,6 +97,7 @@ def build(seed: dict[str, Any]) -> World:
         if not progressed:
             raise ValueError(f"种子的父子关系成环或指向不存在的父：{[r['id'] for r in pending]}")
 
+    world.validate_topology()
     for item in seed.get("schedule", []):
         world.schedule_effect(int(item["at"]), dict(item["effect"]))
     return world
