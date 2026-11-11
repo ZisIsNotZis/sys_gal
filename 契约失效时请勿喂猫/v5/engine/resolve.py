@@ -66,14 +66,43 @@ def visible(world: World, viewer: str) -> list[str]:
     return [e for e in world.entities if e != viewer and nameable(world, viewer, e)]
 
 
+def heard_name_claims(world: World, viewer: str, eid: str) -> list[dict]:
+    """Perceiver-local reported labels; this table never certifies an identity."""
+    if world.kind_of(eid) != "person":
+        return []
+    book = world.get(viewer, "address_book")
+    if not isinstance(book, dict):
+        return []
+    rows = book.get(eid)
+    if not isinstance(rows, list):
+        return []
+    return [row for row in rows if isinstance(row, dict)
+            and row.get("speaker") == eid and row.get("kind") in ("name", "surname")
+            and isinstance(row.get("label"), str) and row["label"].strip()
+            and isinstance(row.get("source"), str) and row["source"]]
+
+
+def claimed_name_label(claim: dict) -> str:
+    label = ("姓" if claim["kind"] == "surname" else "") + claim["label"]
+    return f"自称{label}的人"
+
+
+def claimed_address_forms(claim: dict) -> tuple[str, str]:
+    return claim["label"], claimed_name_label(claim)
+
+
 def known_but_unseen(world: World, viewer: str, ref: str) -> list[str]:
+    from .render import refer
     out = []
-    for eid in world.knowledge.get(viewer, []):
+    book = world.get(viewer, "address_book")
+    learned = list(book) if isinstance(book, dict) else []
+    prior = world.knowledge.get(viewer, [])
+    for eid in dict.fromkeys([*prior, *learned]):
         if (eid in world.entities and private_access(world, viewer, eid)
                 and not nameable(world, viewer, eid)):
-            ent = world.entities[eid]
-            if _name_score(ent, normalize(ref)):
-                out.append(ent.name)
+            claimed = any(normalize(ref) in claimed_address_forms(row) for row in heard_name_claims(world, viewer, eid))
+            if (eid in prior and _name_score(world.entities[eid], normalize(ref))) or claimed:
+                out.append(refer(world, viewer, eid))
     return out
 
 
@@ -117,20 +146,24 @@ def _name_score(ent, ref: str) -> int:
 
 
 def _score(world: World, viewer: str, eid: str, ref: str) -> int:
-    """3 = 名字正好对上；2 = 说法里含有名字；1 = 名字里含有说法。"""
+    """Names need prior knowledge or an actually received local name claim."""
     ent = world.entities[eid]
+    from .render import effective_prose
+    normalized = normalize(ref)
+    claimed = any(normalized in claimed_address_forms(row) for row in heard_name_claims(world, viewer, eid))
+    if claimed:
+        return 3
     if ent.kind == "person" and eid != viewer and eid not in world.knowledge.get(viewer, []):
-        return 3 if ref in ("那个人", "有人", "这个人") else 0
-    ref = normalize(ref)
-    named = _name_score(ent, ref)
+        if ref in ("那个人", "有人", "这个人"):
+            return 3
+        prose = effective_prose(world, eid)
+        return 1 if len(normalized) >= 2 and normalized in prose else 0
+    named = _name_score(ent, normalized)
     if named:
         return named
-    # A room mentioning a thing does not become that thing. Whole-room prose
-    # may identify the room; fragments describe objects, not their surroundings.
-    from .render import effective_prose
     prose = effective_prose(world, eid)
-    if len(ref) >= 2 and ref in prose and (
-            ent.kind != "place" or ref == prose):
+    if len(normalized) >= 2 and normalized in prose and (
+            ent.kind != "place" or normalized == prose):
         return 1
     return 0
 
@@ -156,17 +189,23 @@ def resolve(world: World, actor: str, ref: str) -> Resolution:
         if known:
             return Resolution(False, reason=f"{ref}你现在看不见",
                               hints=[f"你知道它，但它不在眼前：{known[0]}"])
-        here = [world.entities[e].name for e in visible(world, actor)]
+        from .render import describe
+        here = [describe(world, e, actor) for e in visible(world, actor)]
         return Resolution(
             False,
             reason=f"这里没有一样东西叫「{ref}」",
             hints=["眼前能看见：" + ("、".join(here) if here else "什么都没有")],
         )
     if len(cands) > 1:
+        from .render import describe, refer
+        if any(world.kind_of(e) == "person" for e in cands):
+            return Resolution(False, reason=f"「{ref}」对应不止一个在场的人，不能确定你指谁",
+                              hints=["请用更明确的可见外貌或位置区分："
+                                     + "；".join(describe(world, e, actor) for e in cands)])
         cands.sort()
         chosen = cands[0]
         return Resolution(True, eid=chosen,
-                          note=f"这里有 {len(cands)} 样东西都对得上「{ref}」，你指的是{world.entities[chosen].name}")
+                          note=f"这里有 {len(cands)} 样东西都对得上「{ref}」，你指的是{refer(world, actor, chosen)}")
     return Resolution(True, eid=cands[0])
 
 

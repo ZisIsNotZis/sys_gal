@@ -12,8 +12,8 @@ from dataclasses import replace
 from typing import Any
 
 from engine.core import World
-from engine.render import describe, refer
-from engine.resolve import in_sight, inner_place, private_access, resolve, visible
+from engine.render import describe, effective_prose, refer
+from engine.resolve import claimed_address_forms, heard_name_claims, in_sight, inner_place, private_access, resolve, visible
 from engine.rules import Ctx, Rule, register
 from engine.surface import clock_label, judgment_record
 from library.stocktake import stocktake
@@ -544,7 +544,34 @@ def _speak_hints(ctx: Ctx) -> list[str]:
 
 
 def _speak_atoms(ctx: Ctx) -> list[dict[str, Any]]:
-    return []
+    # A deliberately narrow self-report is a label claim, never canonical identity.
+    text = ctx.args["text"]
+    if not isinstance(text, str):
+        return []
+    match = re.fullmatch(r"我(叫|姓)([^\s「」。，！？；：,.!?;:]{1,32})[。.!！]?", text.strip())
+    if match is None:
+        return []
+    kind = "name" if match.group(1) == "叫" else "surname"
+    label = match.group(2)
+    w = ctx.world
+    to = ctx.args.get("to")
+    recipients = ([to] if to else [p for p in _people(w) if p != ctx.actor
+                  and w.place_of(p) == w.place_of(ctx.actor) and in_sight(w, p, ctx.actor)])
+    delivered = dict(_speak_render(ctx))
+    atoms = []
+    for recipient in recipients:
+        if recipient not in delivered:
+            continue
+        old = w.get(recipient, "address_book")
+        book = copy.deepcopy(old) if isinstance(old, dict) else {}
+        previous = book.get(ctx.actor)
+        rows = list(previous) if isinstance(previous, list) else []
+        rows.append({"speaker": ctx.actor, "label": label, "kind": kind,
+                     "source": delivered[recipient], "heard_at": w.clock,
+                     "place": w.place_of(recipient)})
+        book[ctx.actor] = rows
+        atoms.append({"op": "set", "e": recipient, "k": "address_book", "v": book})
+    return atoms
 
 
 def _speak_render(ctx: Ctx) -> list[tuple[str, str]]:
@@ -796,38 +823,49 @@ def _retell_render(ctx: Ctx) -> list[tuple[str, str]]:
     return out
 
 
-def resolve_looks(world: World, actor: str, ref: str) -> str | None:
-    """无名指称：不认识的人只能靠看得见的样子来叫；名字与 id 都叫不动他。"""
+def _look_candidates(world: World, actor: str, ref: str) -> list[str]:
     hits: list[str] = []
     for eid in visible(world, actor):
         if world.kind_of(eid) != "person":
             continue
         ent = world.entities[eid]
         known = eid in world.knowledge.get(actor, [])
-        text = f"{ent.prose} {ent.name}" if known else ent.prose
-        if ref in text or any(ref in a for a in ent.aliases):
+        text = effective_prose(world, eid) + (f" {ent.name}" if known else "")
+        labels = [label for row in heard_name_claims(world, actor, eid) for label in claimed_address_forms(row)]
+        aliases = [a for a in ent.aliases if known or a not in (ent.name, ent.id)]
+        if ref in text or ref in labels or any(ref in a for a in aliases):
             hits.append(eid)
-    return sorted(hits)[0] if hits else None
+    return sorted(hits)
+
+
+def resolve_looks(world: World, actor: str, ref: str) -> str | None:
+    """An appearance identifies at most one currently visible body, not its name."""
+    hits = _look_candidates(world, actor, ref)
+    return hits[0] if len(hits) == 1 else None
 
 
 def _hail_when(ctx: Ctx) -> str | None:
-    w = ctx.world
     if not ctx.args.get("text"):
         return "你什么也没说"
     who = ctx.args.get("who") or ""
     if not who:
         return "你不知道该冲谁喊"
-    if resolve_looks(w, ctx.actor, who) is None:
+    hits = _look_candidates(ctx.world, ctx.actor, who)
+    if len(hits) > 1:
+        return f"「{who}」对应不止一个在场的人，不能确定你要喊谁"
+    if not hits:
         return f"你看不出「{who}」指的是谁"
     return None
 
 
+def _hail_hints(ctx: Ctx) -> list[str]:
+    people = _look_candidates(ctx.world, ctx.actor, ctx.args.get("who") or "")
+    return ["请用可见外貌或位置区分：" + "；".join(describe(ctx.world, e, ctx.actor) for e in people)]
+
+
 def _hail_atoms(ctx: Ctx) -> list[dict[str, Any]]:
-    w = ctx.world
-    eid = resolve_looks(w, ctx.actor, ctx.args.get("who") or "")
-    if eid is None:
-        return []
-    return [{"op": "know", "e": ctx.actor, "v": eid}]
+    # Shouting at somebody does not reveal or certify their name.
+    return []
 
 
 def _hail_render(ctx: Ctx) -> list[tuple[str, str]]:
@@ -838,7 +876,7 @@ def _hail_render(ctx: Ctx) -> list[tuple[str, str]]:
     if eid is None:
         return [(ctx.actor, f"你冲着「{who}」喊了一声，没人应。")]
     ent = w.entities[eid]
-    out = [(ctx.actor, f"你冲着{ent.prose}喊了一声：「{text}」"),
+    out = [(ctx.actor, f"你冲着{effective_prose(w, eid)}喊了一声：「{text}」"),
            (eid, f"有人冲你喊了一声：「{text}」")]
     for p in _onlookers(w, ctx.actor, eid):
         if p != eid:

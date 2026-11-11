@@ -19,7 +19,7 @@ import yaml
 import library  # noqa: F401
 from engine.core import ATOM_OPS
 from engine.events import EventLog, replay
-from engine.resolve import resolve
+from engine.resolve import heard_name_claims, resolve
 from engine.rules import submit
 from engine.seed import load
 from engine.surface import clock_label
@@ -45,7 +45,7 @@ class EndingTests(unittest.TestCase):
         cls.sums = {v: summary(run) for v, run in cls.runs.items()}
 
     def test_each_path_has_a_readable_ending(self):
-        expected = {"a": "查出了是谁", "b": "没有人再查",
+        expected = {"a": "听到自称", "b": "没有人再查",
                     "c": "记录被改", "d": "大家装作没看见"}
         for variant, token in expected.items():
             self.assertIn(token, self.sums[variant]["结局"], self.sums[variant]["结局"])
@@ -183,11 +183,40 @@ class AnonymousReferenceTests(unittest.TestCase):
         self.assertEqual(resolve_looks(world, "bride", "穿灰夹克的男人"), STRANGER_ID)
         self.assertIsNone(resolve_looks(world, "bride", "stranger"))
 
-    def test_recognizing_him_does_not_tell_the_rest_of_the_room(self):
-        world = play("a").world
-        self.assertIn(STRANGER_ID, world.knowledge["bride"])
+    def test_private_self_report_only_binds_a_claimed_label_for_the_actual_listener(self):
+        run = play("a")
+        world = run.world
+        self.assertNotIn(STRANGER_ID, world.knowledge["bride"])
+        claims = heard_name_claims(world, "bride", STRANGER_ID)
+        self.assertEqual(claims[-1]["label"], EXTRA_NAME)
+        self.assertIn("看不见", resolve(world, "bride", EXTRA_NAME).reason)
         for other in ("groom", "best_man", "maid", "manager"):
             self.assertNotIn(STRANGER_ID, world.knowledge[other], other)
+            self.assertEqual(heard_name_claims(world, other, STRANGER_ID), [])
+        self.assertIn("尚未核实", run.summary["结局"])
+        self.assertNotIn("查出了是谁", run.summary["结局"])
+
+    def test_hailing_without_a_reply_does_not_learn_a_name(self):
+        world = load(DEFAULT_SEED)
+        before = list(world.knowledge["bride"])
+        result = submit(world, EventLog(), "bride", "hail",
+                        {"who": "穿灰夹克的男人", "text": "你就是陈明？"})
+        self.assertTrue(result.ok)
+        self.assertEqual(world.knowledge["bride"], before)
+        self.assertFalse(resolve(world, "bride", EXTRA_NAME).ok)
+
+    def test_refusing_to_self_report_does_not_make_the_ending_claim_an_identity(self):
+        original = scenario.SCRIPTS["a"]
+        scenario.SCRIPTS["a"] = [(actor, verb, {**args, "text": "我不想告诉你。"})
+            if actor == STRANGER_ID and verb == "speak" and args.get("text") == "我叫陈明。"
+            else (actor, verb, args) for actor, verb, args in original]
+        try:
+            run = play("a")
+        finally:
+            scenario.SCRIPTS["a"] = original
+        self.assertFalse(run.summary["有人听到当事人自称同名"])
+        self.assertNotIn("听到自称", run.summary["结局"])
+        self.assertNotIn("查出了是谁", run.summary["结局"])
 
 
 class RecordAuthorityTests(unittest.TestCase):

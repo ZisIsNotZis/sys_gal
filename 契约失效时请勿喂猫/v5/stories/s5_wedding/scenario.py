@@ -133,7 +133,7 @@ _AFTERNOON: list[tuple[str, str, dict[str, Any]]] = [
 ]
 
 SCRIPTS: dict[str, list[tuple[str, str, dict[str, Any]]]] = {
-    # A：记账的人发现多了一个名字，经理当众问，伴郎说见过，新娘把名字对上了人
+    # A：一条离线可达性：记账人发现名字后，新娘问灰夹克的人，对方选择私下自报同名
     "a": [
         *_OPENING,
         ("bookkeeper", "read", {"target": "签到本"}),
@@ -145,6 +145,7 @@ SCRIPTS: dict[str, list[tuple[str, str, dict[str, Any]]]] = {
         ("manager", "announce", {"text": "签到本上多了个名字，叫陈明，名单上没有这个人。谁见过？"}),
         ("best_man", "announce", {"text": "早上我看见一个穿灰夹克的男人从签到台那边过来。"}),
         ("bride", "hail", {"who": "穿灰夹克的男人", "text": "你就是本子上写的陈明？"}),
+        ("stranger", "speak", {"to": "婚纱", "text": "我叫陈明。"}),
         *_GUESTS,
         ("", NEXT, {}),
         ("", NEXT, {}),
@@ -299,18 +300,25 @@ def _readers(run: Run) -> list[str]:
     return seen
 
 
-def _knowers(run: Run) -> list[str]:
-    """谁把那个生面孔认了下来（`hail` 把这个人记进了他的知识）。"""
-    w = run.world
-    return [p for p in w.entities
-            if w.kind_of(p) == "person" and STRANGER_ID in w.knowledge.get(p, [])]
+def _claim_hearers(run: Run) -> list[tuple[str, dict[str, Any]]]:
+    """A received self-report with the same spelling is not verified identity."""
+    from engine.resolve import heard_name_claims
+    heard = []
+    for person in run.world.entities:
+        if run.world.kind_of(person) != "person":
+            continue
+        matches = [row for row in heard_name_claims(run.world, person, STRANGER_ID)
+                   if row["kind"] == "name" and row["label"] == EXTRA_NAME]
+        if matches:
+            heard.append((person, matches[-1]))
+    return heard
 
 
 def _ending(facts: dict[str, Any]) -> str:
     """结局只由 `facts` 里的几件事拼出；没有第五件，也不从路径名取。"""
-    if facts["有人把名字对上了人"]:
-        return (f"查出了是谁：{facts['对上的人']}在{facts['对上时在哪']}"
-                f"认出了那个穿灰夹克的，签到本上多出来的那一行总算有了主")
+    if facts["有人听到当事人自称同名"]:
+        return (f"听到自称：{facts['听到自称的人']}在{facts['听到时所在']}"
+                f"听见穿灰夹克的人自称「{facts['自称的名字']}」，与本子上的名字相同；身份尚未核实")
     if facts["本子改过"]:
         return (f"记录被改：签到本上那一行被擦掉了，纸面上留下一片灰；"
                 f"本子最后一行的字是「{facts['最后一行的字']}」")
@@ -324,16 +332,17 @@ def _ending(facts: dict[str, Any]) -> str:
 def summary(run: Run) -> dict[str, Any]:
     w = run.world
     rows = w.get(SIGNIN_ID, "marks") or []
-    knowers = _knowers(run)
+    hearers = _claim_hearers(run)
     close_at = _close_at(run)
     facts: dict[str, Any] = {
         "签到本上多出来的名字": EXTRA_NAME if any(EXTRA_NAME in r.get("text", "") for r in rows)
                                 else "已经被抹掉",
         "最后一行的字": rows[-1]["text"] if rows else "空白",
-        "有人把名字对上了人": bool(knowers),
-        "对上的人": w.entities[knowers[0]].name if knowers else "没有人",
-        "对上时在哪": (w.entities[w.place_of(knowers[0])].name
-                       if knowers and w.place_of(knowers[0]) else "不知何处"),
+        "有人听到当事人自称同名": bool(hearers),
+        "听到自称的人": w.entities[hearers[0][0]].name if hearers else "没有人",
+        "听到时所在": (w.entities[hearers[0][1]["place"]].name
+                       if hearers and hearers[0][1].get("place") in w.entities else "不知何处"),
+        "自称的名字": EXTRA_NAME if hearers else "没有自报",
         "读过本子的人": len(_readers(run)),
         "本子改过": bool(w.get(SIGNIN_ID, "smudge")),
         "散场时间": clock_label(close_at, w.date) if close_at is not None else "还没到散场",

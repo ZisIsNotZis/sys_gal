@@ -55,6 +55,10 @@ def refer(world: World, viewer: str, eid: str) -> str:
         return "某样东西"
     if eid == viewer or ent.kind != "person" or eid in world.knowledge.get(viewer, []):
         return ent.name
+    from .resolve import claimed_name_label, heard_name_claims
+    claims = heard_name_claims(world, viewer, eid)
+    if claims:
+        return claimed_name_label(claims[-1])
     return "那个人"
 
 

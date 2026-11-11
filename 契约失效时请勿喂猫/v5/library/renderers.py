@@ -37,6 +37,7 @@ def _register_all() -> None:
     register_state_renderer("locked", lambda v: "锁着" if v else "")
     register_state_renderer("implement",
                             lambda v: "写墨水字的" if v == "ink" else "写铅笔字的")
+    register_state_renderer("address_book", None)  # 本人听到的称呼，不是公开身份事实
     register_state_renderer("hand", None)        # 一个人的字形：看不见，只能被认得出来
     register_state_renderer("opens", None)       # 这把钥匙能开什么
     register_state_renderer("accepts", None)     # 这个面能接受什么手段
