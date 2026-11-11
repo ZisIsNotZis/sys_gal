@@ -137,6 +137,8 @@ def _place_when(ctx: Ctx) -> str | None:
         if _room(w, ctx.actor) != dest:
             return f"你不在{ctx.name(dest)}里"
         return None
+    if not in_sight(w, ctx.actor, dest):
+        return "你现在看不见放置目的地，不能把东西放进去"
     if w.get(dest, "closed"):
         return f"{ctx.name(dest)}封着口，放不进去"
     return None
@@ -147,15 +149,22 @@ def _place_atoms(ctx: Ctx) -> list[dict[str, Any]]:
 
 
 def _place_render(ctx: Ctx) -> list[tuple[str, str]]:
+    w = ctx.world
     dest = ctx.args["to"]
-    if ctx.world.kind_of(dest) == "place":
-        out = [(ctx.actor, f"你把{ctx.name(ctx.target)}放在了这儿。")]
-        where = "这儿"
-    else:
-        out = [(ctx.actor, f"你把{ctx.name(ctx.target)}放进了{ctx.name(dest)}里。")]
-        where = ctx.name(dest)
-    for p in _onlookers(ctx.world, ctx.actor, ctx.target):
-        out.append((p, f"{refer(ctx.world, p, ctx.actor)}把{ctx.name(ctx.target)}放在了{where}。"))
+    after = copy.copy(w)
+    after.parent = dict(w.parent)
+    after.parent[ctx.target] = dest
+    out = []
+    for p in [ctx.actor, *_onlookers(w, ctx.actor, ctx.target)]:
+        who = "你" if p == ctx.actor else refer(w, p, ctx.actor)
+        if (in_sight(w, p, dest) and in_sight(after, p, dest)
+                and in_sight(after, p, ctx.target)):
+            where = refer(after, p, dest)
+            item = refer(w, p, ctx.target)
+            phrase = f"放在了{where}" if w.kind_of(dest) == "place" else f"放进了{where}里"
+            out.append((p, f"{who}把{item}{phrase}。"))
+        else:
+            out.append((p, f"{who}收起了手里的东西，放置处不在你的可见范围内。"))
     return out
 
 
@@ -1153,7 +1162,7 @@ DOCS = {
     "take": "把东西拿到手里",
     "place": "把手里的东西放下（放到某处或某个容器里）",
     "give": "把手里的东西递给眼前的某个人",
-    "open": "打开容器或一扇门",
+    "open": "尝试打开容器或门；普通门从内侧可尝试推开，不必先找外侧钥匙；额外封堵须实际试门才能确认",
     "knock": "敲某间屋子的门；里面的人会听见",
     "move": "走到另一个地方",
     "wait": "等一会儿；可选until自主等到某时，或填有新动静只等自己实际的新感知；不会自动睡眠或离场，长等候需要运行器支持",

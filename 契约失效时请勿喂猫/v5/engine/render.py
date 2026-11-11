@@ -97,6 +97,9 @@ def describe(world: World, eid: str, viewer: str | None = None,
     prose = effective_prose(world, eid)
     parts = [prose] if prose else []
     parts += visible_fragments(world, eid, detail)
+    if (viewer is not None and ent.kind == "place" and world.place_of(viewer) == eid
+            and world.get(eid, "door") == "closed"):
+        parts.append("门内侧有开门机构，可用 open 尝试；是否另有封堵须实际试门确认")
     if viewer is not None and ent.kind == "person":
         place = observed_person_place(world, eid, viewer)
         if place is not None:

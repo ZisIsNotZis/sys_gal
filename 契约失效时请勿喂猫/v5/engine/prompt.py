@@ -7,6 +7,7 @@
 
 from __future__ import annotations
 
+import os
 from typing import Any
 
 from .core import World
@@ -48,12 +49,19 @@ def tool_specs() -> list[dict[str, Any]]:
     return tools
 
 
+EVERYDAY_SPEECH_GUIDANCE = (
+    "日常交谈可以用短句、停顿，也可以暂不接话。说眼前想说的事，"
+    "不必反复整段交代职责、背景、资料来源和没做的事。"
+    "重要事情需要说清时可以展开，按自己的处境决定说什么。"
+)
+
+
 def system_prompt(world: World, actor: str) -> str:
     ent = world.entities[actor]
     here = world.place_of(actor)
     place = world.entities[here].name if here else "某处"
     verbs = "、".join(f"{REGISTRY[v].label or v}（{v}）" for v in sorted(REGISTRY))
-    return (
+    baseline = (
         f"【开局经历与当时处境】{ent.identity or ent.prose}\n"
         "这段背景不是当前持有、已完成动作或后来获知情况的更新；此刻状态以动态感知为准。\n\n"
         f"你现在在{place}。你只知道你看见过、听见过、或者本来就相信的事："
@@ -68,6 +76,11 @@ def system_prompt(world: World, actor: str) -> str:
         "不要叙述，不要替别人说话，不要长篇写心里的想法。\n\n"
         "工具参数里的名字必须是你能看见或知道的东西（比如「桌上那张纸」）。"
     )
+
+    style = os.environ.get("V5_SPEECH_STYLE", "baseline")
+    if style not in ("baseline", "everyday"):
+        raise ValueError("V5_SPEECH_STYLE must be baseline or everyday")
+    return baseline + ("\n\n" + EVERYDAY_SPEECH_GUIDANCE if style == "everyday" else "")
 
 
 def turn_message(world: World, actor: str, n_recent: int = 6) -> str:
