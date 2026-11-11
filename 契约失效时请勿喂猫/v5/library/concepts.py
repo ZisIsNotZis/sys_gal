@@ -698,7 +698,10 @@ def _sign_when(ctx: Ctx) -> str | None:
     if not ctx.args.get("text"):
         return "你没想好要记什么"
     if not w.get(ctx.target, "records"):
-        return f"{ctx.name(ctx.target)}不是能登记的本子"
+        reason = f"{ctx.name(ctx.target)}不是能登记的本子"
+        if "ink" in (w.get(ctx.target, "accepts") or []):
+            reason += "；若只想落款，可用 write，text 填要写的名字，并使用能留下 ink 痕迹的笔。这是普通书写，不构成登记"
+        return reason
     tool = _implement_in_hand(w, ctx.actor)
     if tool is None:
         return "你手里没有能写字的东西"

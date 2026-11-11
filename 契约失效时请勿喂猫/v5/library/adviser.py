@@ -2,7 +2,7 @@
 
 状态契约：private_to与adviser_for绑定同一个人；consult_quota是剩余额度；
 adviser_answers是至多32条question/answer/source。source是咨询者已知的实体。
-四个键均不产生可见片段。白名单内容必须由种子作者审核：本模块无法以语法
+仅剩余额度产生可见片段；绑定与答复表不产生可见片段。白名单内容必须由种子作者审核：本模块无法以语法
 判断一段自然语言是否偷写了签字人的名字或恋爱结果，因此不宣称语义防泄漏。
 """
 
@@ -13,8 +13,14 @@ from engine.resolve import private_access
 from engine.rules import Ctx, Rule, register
 
 
-for _key in ("private_to", "adviser_for", "consult_quota", "adviser_answers"):
+for _key in ("private_to", "adviser_for", "adviser_answers"):
     register_state_renderer(_key, None)
+
+
+# describe/visible enforce private_access before rendering this private object.
+register_state_renderer("consult_quota",
+                        lambda value: f"剩余咨询额度：{value}次"
+                        if type(value) is int and 0 <= value <= 100 else "")
 
 
 def _valid_contract(ctx: Ctx) -> bool:
