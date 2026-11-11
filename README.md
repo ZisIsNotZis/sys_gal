@@ -6,7 +6,7 @@
 
 ### A reproducible Chinese narrative-simulation lab
 
-**`sys_gal` runs small Chinese-fiction worlds on explicit rules — every character acts only on what it itself perceived, and every run leaves a trace you can replay byte for byte and audit.**
+**`sys_gal` runs small Chinese-fiction worlds on explicit rules — each character receives its own perspective, and every action and misunderstanding leaves a trace you can replay byte for byte and audit.**
 
 This is a research prototype, not a game. Its subject is a narrow question: when a character makes a move, was that the world pushing it or the author arranging it? The answer is only checkable if the world is objective (events happen by rules, not narration), the information boundary is real (a character knows what was delivered to it, and nothing else), and the evidence is complete (the trajectory plus the context behind each decision survives the run).
 
