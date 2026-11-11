@@ -472,7 +472,23 @@ def _recognize_render(ctx: Ctx) -> list[tuple[str, str]]:
 def _speak_when(ctx: Ctx) -> str | None:
     if not ctx.args.get("text"):
         return "你什么也没说"
+    to = ctx.args.get("to")
+    if to:
+        w = ctx.world
+        if w.kind_of(to) != "person":
+            return "低声说话的对象必须是一个人"
+        if to == ctx.actor:
+            return "私下说话需要另一个在场的人，不是你自己"
+        if w.place_of(to) != w.place_of(ctx.actor):
+            return "你们不在同一处，隔着空间低声说话不能传到对方耳边"
+        if not in_sight(w, ctx.actor, to):
+            return "你现在看不见对方，不能凑近低声说话"
     return None
+
+
+def _speak_hints(ctx: Ctx) -> list[str]:
+    return ["想私下说，请先走到对方所在的同一处并确认看得见对方；"
+            "不能靠近时，只能使用当时可用的公开或远程通道，不能把私话隔空送达"]
 
 
 def _speak_atoms(ctx: Ctx) -> list[dict[str, Any]]:
@@ -496,7 +512,10 @@ def _speak_render(ctx: Ctx) -> list[tuple[str, str]]:
     out = [(ctx.actor, f"你说：「{text}」")]
     for p in _people(w):
         if p != ctx.actor and in_sight(w, p, ctx.actor):
-            out.append((p, f"{refer(w, p, ctx.actor)}说：「{text}」"))
+            if w.place_of(p) == w.place_of(ctx.actor):
+                out.append((p, f"{refer(w, p, ctx.actor)}说：「{text}」"))
+            else:
+                out.append((p, f"{refer(w, p, ctx.actor)}在说话，你听不清内容。"))
     return out
 
 
@@ -943,7 +962,8 @@ _CONCEPTS = [
          _recognize_when, _recognize_atoms, _recognize_render, cost=2),
     Rule("speak", ("s1_last_bus", "s2_borrow_note", "s3_night_market",
                    "s5_wedding", "s7_campus_12d"),
-         _speak_when, _speak_atoms, _speak_render, cost=1, entity_args=("to",)),
+         _speak_when, _speak_atoms, _speak_render, cost=1, entity_args=("to",),
+         hints=_speak_hints),
     Rule("impound", ("s3_night_market", "s4_night_shop"),
          _impound_when, _impound_atoms, _impound_render, cost=1, hints=_impound_hints),
     Rule("sign", ("s5_wedding", "s6_parcel_station"),
@@ -984,7 +1004,7 @@ DOCS = {
     "copy": "用复写纸把一份纸上的字复写下来（要空白纸）",
     "unlock": "用钥匙打开某把锁",
     "recognize": "盯着纸上的字迹看：你能认出是谁的字吗",
-    "speak": "说一句话：不带 to 就是当众说，在场的人都听得见；带 to 就只对那个人说，旁人只看见你们在低声说话",
+    "speak": "说一句话：不带 to 就是当众说，同处且可见的人听见；带 to 只能对同处可见的另一个人低声说，旁人只看见活动、听不清内容",
     "impound": "以制度身份把一件东西收走，并在登记本上记下一行",
     "sign": "在签到本这类登记簿上记下一行；只有写下的才算数",
     "announce": "对同一处的所有人高声说一句；看不看得见都听得见，传不到别的屋子",
