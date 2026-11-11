@@ -24,7 +24,7 @@
 | `people` | `id`、`name`、`kind`、`parent`、`prose`、`identity`、`knows`、`believes`、`reads_hands`、`state`、`aliases` | `kind` 默认 `person`；`identity` 是第一人称的自我描述（进系统提示）；`knows` 是实体 id 列表；`believes` 是 `{about, says}` 列表；`reads_hands` 是 `{字形: 实体}`（谁认得出这种字） |
 | `objects` | `id`、`name`、`kind`、`parent`、`prose`、`state`、`aliases` | `kind` 默认 `object` |
 
-`state` 的键是库声明的物性（如 `marks`、`portable`、`locked`、`closed`、`door`）；lint 要求每个用到的状态键都有渲染模板。实体的 `parent` 必须解析得到，父子关系成环或指向不存在的父都是加载期错误。顶层目前没有白名单：代码只读上面七个键，其余键不报错也不生效。
+`state` 的键是库声明的物性（如 `marks`、`portable`、`locked`、`closed`、`door`）；lint 要求每个用到的状态键都有渲染模板。实体的 `parent` 必须解析得到，父子关系成环或指向不存在的父都是加载期错误。顶层、实体及schedule.effect均有严格白名单，多写字段即拒绝，不静默忽略。
 
 **当前边界**：`schedule.effect` 没有加载期形状约束（这是登记过的加固项，人确认过不为脚本花太多时间）；现在由 `scripts/anti_cheat.py` 的第二检代偿——效果种类必须在 `EFFECTS` 里、不带 `actor`/`say`/`do`、`place` 必须真实存在。
 
@@ -139,6 +139,7 @@
 - **话语形式实验**：`--speech-style baseline|everyday`默认baseline；everyday仅附加一般短句、停顿与暂不接话的表达许可，不指定人物、关系、情绪或结局。模式入provenance，离线测试不等于真实模型已改善；与其他运行修复一起启用时不得报告为单因素因果结果。
 - **空间及有限额度呈现**：放置回执按每位目击者实际可见目的地呈现；普通内侧门提示可尝试开启，仍由规则决定。私人顾问剩余次数仅本人可见；普通可写纸误用登记动词时提示write，不自动落款或赋予登记效力。
 - **放置的物理容量**：`place`只允许本人所在地点、同处可见且获准感知物品的人手，或显式closed:false的容器及surface:true的表面；closed:true仍拒绝。名字、已有children、portable或可写属性不授容纳能力，敞门看得见不等于跨屋可触及。拒绝仅给实际可见合法目的地，不移动、不耗时；旧非法历史仍原样重放，不借修规则搬回物件。
+- **有限单份消费**：`consume(target)`自愿吃喝完本人直接持有的一份已声明consumable:true资源，耗时两分钟；只抽象一份内容，不模拟包装余物、分份、烹饪、饥饿或心情。严格状态模板拒绝count批次、字据、工具、封闭容器或带子物对象，用尽后不能再交付或使用，不自动补货。旧校园资源通过显式consumable物性迁移接入，不追认之前说“吃了”；《借条》新增的一份真实饮用水属于新初始条件，旧注释不能算旧实体已存在。
 - **主动查看容器与表面**：`examine`细节、成功open及已开容器的重复open提示，统一呈现本人此刻实际可见的一级内容，用本人指称而不枚举未知真名。仅显式closed:false或surface:true的可见object有此内容视图；封闭物、不可见房间和私有内容不暴露。“未见物品”不宣称绝对空，glance不扩成完整盘点，也不提前读字。
 - **显式物件可供性迁移**：集中入口的`--affordance-repair 配置.json`只用于resume，独立于prose-only呈现更正。全部须匹配当前严格seed、位于已有公开地点且无内容：可新增固定公共object、有限可携空白单页或固定复写垫；可把现有object的accepts单调扩为种子同值，或把固定公共物件缺失的surface设为true。每类有独立严格状态模板，禁止私有祖先和附加属性，before必须匹配，全部先在隔离世界预演。追加独立maintenance与实际可见者的更正感知，spec全文及摘要入provenance；旧事件、会话、marks、位置与排程不改。新增资源是明确改变实验条件，不追认旧世界已有，不自动补货或代做行动。
 - **完整检查点的保真性能**：run.json使用紧凑JSON空白格式，其余可读视图不压缩；全部字段与值、会话、私人续接字段及每回合保存频率不减。刷新仍核对原目录所属run_id，原子替换run.json最后提交。
