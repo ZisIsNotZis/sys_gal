@@ -23,6 +23,35 @@ from stories.s7_campus_12d.scenario import (
 
 
 class CampusSeedTests(unittest.TestCase):
+    def test_written_paper_glance_never_repeats_initial_blank_or_exposes_content(self):
+        for actor, eid in (("chen_mo", "archive_statement"), ("wang_licheng", "witness_memo"),
+                           ("lin_yao", "revision_sheet"), ("teacher_fang", "formal_reply"),
+                           ("teacher_fang", "formal_receipt")):
+            with self.subTest(eid=eid):
+                w, log = load(DEFAULT_SEED), EventLog()
+                self.assertEqual(w.get(eid, "marks"), [])
+                text = "此处是只有读过才知道的具体正文"
+                self.assertTrue(submit(w, log, actor, "write", {"target": w.entities[eid].name, "text": text}).ok)
+                seen = "\n".join(glance(w, actor)["here"])
+                self.assertIn("上面有字", seen)
+                self.assertNotIn(text, seen)
+                for bad in ("空白", "没有正文", "未填写", "日期栏是空的"):
+                    self.assertNotIn(bad, seen)
+                self.assertEqual(replay(lambda: load(DEFAULT_SEED), log).digest(), w.digest())
+
+    def test_person_prose_does_not_keep_a_paper_after_actual_placement(self):
+        w, log = load(DEFAULT_SEED), EventLog()
+        self.assertTrue(submit(w, log, "chen_mo", "place", {
+            "target": "撤离通知书原件", "to": "校史档案室"}).ok)
+        self.assertEqual(w.container("evacuation_original"), "campus_archive")
+        seen = "\n".join(glance(w, "chen_mo")["here"])
+        self.assertNotIn("衣袋", w.entities["chen_mo"].prose)
+        self.assertNotIn("衣袋", seen)
+        self.assertNotIn("代表姓名：王守义", seen)
+        for person in (e for e in w.entities.values() if e.kind == "person"):
+            for bad in ("抱着", "手里", "手边", "搁在脚边", "擦杯子", "手指总在找"):
+                self.assertNotIn(bad, person.prose)
+
     def test_unknown_reporter_cannot_learn_names_from_ownership_labels(self):
         w, log = load(DEFAULT_SEED), EventLog()
         for actor in ("chen_mo", "lin_yao", "reporter_xu"):
@@ -88,13 +117,12 @@ class CampusSeedTests(unittest.TestCase):
 
     def test_current_prose_does_not_offer_missing_register_or_invent_a_commission(self):
         w = load(DEFAULT_SEED)
-        self.assertIn("没有借阅登记本", w.entities["campus_archive"].prose)
+        self.assertNotIn("借阅登记", w.entities["campus_archive"].prose)
         self.assertNotIn("桌上有纸笔和借阅登记", w.entities["campus_archive"].prose)
         self.assertEqual(w.container("borrowing_register"), "old_record_box")
         self.assertEqual(w.container("witness_memo"), "wang_licheng")
         self.assertEqual(w.get("witness_memo", "marks"), [])
-        self.assertIn("没有正文或要求签字的文字", w.entities["witness_memo"].prose)
-        self.assertIn("没有委托或送件人的记载", w.entities["witness_memo"].prose)
+        self.assertNotIn("要求签字", w.entities["witness_memo"].prose)
         self.assertNotIn("自备", w.entities["witness_memo"].prose)
 
     def test_two_routes_are_legal_and_same_clock_does_not_mean_same_outcome(self):
