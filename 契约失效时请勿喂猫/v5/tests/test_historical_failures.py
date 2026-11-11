@@ -54,6 +54,10 @@ E33 零动作却摘要声称承诺询问已经发生（校园失败轨迹） ...
 E34 房间散文里的物品名被指称成房间（校园首日） ............. tests.test_reference_boundaries.ReferenceBoundaryTests
 E35 描述更正偷偷改旧历史、破坏重放（校园呈现修复） ........ tests.test_presentation_repair.PresentationRepairTests
 E36 进入视野被写成进入同屋、人物不带位置（校园空间误会） . tests.test_spatial_perception.SpatialPerceptionTests
+E37 喊衣着认证真名、听到自报名却无法称呼（命名审计） ..... tests.test_name_boundaries.NameBoundaryTests
+E38 物件所有格标签提前透露陌生持有人姓名（校园审计） ..... tests.test_s7_campus.CampusSeedTests
+E39 私人判断的真实连续引文被整段格式门卡住（校园续段） ... tests.test_reflection_fragments.ReflectionFragmentTests
+E40 同名自称把两个匿名说话者合成唯一来源（集成反例） ..... tests.test_claim_reflection_boundary.ClaimedSpeakerReflectionTests
 
 今天没有守卫、所以不记账的两类（写在报告里，不写成测试，见本包报告"未决"）
 ----------------------------------------------------------------------------

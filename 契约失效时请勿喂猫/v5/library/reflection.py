@@ -47,7 +47,8 @@ def _sources(ctx: Ctx, source: str) -> list[str]:
             # Preserve time for anonymous voices: their identical labels do not
             # prove they are the same speaker. Never infer their hidden names.
             preamble = text.split("「", 1)[0]
-            key = (kind, text, at if "那个人" in preamble else None)
+            unverified = "那个人" in preamble or "自称" in preamble
+            key = (kind, text, at if unverified else None)
             matches[key] = canonical
     return list(matches.values())
 
