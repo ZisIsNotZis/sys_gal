@@ -54,6 +54,7 @@ class World:
             self.knowledge.setdefault(ent.id, [])
 
     def remove(self, eid: str) -> None:
+        self.validate_topology()
         for child in [c for c, p in self.parent.items() if p == eid]:
             self.remove(child)
         self.entities.pop(eid, None)
@@ -79,6 +80,31 @@ class World:
         self.state.get(eid, {}).pop(key, None)
 
     # ---- P3 包含
+    def validate_parent(self, eid: str, parent: str | None, *, creating: bool = False) -> None:
+        """Validate before mutation; bounded even when inspecting damaged evidence."""
+        if not isinstance(eid, str) or (not creating and eid not in self.entities):
+            raise ValueError("包含关系中的实体不存在")
+        if parent is None:
+            if creating:
+                return
+            raise ValueError("移动目的地不存在")
+        if not isinstance(parent, str):
+            raise ValueError("包含关系的父实体必须是已登记实体")
+        seen = {eid}
+        cur = parent
+        while cur is not None:
+            if cur in seen:
+                raise ValueError("包含关系不能形成自身或后代环")
+            if cur not in self.entities:
+                raise ValueError("包含关系的父实体不存在")
+            seen.add(cur)
+            cur = self.parent.get(cur)
+
+    def validate_topology(self) -> None:
+        """A snapshot may be archived unchanged, but an invalid tree cannot resume."""
+        for eid, parent in self.parent.items():
+            self.validate_parent(eid, parent)
+
     def children(self, eid: str) -> list[str]:
         return [c for c, p in self.parent.items() if p == eid]
 
@@ -159,8 +185,10 @@ def apply_atom(world: World, atom: dict[str, Any]) -> None:
     elif op == "unset":
         world.unset_state(atom["e"], atom["k"])
     elif op == "move":
+        world.validate_parent(atom["e"], atom["to"])
         world.parent[atom["e"]] = atom["to"]
     elif op == "create":
+        world.validate_parent(atom["e"]["id"], atom.get("to"), creating=True)
         world.add(Entity(**atom["e"]), parent=atom.get("to"), state=atom.get("state"))
     elif op == "destroy":
         world.remove(atom["e"])

@@ -324,10 +324,9 @@ def resolve(world: World, actor: str, ref: str) -> Resolution:
             return Resolution(False, reason=f"「{ref}」对应不止一个在场的人，不能确定你指谁",
                               hints=["请用更明确的可见外貌或位置区分："
                                      + "；".join(describe(world, e, actor) for e in cands)])
-        cands.sort()
-        chosen = cands[0]
-        return Resolution(True, eid=chosen,
-                          note=f"这里有 {len(cands)} 样东西都对得上「{ref}」，你指的是{refer(world, actor, chosen)}")
+        return Resolution(False, reason=f"「{ref}」对应不止一样东西，不能确定你指哪一样",
+                          hints=["请用眼前物件或地点的完整名称区分："
+                                 + "；".join(describe(world, e, actor) for e in cands)])
     return Resolution(True, eid=cands[0])
 
 

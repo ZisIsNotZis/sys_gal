@@ -133,6 +133,8 @@ def _place_when(ctx: Ctx) -> str | None:
     if not _holding(w, ctx.actor, ctx.target):
         return f"{ctx.name(ctx.target)}不在你手里"
     dest = ctx.args["to"]
+    if dest == ctx.target or ctx.target in w.ancestors(dest):
+        return "不能把物件放进它自身或它的内部物件；请用眼前放置目的地的完整名称"
     if w.kind_of(dest) == "place":
         if _room(w, ctx.actor) != dest:
             return f"你不在{ctx.name(dest)}里"

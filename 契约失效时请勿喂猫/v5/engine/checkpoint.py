@@ -111,6 +111,10 @@ def restore_world(snap: dict[str, Any]) -> World:
     # add() 会把状态与心智置空，实体建好之后再整体覆盖，避免两处默认值打架。
     world.state = {eid: dict(row) for eid, row in snap["state"].items()}
     world.parent = dict(snap["parent"])
+    try:
+        world.validate_topology()
+    except ValueError as exc:
+        raise CheckpointError(f"检查点包含关系非法，不能续跑：{exc}") from exc
     world.clock = int(snap["clock"])
     world.seq = int(snap["seq"])
     world.schedule = [[int(when), int(seq), dict(effect)]
