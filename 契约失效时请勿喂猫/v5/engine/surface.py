@@ -162,6 +162,26 @@ def action_receipts(world: World, log: EventLog, actor: str, limit: int = 32) ->
             for index in selected for atom in candidates[index]]
 
 
+def observed_removals(world: World, log: EventLog, actor: str, limit: int = 16) -> list[str]:
+    """Bounded literal receipts of another actor's removal, actually delivered.
+
+    Never infer visibility or names from the removed entity or present world.
+    The original receipt is a past perception, not a fresh state assertion.
+    """
+    rows = []
+    for event in log:
+        if (event.kind != 'intent' or event.actor in (None, actor)
+                or event.note.get('interrupted')
+                or not any(a.get('op') == 'destroy' for a in event.atoms)):
+            continue
+        own = [f"{clock_label(a['at'], world.date)} {a['v']}" for a in event.atoms
+               if a.get('op') == 'remember' and a.get('e') == actor
+               and isinstance(a.get('v'), str) and type(a.get('at')) is int]
+        if own:
+            rows.append(own)
+    return [text for event_rows in (rows[-limit:] if limit > 0 else []) for text in event_rows]
+
+
 def direct_dialogues(world: World, log: EventLog, actor: str, limit: int = 48) -> list[str]:
     """Last bounded personally participated directed exchanges, literally received.
 
@@ -210,6 +230,9 @@ def block(world: World, actor: str, n_recent: int = 6,
         receipts = action_receipts(world, log, actor)
         if receipts:
             ctx["action_receipts"] = receipts
+        removed = observed_removals(world, log, actor)
+        if removed:
+            ctx['observed_removals'] = removed
         dialogue = direct_dialogues(world, log, actor)
         if dialogue:
             ctx["direct_dialogue"] = dialogue
@@ -240,6 +263,9 @@ def render_block(ctx: dict[str, Any]) -> str:
     if ctx.get("direct_dialogue"):
         lines.append("【本人实际参与的定向对话（当时发言，不等于事实或如今立场）】"
                      + " / ".join(ctx["direct_dialogue"]))
+    if ctx.get('observed_removals'):
+        lines.append('【你曾收到的用尽或移除回执（当时感知，不代表现在状态）】'
+                     + ' / '.join(ctx['observed_removals']))
     if ctx["recent"]:
         lines.append("【最近】" + " / ".join(ctx["recent"]))
     return "\n".join(lines)
