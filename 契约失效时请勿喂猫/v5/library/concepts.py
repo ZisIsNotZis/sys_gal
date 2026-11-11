@@ -452,21 +452,50 @@ def _erase_render(ctx: Ctx) -> list[tuple[str, str]]:
     return out
 
 
+def _copy_papers(ctx: Ctx) -> list[str]:
+    """Loose blank writable sheets, never containers or registered books."""
+    w = ctx.world
+    return [e for e in w.children(ctx.actor)
+            if w.kind_of(e) == "object" and private_access(w, ctx.actor, e)
+            and w.get(e, "accepts") and not w.get(e, "marks")
+            and not w.children(e) and "closed" not in w.state.get(e, {})
+            and not w.get(e, "records") and w.get(e, "portable") is not False]
+
+
+def _copy_paper(ctx: Ctx) -> str | None:
+    papers = _copy_papers(ctx)
+    if "paper" in ctx.args:
+        return ctx.args["paper"] if ctx.args["paper"] in papers else None
+    return papers[0] if len(papers) == 1 else None
+
+
+def _copy_hints(ctx: Ctx) -> list[str]:
+    names = [ctx.name(e) for e in _copy_papers(ctx)]
+    return ["手持可用空白单页（多张时用paper明确选择）：" + ("、".join(names) if names else "没有")]
+
+
 def _copy_when(ctx: Ctx) -> str | None:
     w = ctx.world
     if not w.get(ctx.target, "marks"):
         return f"{ctx.name(ctx.target)}上没有能复写的东西"
-    if not any(w.get(e, "copies") for e in visible(w, ctx.actor)):
-        return "这里没有复写纸"
-    if not any(w.get(c, "accepts") and not w.get(c, "marks") for c in w.children(ctx.actor)):
-        return "你手里没有空白纸"
+    here = w.place_of(ctx.actor)
+    if here is None or w.place_of(ctx.target) != here:
+        return "复写原件不与你同处，请先走近原件；看得见不等于碰得到"
+    if not any(w.get(e, "copies") and w.place_of(e) == here for e in visible(w, ctx.actor)):
+        return "这里没有可在同处使用的复写纸；看得见不等于碰得到"
+    papers = _copy_papers(ctx)
+    if "paper" in ctx.args and ctx.args["paper"] not in papers:
+        return "paper必须是你手持的可写空白单页，不能是容器、登记本、有内容、固定或别人的物品"
+    if not papers:
+        return "你手里没有可用的空白单页"
+    if "paper" not in ctx.args and len(papers) > 1:
+        return "你手里有多张可用空白单页，请用paper明确选择一张"
     return None
 
 
 def _copy_atoms(ctx: Ctx) -> list[dict[str, Any]]:
     w = ctx.world
-    blank = next(c for c in w.children(ctx.actor)
-                 if w.get(c, "accepts") and not w.get(c, "marks"))
+    blank = _copy_paper(ctx)
     n = int(w.flags.get("copy_seq", 0)) + 1
     marks = [dict(m) for m in w.get(ctx.target, "marks") or []]
     entity = {"id": f"copy_{n}", "kind": "object", "name": f"抄件{n}",
@@ -480,8 +509,9 @@ def _copy_atoms(ctx: Ctx) -> list[dict[str, Any]]:
 
 def _copy_render(ctx: Ctx) -> list[tuple[str, str]]:
     w = ctx.world
-    n = int(w.flags.get("copy_seq", 0))
-    out = [(ctx.actor, f"你隔着复写纸把{ctx.name(ctx.target)}抄了一份，成了{_copy_name(n)}。")]
+    n = int(w.flags.get("copy_seq", 0)) + 1
+    blank = _copy_paper(ctx)
+    out = [(ctx.actor, f"你用{ctx.name(blank)}隔着复写纸把{ctx.name(ctx.target)}抄了一份，成了{_copy_name(n)}。")]
     for p in _onlookers(w, ctx.actor, ctx.target):
         out.append((p, f"{refer(w, p, ctx.actor)}在复写{ctx.name(ctx.target)}。"))
     return out
@@ -1146,7 +1176,8 @@ _CONCEPTS = [
     Rule("erase", ("s2_borrow_note", "s7_campus_12d"),
          _erase_when, _erase_atoms, _erase_render, cost=2),
     Rule("copy", ("s2_borrow_note", "s4_night_shop", "s7_campus_12d"),
-         _copy_when, _copy_atoms, _copy_render, cost=3),
+         _copy_when, _copy_atoms, _copy_render, cost=3, hints=_copy_hints,
+         entity_args=("target", "paper")),
     Rule("unlock", ("s2_borrow_note", "s4_night_shop", "s6_parcel_station",
                     "s7_campus_12d"),
          _unlock_when, _unlock_atoms, _unlock_render, cost=1),
@@ -1197,7 +1228,7 @@ DOCS = {
     "wait": "等一会儿；可选until自主定时等候默认只被针对本人的实际动静打断，有新动静默认被所有本人动静打断；可用wake_on显式选择direct或any，不自动睡眠或离场",
     "write": "在某张纸上添一笔字（用你手里的笔）",
     "erase": "用橡皮擦掉铅笔写的字，会留下擦痕",
-    "copy": "用复写纸把一份纸上的字复写下来（要空白纸）",
+    "copy": "与原件和复写纸同处，复写纸上文字并消耗手持空白单页；多张时用paper明确选择",
     "unlock": "用钥匙打开某把锁",
     "recognize": "盯着纸上的字迹看：你能认出是谁的字吗",
     "speak": "说一句话：不带 to 就是当众说，同处且可见的人听见；带 to 只能对同处可见的另一个人低声说，旁人只看见活动、听不清内容",
@@ -1226,6 +1257,7 @@ PARAMS = {
     "wait": (("until", "可选：有新动静（默认any，不定时），或世界本地日期时间 YYYY-MM-DD HH:MM，或 +分钟数（定时默认direct）；不是睡眠或离场", False),
              ("wake_on", "可选any：所有本人实际感知；direct：针对本人的交谈、交物/财物变化、同处来人、本人实际收到的世界事件或到期；旁观闲谈与看书不打断。需带until", False)),
     "write": (("text", "要写上去的字", True), ("with", "用哪支笔", False)),
+    "copy": (("paper", "可选：用哪张手持空白单页；多张时必须用完整名称选择", False),),
     "speak": (("text", "你要说的话", True), ("to", "只对谁私下说；不说就是当众", False)),
     "place": (("to", "放到哪里", True),),
     "give": (("to", "交给谁", True),),
