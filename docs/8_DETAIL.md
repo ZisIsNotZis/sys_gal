@@ -49,7 +49,7 @@
 - 账本落一条 `kind="interrupted"` 的事件，`note` 带 `reason`、`target`、`started_at`、`would_finish_at`、`digest_after`；回执 `interrupted=true`。
 - 边界：到期点**正好等于**完成时刻不算被截断——那一刻你已经做完了。
 
-**当前接线**（相当确定，我核对了所有 `submit` 调用点）：故事脚本与模型回路调用 `submit` 时都不传 `effects`，所以运行里的动作一口气做完，落在区间里的排程在动作结束后才被 `drain`；中途打断由 `tests/test_m4_deadline.py` 用一张测试替身效果表验证。也就是说，"到点关门把动作切断"这条机制存在且被测试，但现在的故事运行路径还没有把它接上。
+**当前接线**：共享模型回路通过 `agent_turn(..., effects=EFFECTS)` 执行真实期限；《快递站》脚本也显式注入。中途重新检查命名可达性和规则前提，关门可打断正在进入的移动；无破坏事件不会把耗时重复相加，完成时刻仍为动作开始加原定耗时。世界中途事件先出现在轨迹里，动作结果标结算时刻，审计仍显示开始时的真实请求。守卫为 `tests/test_provider_recovery.py` 的 `RealLoopDeadlineTests`。其他旧脚本与省略 effects 的直接调用保留原来的一口气语义；不能据模型接线说它们也已迁移。
 
 ### 盘点：一份读数一个出口
 

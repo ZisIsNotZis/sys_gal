@@ -14,6 +14,12 @@ from engine.surface import clock_label, render_block
 
 DECIDERS = {"world": "世界", "script": "脚本", "agent": "角色"}
 
+
+def _audit_messages(messages):
+    """Show observable session content; private reasoning stays in checkpoints."""
+    return [{k: ("[保留于会话检查点，审计视图不展示私有推理]" if k == "reasoning_content" else v)
+             for k, v in message.items()} for message in messages]
+
 VERBS = {"examine": "细看", "read": "读", "touch": "碰了碰", "take": "拿起",
          "place": "放下", "give": "交给", "open": "打开", "knock": "敲了敲",
          "move": "走向", "wait": "等着", "write": "写", "erase": "擦",
@@ -118,7 +124,7 @@ def context_view(run: Any) -> str:
         request_tools = item.get("request_tools") or prompt.get("request_tools")
         if request_messages is not None:
             lines += ["### 实际模型请求（含该角色保留的会话）", "", "```json",
-                      json.dumps({"messages": request_messages, "tools": request_tools},
+                      json.dumps({"messages": _audit_messages(request_messages), "tools": request_tools},
                                  ensure_ascii=False, indent=2), "```", ""]
         if item.get("raw"):
             lines.append(f"- 模型的工具调用：`{item['raw']}`")

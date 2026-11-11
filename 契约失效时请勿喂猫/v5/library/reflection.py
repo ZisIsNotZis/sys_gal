@@ -5,7 +5,7 @@ from __future__ import annotations
 import json
 
 from engine.rules import Ctx, Rule, register
-from engine.surface import JUDGMENT_PREFIX, judgment_record
+from engine.surface import JUDGMENT_PREFIX, judgment_record, clock_label
 
 
 def _when(ctx: Ctx) -> str | None:
@@ -16,8 +16,11 @@ def _when(ctx: Ctx) -> str | None:
         return "只记一句简短的私人立场，最多160字，不写思维过程"
     if not isinstance(source, str) or not source:
         return "请逐字引用你自己的一条感知或本来信念作为依据"
-    memories = [text for _at, text in ctx.world.memory.get(ctx.actor, [])
-                if not judgment_record(text)]
+    memories = []
+    for at, text in ctx.world.memory.get(ctx.actor, []):
+        if judgment_record(text) or text.startswith("【回想记录】"):
+            continue
+        memories.extend((text, f"{clock_label(at, ctx.world.date)} {text}"))
     beliefs = [text for _about, text in ctx.world.beliefs.get(ctx.actor, [])]
     if source not in memories and source not in beliefs:
         return "这不是你自己感知过或本来相信的一条原文，不能当作依据"

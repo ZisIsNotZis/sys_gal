@@ -59,6 +59,17 @@ class EvidenceTests(unittest.TestCase):
         self.assertIn("HISTORY_ONLY", view)
         self.assertIn('"tools"', view)
 
+    def test_audit_does_not_publish_private_reasoning_from_low_mode(self):
+        run = play_agents("mock", turns_each=1, order=("jia",), provider=MockProvider([
+            Decision("wait", {})]))
+        run.items[0]["request_messages"] = [{"role": "assistant", "content": "可见话语",
+                                           "reasoning_content": "PRIVATE_REASONING_SENTINEL"}]
+        view = context_view(run)
+        self.assertIn("可见话语", view)
+        self.assertNotIn("PRIVATE_REASONING_SENTINEL", view)
+        self.assertEqual(run.items[0]["request_messages"][0]["reasoning_content"],
+                         "PRIVATE_REASONING_SENTINEL")
+
 
 class StrictScheduleTests(unittest.TestCase):
     def test_no_unknown_field_is_silently_ignored(self):

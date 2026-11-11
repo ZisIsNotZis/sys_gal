@@ -51,11 +51,13 @@ def _usage(raw: dict[str, Any]) -> dict[str, int]:
 class DecisionParseError(RuntimeError):
     """模型的工具调用无法解析：记成一条失败的回合，不让整局崩掉。"""
 
-    def __init__(self, raw: str):
-        super().__init__("工具调用无法解析")
+    def __init__(self, raw: str, reason: str = "工具调用格式或参数不符合接口要求"):
+        super().__init__(reason)
         self.raw = raw
+        self.reason = reason
         self.context: dict[str, Any] = {}
         self.usage: dict[str, int] = {}
+        self.assistant_message: dict[str, Any] = {}
 
 
 @dataclass
@@ -121,33 +123,35 @@ class ChatProvider:
                     raise ProviderError("模型没有给出工具调用")
                 raw_call = json.dumps(calls if calls is not None else message, ensure_ascii=False)
                 usage = _usage(payload.get("usage") or {})
-                def invalid():
-                    error = DecisionParseError(raw_call)
+                def invalid(reason: str = "工具调用格式或参数不符合接口要求"):
+                    error = DecisionParseError(raw_call, reason)
                     error.usage = usage
+                    error.assistant_message = copy.deepcopy(message) if isinstance(message, dict) else {}
                     return error
                 if not isinstance(calls, list) or len(calls) != 1:
-                    raise invalid()
+                    raise invalid("一次只能提交一个工具调用，不能同时提交多个" if isinstance(calls, list)
+                                  else "tool_calls必须是只含一个工具调用的列表")
                 call = calls[0]
                 if (not isinstance(call, dict) or call.get("type") != "function"
                         or not isinstance(call.get("id"), str) or not call["id"].strip()
                         or not isinstance(call.get("function"), dict)):
-                    raise invalid()
+                    raise invalid("工具调用缺少有效的id、function类型或function对象")
                 fn = call["function"]
                 specs = {t["function"]["name"]: t["function"]["parameters"] for t in tools}
                 if (not isinstance(fn.get("name"), str) or fn["name"] not in specs
                         or not isinstance(fn.get("arguments"), str)):
-                    raise invalid()
+                    raise invalid("工具名必须来自当前工具表，arguments必须是JSON字符串")
                 try:
                     args = json.loads(fn["arguments"])
                 except json.JSONDecodeError as exc:
-                    raise invalid() from exc
+                    raise invalid("arguments不是合法JSON") from exc
                 schema = specs[fn["name"]]
                 props = schema.get("properties", {})
                 if (not isinstance(args, dict)
                         or any(key not in args for key in schema.get("required", []))
                         or any(key not in props or not isinstance(value, str)
                                for key, value in args.items())):
-                    raise invalid()
+                    raise invalid("参数必须是对象，包含所有必填项，只使用工具表中的字符串参数")
                 raw_call = json.dumps(call, ensure_ascii=False)
                 return Decision(verb=call["function"]["name"], args=args,
                                 raw=raw_call, latency=round(time.time() - started, 2),
@@ -192,6 +196,14 @@ class Turn:
     messages: int
 
 
+def _remember_transaction(history: dict[str, list[dict[str, Any]]], actor: str,
+                          rows: list[dict[str, Any]]) -> None:
+    """成功与拒绝各占三条完整消息，裁剪不能留下孤立的tool回执。"""
+    assert len(rows) == 3
+    history.setdefault(actor, []).extend(copy.deepcopy(rows))
+    history[actor] = history[actor][-9:]
+
+
 def agent_turn(world: World, log: EventLog, actor: str, provider: Any,
                history: dict[str, list[dict[str, Any]]],
                effects: dict[str, Callable] | None = None) -> Turn:
@@ -207,7 +219,24 @@ def agent_turn(world: World, log: EventLog, actor: str, provider: Any,
     context["request_tools"] = tool_specs()
     try:
         decision = provider.decide(messages, context["request_tools"])
-    except (ProviderError, DecisionParseError) as exc:
+    except DecisionParseError as exc:
+        exc.context = context
+        feedback = ("【行动接口回执】本轮全部未执行，没有任何动作发生，也没有推进世界时间。"
+                    f"原因：{exc.reason}。请一次只提交一个工具调用；"
+                    "如需多步行动，请等本次结果后，在后续回合一次做一件。")
+        # A malformed assistant tool_calls array cannot safely be replayed as an
+        # API tool transaction. Preserve its exact raw text as an unexecuted
+        # response, followed by an explicit protocol receipt rather than a fake
+        # successful tool result. The original assistant response remains audit data.
+        context["response_message"] = copy.deepcopy(exc.assistant_message)
+        context["protocol_feedback"] = feedback
+        _remember_transaction(history, actor, [
+            {"role": "user", "content": context["turn"]},
+            {"role": "assistant", "content": "未执行的工具调用响应（原文）：\n" + exc.raw},
+            {"role": "user", "content": feedback},
+        ])
+        raise
+    except ProviderError as exc:
         exc.context = context
         raise
     receipt = submit(world, log, actor, decision.verb, dict(decision.args), effects=effects)
@@ -222,12 +251,10 @@ def agent_turn(world: World, log: EventLog, actor: str, provider: Any,
                                      "arguments": json.dumps(decision.args, ensure_ascii=False)}}]}
     assistant["role"] = "assistant"
     call_id = assistant["tool_calls"][0]["id"]
-    history.setdefault(actor, []).extend([
+    _remember_transaction(history, actor, [
         {"role": "user", "content": context["turn"]},
         assistant,
         {"role": "tool", "tool_call_id": call_id, "content": result},
     ])
-    # 保留三个完整事务；不能把 assistant/tool 消息切成孤儿。
-    history[actor] = history[actor][-9:]
     return Turn(actor=actor, at=started_at, decision=decision, receipt=receipt,
                 context=context, messages=len(messages))

@@ -6,6 +6,7 @@ Read the trajectory before deciding whether to continue or run a new comparison.
 from __future__ import annotations
 
 import argparse
+import hashlib
 import importlib
 import json
 import os
@@ -37,6 +38,7 @@ def main(argv=None):
     parser.add_argument("--thinking", choices=("none", "low"), default="none")
     parser.add_argument("--tag", default="observed")
     parser.add_argument("--resume", type=Path)
+    parser.add_argument("--until-clock", type=int, help="observation boundary in seed-relative minutes")
     args = parser.parse_args(argv)
     if args.turns < 1 or args.turns > 1000:
         parser.error("round budget must be between 1 and 1000")
@@ -47,12 +49,29 @@ def main(argv=None):
     os.environ["V5_REASONING_EFFORT"] = args.thinking
     out = ROOT / "stories" / args.story / "runs" / (
         f"agent-{time.strftime('%Y%m%dT%H%M%S')}-{os.getpid()}-{uuid.uuid4().hex[:8]}-{args.tag}")
+    source_hash = hashlib.sha256()
+    for home in (ROOT / "engine", ROOT / "library", ROOT / "scripts", ROOT / "stories"):
+        for path in sorted(home.rglob("*")):
+            if path.suffix not in (".py", ".yml") or "runs" in path.relative_to(ROOT).parts:
+                continue
+            source_hash.update(path.relative_to(ROOT).as_posix().encode("utf-8") + b"\0")
+            source_hash.update(path.read_bytes())
+    commit = subprocess.run(["git", "rev-parse", "HEAD"], cwd=ROOT, capture_output=True,
+                            text=True, check=True).stdout.strip()
+    seed_bytes = Path(module.DEFAULT_SEED).read_bytes()
     spend = {"granted_by": "user, autonomous project takeover 2026-11-11",
              "grant": "DeepSeek story experiments with full trajectory inspection between runs",
              "model": "deepseek-flash", "reasoning_effort": args.thinking,
-             "round_limit": args.turns, "pricing": "not estimated"}
+             "round_limit": args.turns, "pricing": "not estimated",
+             "provenance": {"code_commit": commit, "code_sha256": source_hash.hexdigest(),
+                            "configured_seed_sha256": hashlib.sha256(seed_bytes).hexdigest(),
+                            "configured_seed_text": seed_bytes.decode("utf-8"),
+                            "thinking": args.thinking, "round_limit": args.turns,
+                            "time_aware": True, "until_clock": args.until_clock,
+                            "resume_from": str(args.resume) if args.resume else None}}
     run = module.play_agents("deepseek-flash", turns_each=args.turns, spend=spend,
-                             artifact_dir=out, resume_from=args.resume)
+                             artifact_dir=out, resume_from=args.resume,
+                             time_aware=True, until_clock=args.until_clock)
     for command in ("pack", "check"):
         subprocess.run([sys.executable, "scripts/pack_trajectory.py", command], cwd=ROOT, check=True)
     print(json.dumps({"artifact_dir": str(out), "status": run.status,

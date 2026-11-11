@@ -13,6 +13,7 @@
 from __future__ import annotations
 
 import json
+import copy
 import os
 import uuid
 from dataclasses import dataclass, field
@@ -23,10 +24,11 @@ from engine.agent import ChatProvider, DecisionParseError, ProviderError, agent_
 from engine.checkpoint import snapshot, restore
 from engine.core import World
 from engine.events import EventLog, dump_log
-from engine.rules import drain
+from engine.rules import drain, advance_to
 from engine.seed import load
 from engine.surface import block
 from library import EFFECTS
+from library.waiting import parse_until, scheduler_enabled
 
 from .common import context_view, transcript
 
@@ -53,6 +55,10 @@ class AgentRun:
     order: tuple[str, ...] = ()
     turns_each: int = 0
     seed_path: str = ""
+    until_clock: int | None = None
+    provenance: list[dict[str, Any]] = field(default_factory=list)
+    scheduler: dict[str, Any] = field(default_factory=dict)
+    scheduler_log: list[dict[str, Any]] = field(default_factory=list)
 
 
 def _charge(run: AgentRun, usage: dict[str, int]) -> bool:
@@ -83,13 +89,16 @@ def play(model: str, *, seed_path: Path, order: tuple[str, ...],
          summary: Callable[[Any], dict[str, Any]], title: str,
          turns_each: int = 4, provider: Any | None = None,
          spend: dict[str, Any] | None = None, artifact_dir: Path | None = None,
-         resume_from: Path | None = None) -> AgentRun:
+         resume_from: Path | None = None, time_aware: bool = False,
+         until_clock: int | None = None) -> AgentRun:
     """Run bounded model turns; a failed request preserves the last causal state.
 
     artifact_dir is a new, exclusive run directory. With it, every completed turn
     is checkpointed inside run.json. resume_from creates a NEW run that retains
     the original world, event prefix, complete session transactions and cursor.
     """
+    if until_clock is not None and (type(until_clock) is not int or until_clock < 0):
+        raise ValueError("until_clock must be a nonnegative world minute")
     if not order or turns_each < 0:
         raise ValueError("nonempty actor order and nonnegative turns_each required")
     if resume_from is not None:
@@ -101,7 +110,10 @@ def play(model: str, *, seed_path: Path, order: tuple[str, ...],
         run = AgentRun(variant=f"agent-{model}", world=world, log=log, title=title,
                        items=saved["items"], spend=dict(saved.get("spend", {})),
                        history=cp["history"], cursor=cp["cursor"],
-                       messages=saved.get("sessions", []))
+                       messages=saved.get("sessions", []),
+                       scheduler=saved.get("checkpoint", {}).get("scheduler", {}),
+                       scheduler_log=saved.get("scheduler_log", []),
+                       provenance=copy.deepcopy(saved.get("provenance", [])))
         run.spend.pop("stopped_by", None)
         run.failure = {"resumed_from": str(resume_from)}
     else:
@@ -109,8 +121,28 @@ def play(model: str, *, seed_path: Path, order: tuple[str, ...],
         log = EventLog()
         run = AgentRun(variant=f"agent-{model}", world=world, log=log, title=title,
                        spend=dict(spend or {}))
+    if resume_from and not run.provenance and isinstance(run.spend.get("provenance"), dict):
+        run.provenance.append({"run_id": saved.get("run_id"), "at": cp["state"]["clock"],
+                               "metadata": copy.deepcopy(run.spend["provenance"])})
+    if spend and isinstance(spend.get("provenance"), dict):
+        run.provenance.append({"run_id": run.run_id, "at": world.clock,
+                               "metadata": copy.deepcopy(spend["provenance"])})
+    if run.scheduler.get("enabled") and not time_aware:
+        raise ValueError("cannot resume a time-aware checkpoint in fixed polling mode")
+    if time_aware and not run.scheduler.get("enabled"):
+        run.scheduler = {
+            "enabled": True, "rotation": run.cursor % len(order), "blocked": {},
+            "next_available": {a: world.clock for a in order},
+            "turns_by_actor": {a: (run.cursor + len(order) - 1 - i) // len(order)
+                               for i, a in enumerate(order)},
+            "min_decision_interval": 1,
+        }
+        run.scheduler_log.append({"at": world.clock,
+            "kind": "runtime_upgrade" if resume_from else "scheduler_started",
+            "from": "fixed_polling", "to": "interruptible_waiting", "cursor": run.cursor})
     run.model, run.order, run.turns_each = model, order, turns_each
     run.seed_path = str(seed_path)
+    run.until_clock = until_clock
     llm = provider
     startup_error = None
     if llm is None:
@@ -128,7 +160,6 @@ def play(model: str, *, seed_path: Path, order: tuple[str, ...],
         write_artifacts(run, artifact_dir, title)
     total = turns_each * len(order)
     while run.cursor < total:
-        actor = order[run.cursor % len(order)]
         for event in drain(world, log, EFFECTS):
             run.items.append({"kind": "world", "at": event.at, "what": event.what,
                               "perceived": [(a["e"], a["v"]) for a in event.atoms
@@ -136,10 +167,60 @@ def play(model: str, *, seed_path: Path, order: tuple[str, ...],
         if world.flags.get("stopped"):
             run.status = "world_endpoint"
             break
+        if until_clock is not None and world.clock >= until_clock:
+            run.status = "observation_boundary"
+            break
+        if time_aware:
+            sched = run.scheduler
+            # Exhaustion is an experiment boundary, never a reason to skip a person.
+            if any(n >= turns_each for n in sched["turns_by_actor"].values()):
+                run.status = "turn_limit"
+                break
+            for waiting_actor, waiting in list(sched["blocked"].items()):
+                perceived = len(world.memory.get(waiting_actor, [])) > waiting["seen_memory_count"]
+                if perceived or world.clock >= waiting["until"]:
+                    del sched["blocked"][waiting_actor]
+                    run.scheduler_log.append({"at": world.clock, "kind": "wake",
+                        "actor": waiting_actor, "reason": "new_perception" if perceived else "deadline",
+                        "until": waiting["until"]})
+            actor = None
+            for offset in range(len(order)):
+                candidate = order[(sched["rotation"] + offset) % len(order)]
+                if (candidate not in sched["blocked"]
+                        and sched["next_available"].get(candidate, world.clock) <= world.clock):
+                    actor = candidate
+                    break
+            if actor is None:
+                boundaries = [w["until"] for w in sched["blocked"].values() if w["until"] > world.clock]
+                boundaries += [at for a, at in sched["next_available"].items()
+                               if a not in sched["blocked"] and at > world.clock]
+                if until_clock is not None and until_clock > world.clock:
+                    boundaries.append(until_clock)
+                due = world.next_due()
+                if due is not None and due > world.clock:
+                    boundaries.append(due)
+                if not boundaries:
+                    run.status = "scheduler_deadlock"
+                    break
+                before = world.clock
+                advance_to(world, log, min(boundaries))
+                run.scheduler_log.append({"at": world.clock, "kind": "idle_advance",
+                                          "from": before, "to": world.clock})
+                run.summary = summary(run)
+                if artifact_dir is not None:
+                    write_artifacts(run, artifact_dir, title, refresh=True)
+                continue
+        else:
+            actor = order[run.cursor % len(order)]
+        started_at = world.clock
         step = run.cursor + 1
         try:
             event_start = len(log)
-            turn = agent_turn(world, log, actor, llm, history, effects=EFFECTS)
+            capability = scheduler_enabled.set(time_aware)
+            try:
+                turn = agent_turn(world, log, actor, llm, history, effects=EFFECTS)
+            finally:
+                scheduler_enabled.reset(capability)
         except (DecisionParseError, ProviderError) as exc:
             context = getattr(exc, "context", {})
             terminal = isinstance(exc, ProviderError)
@@ -192,16 +273,38 @@ def play(model: str, *, seed_path: Path, order: tuple[str, ...],
                                  "request_messages": turn.context["request_messages"],
                                  "request_tools": turn.context["request_tools"]})
             run.cursor += 1
+            if time_aware and turn.receipt.ok and turn.decision.verb == "wait" and "until" in turn.decision.args:
+                until = parse_until(turn.decision.args["until"], turn.at, world.date)
+                if until > world.clock:
+                    run.scheduler["blocked"][actor] = {
+                        "until": until, "seen_memory_count": len(world.memory.get(actor, []))}
+                    run.scheduler_log.append({"at": world.clock, "kind": "voluntary_wait",
+                                              "actor": actor, "until": until})
             if _charge(run, turn.decision.usage):
                 run.status = "spend_ceiling"
                 run.spend["stopped_by"] = "spend_ceiling"
+        if time_aware:
+            run.scheduler["rotation"] = (order.index(actor) + 1) % len(order)
+            run.scheduler["turns_by_actor"][actor] += 1
+            run.scheduler["next_available"][actor] = max(
+                world.clock, started_at + run.scheduler["min_decision_interval"])
         run.summary = summary(run)
         if artifact_dir is not None:
             write_artifacts(run, artifact_dir, title, refresh=True)
         if run.spend.get("stopped_by"):
             break
+    if run.status == "running" and until_clock is not None and world.clock >= until_clock:
+        # A final-budget action can land exactly on the observation boundary:
+        # process effects due at its legal settlement before taking evidence.
+        for event in drain(world, log, EFFECTS):
+            run.items.append({"kind": "world", "at": event.at, "what": event.what,
+                              "perceived": [(a["e"], a["v"]) for a in event.atoms
+                                            if a.get("op") == "remember"]})
+        if world.flags.get("stopped"):
+            run.status = "world_endpoint"
     if run.status == "running":
-        run.status = "turn_limit"
+        run.status = ("observation_boundary" if until_clock is not None and world.clock >= until_clock
+                      else "turn_limit")
     run.summary = summary(run)
     if artifact_dir is not None:
         write_artifacts(run, artifact_dir, title, refresh=True)
@@ -219,12 +322,16 @@ def write_artifacts(run: AgentRun, out: Path, transcript_title: str, *,
             raise FileExistsError("artifact directory belongs to another run")
     payload = {
         "run_id": run.run_id, "status": run.status, "failure": run.failure,
+        "observation": {"until_clock": run.until_clock, "actual_clock": run.world.clock,
+                        "crossed_by_action": run.until_clock is not None and run.world.clock > run.until_clock},
         "summary": run.summary, "spend": run.spend, "items": run.items,
         "digest": run.world.digest(), "sessions": run.messages,
+        "scheduler_log": run.scheduler_log, "provenance": run.provenance,
         "checkpoint": {"state": snapshot(run.world, run.log),
                        "history": run.history, "cursor": run.cursor,
                        "model": run.model, "order": list(run.order),
-                       "turns_each": run.turns_each, "seed_path": run.seed_path},
+                       "turns_each": run.turns_each, "seed_path": run.seed_path,
+                       "scheduler": run.scheduler, "until_clock": run.until_clock},
     }
     contents = {
         "transcript.md": transcript(run, transcript_title),

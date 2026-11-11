@@ -53,6 +53,20 @@ def describe(world: World, eid: str, viewer: str | None = None,
     label = refer(world, viewer, eid) if viewer else ent.name
     parts = [ent.prose] if ent.prose else []
     parts += visible_fragments(world, eid, detail)
+    if viewer is not None and ent.kind == "object":
+        # Containment is visible positioning, not a claim of legal ownership.
+        from .resolve import in_sight
+        holder = world.container(eid)
+        if holder and in_sight(world, viewer, eid) and in_sight(world, viewer, holder):
+            if world.kind_of(holder) == "person":
+                who = "你" if holder == viewer else refer(world, viewer, holder)
+                parts.append(f"在{who}手里")
+            elif world.kind_of(holder) == "object":
+                parts.append(f"在{world.entities[holder].name}里")
+            elif world.kind_of(holder) == "place":
+                parts.append(f"在{world.entities[holder].name}")
+        if world.get(eid, "portable") is False and in_sight(world, viewer, eid):
+            parts.append("固定着，不能拿走")
     return f"{label}（{'；'.join(parts)}）" if parts else label
 
 
