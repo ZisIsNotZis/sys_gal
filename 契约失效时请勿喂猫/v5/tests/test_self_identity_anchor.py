@@ -36,6 +36,17 @@ class SelfIdentityAnchorTests(unittest.TestCase):
         self.assertNotIn('【你本人】', text)
         self.assertIn('你在等人', text)
 
+    def test_opening_relative_dates_remain_anchored_after_midnight(self):
+        world = build({'story': 'opening date', 'date': '2026-06-08', 'start_clock': 990,
+                       'places': [{'id': 'room', 'name': '房间'}],
+                       'people': [{'id': 'a', 'name': '来客', 'parent': 'room',
+                                   'identity': '你明天下午还会经过。'}]})
+        world.clock = 1834
+        text = render_block(block(world, 'a'))
+        self.assertIn('【此刻】2026-06-09 06:34', text)
+        self.assertIn('【开局经历与当时处境】（2026-06-08，其中相对日期按该日理解）', text)
+        self.assertIn('你明天下午还会经过', text)
+
 
 if __name__ == '__main__':
     unittest.main()

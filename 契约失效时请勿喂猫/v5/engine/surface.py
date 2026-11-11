@@ -73,6 +73,7 @@ def glance(world: World, actor: str) -> dict[str, Any]:
     return {
         "time": clock_label(world.clock, world.date),
         "self_name": ent.name,
+        "background_date": world.date,
         "place": world.entities[place].name if place else "不知何处",
         "here": [describe(world, e, actor) for e in visible(world, actor)],
         "hands": [world.entities[c].name for c in world.children(actor)
@@ -179,7 +180,10 @@ def render_block(ctx: dict[str, Any]) -> str:
     if g.get("self_name"):
         lines.append(f"【你本人】{g['self_name']}")
     if g["self"]:
-        lines.append(f"【开局经历与当时处境】{g['self']}")
+        opening = "【开局经历与当时处境】"
+        if g.get("background_date"):
+            opening += f"（{g['background_date']}，其中相对日期按该日理解）"
+        lines.append(opening + g["self"])
     if g["here"]:
         lines.append("【眼前】" + "；".join(g["here"]))
     if g["hands"]:
