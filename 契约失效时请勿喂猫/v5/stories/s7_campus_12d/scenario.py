@@ -5,6 +5,10 @@
 """
 from __future__ import annotations
 
+import copy
+
+import yaml
+
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
@@ -165,6 +169,11 @@ class Run:
     receipts: list[Receipt] = field(default_factory=list)
     title: str = "《契约失效时请勿喂猫》"
     summary: dict[str, Any] = field(default_factory=dict)
+    _initial_documents: dict[str, Any] | None = field(default=None, repr=False)
+
+    def __post_init__(self):
+        if not len(self.log):
+            self._initial_documents = _document_snapshot(self.world)
 
 
 def world_item(event):
@@ -207,8 +216,90 @@ def play(variant="a", seed_path=DEFAULT_SEED):
     return walk(Run(variant, load(seed_path), EventLog()), SCRIPTS[variant])
 
 
-def _delivered(world, entity, recipient):
-    return world.container(entity) == recipient and bool(world.get(entity, "marks"))
+# Only material custody and pre-handoff writing are tracked here. This says
+# nothing about reading, approval, truth, formal acceptance or relationship.
+_DOCUMENT_RECIPIENTS = {
+    "archive_statement": "teacher_fang", "borrowing_register": "teacher_fang",
+    "handover_stub": "teacher_fang", "witness_memo": "teacher_fang",
+    "project_plan": "teacher_fang", "revision_sheet": "teacher_fang",
+    "draft_article": "reporter_xu", "formal_reply": "chen_mo",
+}
+
+
+def _document_snapshot(world):
+    return {"parent": dict(world.parent),
+            "written": {eid: bool(world.get(eid, "marks")) for eid in _DOCUMENT_RECIPIENTS}}
+
+
+def _initial_documents(run):
+    captured = getattr(run, "_initial_documents", None)
+    if captured is not None:
+        return copy.deepcopy(captured)
+    # A resumed run must use the original recorded seed, never current marks.
+    metadata = [segment.get("metadata", {}) for segment in getattr(run, "provenance", [])]
+    metadata.append(getattr(run, "spend", {}).get("provenance", {}))
+    seed = next((yaml.safe_load(m["configured_seed_text"]) for m in metadata
+                 if isinstance(m.get("configured_seed_text"), str)), None)
+    if seed is None:
+        seed = yaml.safe_load(Path(getattr(run, "seed_path", None) or DEFAULT_SEED)
+                              .read_text(encoding="utf-8"))
+    rows = [row for key in ("places", "people", "objects") for row in seed.get(key, [])]
+    return {"parent": {row["id"]: row["parent"] for row in rows if row.get("parent")},
+            "written": {row["id"]: bool(row.get("state", {}).get("marks")) for row in rows
+                        if row["id"] in _DOCUMENT_RECIPIENTS}}
+
+
+def _within(parent, entity, ancestor):
+    seen = set()
+    while entity is not None and entity not in seen:
+        if entity == ancestor:
+            return True
+        seen.add(entity)
+        entity = parent.get(entity)
+    return False
+
+
+def _document_handoffs(run):
+    """Incremental atom scan, including a document inside a handed-over envelope.
+
+    Initial possession is not delivery. Writing after delivery cannot backdate a
+    blank handoff. The cache is derived and not checkpoint/session state.
+    """
+    events = run.log.events
+    cache = getattr(run, "_document_summary_cache", None)
+    if (cache is None or cache["log"] is not run.log or cache["count"] > len(events)
+            or (cache["count"] and events[cache["count"] - 1] is not cache["last"])):
+        cache = {**_initial_documents(run), "log": run.log, "count": 0, "last": None,
+                 "delivered": {eid: False for eid in _DOCUMENT_RECIPIENTS}}
+        run._document_summary_cache = cache
+    for event in events[cache["count"]:]:
+        for atom in event.atoms:
+            entity = atom.get("e")
+            if atom.get("op") == "set" and atom.get("k") == "marks":
+                cache["written"][entity] = bool(atom.get("v"))
+            elif atom.get("op") == "add" and isinstance(entity, dict):
+                eid = entity["id"]
+                cache["parent"][eid] = atom.get("parent")
+                cache["written"][eid] = bool(atom.get("state", {}).get("marks"))
+            elif atom.get("op") == "move":
+                if (event.kind == "intent" and event.what == "give"
+                        and not event.note.get("interrupted")):
+                    for doc, recipient in _DOCUMENT_RECIPIENTS.items():
+                        if (atom.get("to") == recipient and cache["written"].get(doc, False)
+                                and _within(cache["parent"], doc, entity)):
+                            cache["delivered"][doc] = True
+                cache["parent"][entity] = atom.get("to")
+        cache["count"] += 1
+        cache["last"] = event
+    return cache["delivered"]
+
+
+def _current_custody(world, entity):
+    parent = world.container(entity)
+    carrier = next((e for e in world.ancestors(entity) if world.kind_of(e) == "person"), None)
+    name = lambda eid: world.entities[eid].name if eid in world.entities else "无"
+    return {"直接所在": name(parent), "当前随谁": name(carrier),
+            "所在地点": name(world.place_of(entity))}
 
 
 def heard_speech(log, speaker, listener):
@@ -221,23 +312,27 @@ def heard_speech(log, speaker, listener):
 
 def summary(run):
     w = run.world
+    history = _document_handoffs(run)
     delivered = {
-        "本人情况说明已交": _delivered(w, "archive_statement", "teacher_fang"),
-        "登记本及移交存根已交": (_delivered(w, "borrowing_register", "teacher_fang")
-                              and _delivered(w, "handover_stub", "teacher_fang")),
-        "代签核实记录已交": _delivered(w, "witness_memo", "teacher_fang"),
-        "方案及修订记录已交": (_delivered(w, "project_plan", "teacher_fang")
-                             and _delivered(w, "revision_sheet", "teacher_fang")),
-        "草稿已还记者": w.container("draft_article") == "reporter_xu",
-        "缺页办理意见已收到": _delivered(w, "formal_reply", "chen_mo"),
+        "本人情况说明已交": history["archive_statement"],
+        "登记本及移交存根已交": (history["borrowing_register"]
+                              and history["handover_stub"]),
+        "代签核实记录已交": history["witness_memo"],
+        "方案及修订记录已交": (history["project_plan"]
+                             and history["revision_sheet"]),
+        "草稿已还记者": history["draft_article"],
+        "缺页办理意见已收到": history["formal_reply"],
     }
     # 发言原文是证据，不自动裁定它为历史真相或给予关系结论。
     witness_words = heard_speech(run.log, "wang_licheng", "chen_mo")
     if all(delivered.values()):
-        ending = "材料实际交到各自收件人手里；文书交付不替代历史核实，也不替林瑶作选择"
+        ending = "材料本局曾实际交到各自收件人手里；当前保管另列，文书交付不替代历史核实，也不替林瑶作选择"
     else:
         ending = "仍有材料未交或草稿未还；未完成的事项不等于事实查清或关系修复"
     return {**delivered,
+            "交付字段口径": "本局已有文字的文书曾经成功交到指定收件人手中（含随容器交付）；不代表阅读、签收或批准",
+            "材料当前保管": {w.entities[e].name: _current_custody(w, e)
+                         for e in _DOCUMENT_RECIPIENTS if e in w.entities},
             "王立成向陈默实际说过": witness_words,
             "陈默向林瑶实际说过": heard_speech(run.log, "chen_mo", "lin_yao"),
             "林瑶向陈默实际说过": heard_speech(run.log, "lin_yao", "chen_mo"),
