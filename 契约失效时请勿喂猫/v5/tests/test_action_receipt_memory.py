@@ -7,7 +7,9 @@ import unittest
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import library  # noqa: F401
 from engine.agent import Decision, MockProvider, agent_turn
-from engine.core import apply_atom
+from engine.core import Entity, apply_atom
+from engine.rules import submit
+from engine.checkpoint import snapshot, restore
 from engine.events import Event, EventLog, replay
 from engine.seed import build
 from engine.surface import action_receipts, block, render_block
@@ -99,6 +101,109 @@ class ActionReceiptMemoryTests(unittest.TestCase):
         self.assertEqual(len(rows), 32)
         self.assertTrue(rows[0].endswith("回执8"))
         self.assertNotIn("internal", " ".join(rows))
+
+    def test_written_content_survives_later_give_place_and_unrelated_state(self):
+        self.add(what='write', atoms=[{'op': 'set', 'e': 'book', 'k': 'marks',
+                                      'v': [{'text': '本人写下的第一行', 'ink': 'ink'}]},
+                                     self.receipt('你写下了第一行。', 10)])
+        self.add(what='give', atoms=[{'op': 'move', 'e': 'book', 'to': 'b'},
+                                    self.receipt('你把账册交给了b。', 11)])
+        self.add(what='place', atoms=[{'op': 'move', 'e': 'book', 'to': 'room'},
+                                     self.receipt('你把账册放在屋内。', 12)])
+        self.add(what='open', atoms=[{'op': 'set', 'e': 'book', 'k': 'closed', 'v': False},
+                                    self.receipt('你打开了账册。', 13)])
+        rows = action_receipts(self.w, self.log, 'a')
+        self.assertEqual(rows, ['2026-06-01 00:10 你写下了第一行。',
+                                '2026-06-01 00:12 你把账册放在屋内。',
+                                '2026-06-01 00:13 你打开了账册。'])
+
+    def test_actual_write_give_return_place_keeps_literal_write_not_recognize(self):
+        self.w.add(Entity('pen', 'object', '笔'), parent='a',
+                   state={'portable': True, 'implement': 'ink'})
+        self.w.set_state('a', 'hand', 'a_hand')
+        self.w.set_state('book', 'accepts', ['ink'])
+        self.w.set_state('book', 'portable', True)
+        self.w.knowledge['a'].append('b')
+        self.w.knowledge['b'].append('a')
+        def act(actor, verb, **args):
+            receipt = submit(self.w, self.log, actor, verb, args, effects=library.EFFECTS)
+            self.assertTrue(receipt.ok, receipt.reason)
+            return receipt
+        act('a', 'take', target='账册')
+        written = act('a', 'write', target='账册', text='本人亲手写下的记录')
+        observed = act('a', 'recognize', target='账册')
+        act('a', 'give', target='账册', to='b')
+        act('b', 'give', target='账册', to='a')
+        act('a', 'place', target='账册', to='屋内')
+        rows = action_receipts(self.w, self.log, 'a')
+        self.assertTrue(any(written.texts[0] in row for row in rows))
+        self.assertFalse(any(observed.texts[0] in row for row in rows))
+        before = copy.deepcopy(snapshot(self.w, self.log))
+        actual = agent_turn(self.w, self.log, 'a', MockProvider([Decision('wait', {})]), {})
+        self.assertIn(written.texts[0], actual.context['request_messages'][-1]['content'])
+        self.assertEqual(actual.context['request_messages'][-1]['content'], render_block(actual.context['block']))
+        self.assertEqual(snapshot(self.w, self.log)['events'][:len(before['events'])], before['events'])
+
+    def test_category_comes_from_marks_atoms_not_action_name_or_language(self):
+        self.add(what='write', atoms=[{'op': 'set', 'e': 'book', 'k': 'marks', 'v': []},
+                                     self.receipt('你写了旧行。', 10)])
+        # The latest marks mutation replaces earlier content even under another
+        # action name; a misleading "write" name without marks does not.
+        self.add(what='unknown_edit', atoms=[{'op': 'unset', 'e': 'book', 'k': 'marks'},
+                                            self.receipt('你擦去了那行。', 11)])
+        self.add(what='write', atoms=[{'op': 'move', 'e': 'book', 'to': 'room'},
+                                     self.receipt('你只是移了账册，并没有写字。', 12)])
+        rows = action_receipts(self.w, self.log, 'a')
+        self.assertNotIn('你写了旧行', ' '.join(rows))
+        self.assertTrue(any('擦去了' in row for row in rows))
+        self.assertEqual(len(rows), 2)
+
+    def test_copy_creation_content_and_compound_event_deduplicate_globally(self):
+        self.add(what='copy', atoms=[{'op': 'create', 'e': {'id': 'copy', 'kind': 'object', 'name': '抄件'},
+                                     'to': 'a', 'state': {'marks': [{'text': '历史抄文'}]}},
+                                    {'op': 'set', 'e': 'copy', 'k': 'imprint', 'v': True},
+                                    self.receipt('你复写了一张抄件。', 10)])
+        self.add(what='place', atoms=[{'op': 'move', 'e': 'copy', 'to': 'room'},
+                                     self.receipt('你放下了抄件。', 11)])
+        rows = action_receipts(self.w, self.log, 'a')
+        self.assertEqual(sum('你复写了一张' in row for row in rows), 1)
+        self.assertEqual(len(rows), 2)
+        self.add(what='sign', atoms=[{'op': 'set', 'e': 'copy', 'k': 'marks', 'v': []},
+                                    {'op': 'move', 'e': 'copy', 'to': 'a'},
+                                    {'op': 'set', 'e': 'copy', 'k': 'imprint', 'v': False},
+                                    self.receipt('一次复合动作的原回执。', 12)])
+        self.assertEqual(action_receipts(self.w, self.log, 'a'),
+                         ['2026-06-01 00:12 一次复合动作的原回执。'])
+
+    def test_private_other_writing_recognition_and_current_truth_are_not_added(self):
+        self.add(what='write', atoms=[{'op': 'set', 'e': 'book', 'k': 'marks', 'v': []},
+                                     self.receipt('你写下了自己的私人记录。', 10)])
+        self.add(actor='b', what='write', atoms=[{'op': 'set', 'e': 'book', 'k': 'marks',
+                                                 'v': [{'text': '另一人的隐秘改写'}]},
+                                                self.receipt('另一人的隐秘回执', actor='b')])
+        self.add(what='recognize', atoms=[self.receipt('有一笔像是某人的字。', 11)])
+        self.assertEqual(action_receipts(self.w, self.log, 'a'),
+                         ['2026-06-01 00:10 你写下了自己的私人记录。'])
+        self.assertEqual(action_receipts(self.w, self.log, 'b'),
+                         ['2026-06-01 00:12 另一人的隐秘回执'])
+        self.w.state['book']['marks'] = [{'text': '当前真相不该被查询'}]
+        self.assertNotIn('当前真相', ' '.join(action_receipts(self.w, self.log, 'a')))
+
+    def test_categories_share_32_event_limit_and_old_checkpoint_stays_unchanged(self):
+        for i in range(20):
+            for op in ('set', 'move'):
+                atom = ({'op': 'set', 'e': f'old{i}', 'k': 'marks', 'v': []} if op == 'set'
+                        else {'op': 'move', 'e': f'old{i}', 'to': 'room'})
+                self.log.append(Event(len(self.log)+1, i, 'intent', 'a', 'historical',
+                                      (atom, self.receipt(f'{op}-{i}', len(self.log)))))
+        rows = action_receipts(self.w, self.log, 'a')
+        self.assertEqual(len(rows), 32)
+        self.assertTrue(rows[0].endswith('set-4'))
+        saved = snapshot(self.w, self.log)
+        restored, log = restore(copy.deepcopy(saved))
+        before = copy.deepcopy(snapshot(restored, log))
+        self.assertEqual(action_receipts(restored, log, 'a'), rows)
+        self.assertEqual(snapshot(restored, log), before)
 
 
 if __name__ == "__main__":

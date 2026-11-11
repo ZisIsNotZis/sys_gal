@@ -125,7 +125,9 @@ def flashback(world: World, actor: str, about: str | None = None,
 def action_receipts(world: World, log: EventLog, actor: str, limit: int = 32) -> list[str]:
     """本人状态动作的历史回执；不查当前状态，也不推断事项是否完成。
 
-    按变动实体保留最近事件，复合动作只出现一次。没有实体的排程等
+    按变动实体分别保留内容、搬运、其他状态的最近事件；分类只看历史
+    原子效果，不看动作名称、回执措辞或当前真相。复合动作只出现一次。
+    没有实体的排程等
     按动作种类收敛。键与事件元数据只用于选择，绝不作为知识显示。
     """
     candidates = {}
@@ -145,7 +147,11 @@ def action_receipts(world: World, log: EventLog, actor: str, limit: int = 32) ->
             if isinstance(entity, dict):
                 entity = entity.get("id")
             if isinstance(entity, str):
-                keys.add(("entity", entity))
+                content = (atom.get('op') in ('set', 'unset') and atom.get('k') == 'marks') or (
+                    atom.get('op') == 'create' and isinstance(atom.get('state'), dict)
+                    and 'marks' in atom['state'])
+                category = 'content' if content else 'movement' if atom.get('op') == 'move' else 'state'
+                keys.add((category, entity))
         if not keys:
             keys.add(("action", event.what))
         candidates[index] = receipts
