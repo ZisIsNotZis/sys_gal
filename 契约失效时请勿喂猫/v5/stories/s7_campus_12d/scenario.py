@@ -234,9 +234,9 @@ def summary(run):
     # 发言原文是证据，不自动裁定它为历史真相或给予关系结论。
     witness_words = heard_speech(run.log, "wang_licheng", "chen_mo")
     if all(delivered.values()):
-        ending = "材料实际交到各自收件人手里；具名证词留有范围，历史未核项和林瑶的选择没有被结案代替"
+        ending = "材料实际交到各自收件人手里；文书交付不替代历史核实，也不替林瑶作选择"
     else:
-        ending = "仍有材料未交或草稿未还；承诺与询问已经发生，不等于事实查清或关系修复"
+        ending = "仍有材料未交或草稿未还；未完成的事项不等于事实查清或关系修复"
     return {**delivered,
             "王立成向陈默实际说过": witness_words,
             "陈默向林瑶实际说过": heard_speech(run.log, "chen_mo", "lin_yao"),

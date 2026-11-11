@@ -48,6 +48,9 @@ E27 私人终端名称从开箱/持有视图漏出（独立审查反例） .....
 E28 低声跨屋、retell绕过声学检查（快递站及独立反例） ........ tests.test_speech_boundaries；tests.test_action_affordance_repairs（retell）
 E29 目录存在被叫作概念真用过（接手lint审查） ............... tests.test_actual_concept_usage.ActualUsageTests
 E30 公开摘要把私话活动当听到的发言（校园接线审查） ......... tests.test_campus_integration.CampusIntegrationTests.test_private_conversation_activity_is_not_summary_of_heard_words
+E31 retell只核about却可编text、全局跳数污染（审计） ........ tests.test_retell_provenance.RetellProvenanceTests
+E32 low与required不兼容，首回合HTTP失败（校园首轮） ........ tests.test_deepseek_low_protocol.DeepSeekLowProtocolTests（auto、私有协议续接、HTTP状态）
+E33 零动作却摘要声称承诺询问已经发生（校园失败轨迹） ....... tests.test_campus_integration.CampusIntegrationTests.test_zero_action_summary_does_not_invent_a_promise_or_conversation
 
 今天没有守卫、所以不记账的两类（写在报告里，不写成测试，见本包报告"未决"）
 ----------------------------------------------------------------------------

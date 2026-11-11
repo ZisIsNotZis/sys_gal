@@ -73,6 +73,13 @@ class ChatProvider:
     reasoning_effort: str | None = None
     max_tokens: int = 1200
 
+    def __post_init__(self):
+        if self.model.startswith("deepseek"):
+            if self.reasoning_effort is None:
+                self.reasoning_effort = "none"
+            if self.reasoning_effort not in ("none", "low"):
+                raise ValueError("DeepSeek effort must be none or low")
+
     @classmethod
     def from_env(cls, model: str) -> "ChatProvider":
         if model.startswith("deepseek"):
@@ -93,18 +100,32 @@ class ChatProvider:
                        max_tokens=int(os.environ.get("V5_MAX_TOKENS", "1200")))
         return cls(model=model)
 
-    def decide(self, messages: list[dict[str, Any]], tools: list[dict[str, Any]]) -> Decision:
-        payload_body = {
+    def request_options(self) -> dict[str, Any]:
+        thinking = self.model.startswith("deepseek") and self.reasoning_effort == "low"
+        options = {
             "model": self.model,
-            "messages": messages,
-            "tools": tools,
-            "tool_choice": "required",
-            "temperature": 0.7,
+            "tool_choice": "auto" if thinking else "required",
             "max_tokens": self.max_tokens,
             "parallel_tool_calls": False,
         }
+        if not thinking:
+            options["temperature"] = 0.7
         if self.reasoning_effort is not None:
-            payload_body["reasoning_effort"] = self.reasoning_effort
+            options["reasoning_effort"] = self.reasoning_effort
+            if self.model.startswith("deepseek"):
+                options["thinking"] = {"type": "enabled" if thinking else "disabled"}
+        return options
+
+    def prepare_messages(self, messages: list[dict[str, Any]]) -> list[dict[str, Any]]:
+        prepared = copy.deepcopy(messages)
+        if self.model.startswith("deepseek") and self.reasoning_effort == "low":
+            for row in prepared:
+                if row.get("role") == "assistant":
+                    row.setdefault("reasoning_content", "")
+        return prepared
+
+    def decide(self, messages: list[dict[str, Any]], tools: list[dict[str, Any]]) -> Decision:
+        payload_body = {**self.request_options(), "messages": self.prepare_messages(messages), "tools": tools}
         body = json.dumps(payload_body, ensure_ascii=False).encode("utf-8")
         last: Exception | None = None
         for attempt in range(self.retries):
@@ -118,8 +139,17 @@ class ChatProvider:
                     payload = json.loads(fh.read().decode("utf-8"))
                 message = payload["choices"][0]["message"]
                 calls = message.get("tool_calls") if isinstance(message, dict) else None
-                # An empty answer is an upstream readiness failure, not an action.
+                # With required calls, silence is an upstream readiness failure.
+                # Thinking mode only supports auto: a text-only response is a
+                # paid, unexecuted protocol turn, not a reason to silently retry.
                 if isinstance(message, dict) and (calls is None or calls == []):
+                    if payload_body["tool_choice"] == "auto":
+                        observable = {k: v for k, v in message.items() if k != "reasoning_content"}
+                        error = DecisionParseError(json.dumps(observable, ensure_ascii=False),
+                                                   "本次只返回了文字，没有提交行动工具")
+                        error.usage = _usage(payload.get("usage") or {})
+                        error.assistant_message = copy.deepcopy(message)
+                        raise error
                     raise ProviderError("模型没有给出工具调用")
                 raw_call = json.dumps(calls if calls is not None else message, ensure_ascii=False)
                 usage = _usage(payload.get("usage") or {})
@@ -159,13 +189,21 @@ class ChatProvider:
                                 assistant_message=copy.deepcopy(message))
             except DecisionParseError:
                 raise
+            except urllib.error.HTTPError as exc:
+                last = exc
+                # Never copy response bodies or Authorization headers into a trace.
+                if exc.code not in (408, 409, 425, 429) and exc.code < 500:
+                    raise ProviderError(f"provider 拒绝请求：HTTP {exc.code}") from exc
+                if attempt + 1 < self.retries:
+                    time.sleep(min(2 ** attempt, 16))
             except (urllib.error.URLError, TimeoutError, KeyError, IndexError, TypeError, json.JSONDecodeError,
                     ProviderError) as exc:      # noqa: PERF203 - 退避重试是刻意的
                 # Do not persist upstream body text: it may echo credentials or private payloads.
                 last = exc
                 if attempt + 1 < self.retries:
                     time.sleep(min(2 ** attempt, 16))
-        raise ProviderError(f"provider 调用失败：{type(last).__name__}")
+        detail = f"HTTP {last.code}" if isinstance(last, urllib.error.HTTPError) else type(last).__name__
+        raise ProviderError(f"provider 调用失败：{detail}")
 
 
 @dataclass
@@ -214,9 +252,13 @@ def agent_turn(world: World, log: EventLog, actor: str, provider: Any,
     messages = [{"role": "system", "content": system},
                 *history.get(actor, []),
                 {"role": "user", "content": context["turn"]}]
+    if isinstance(provider, ChatProvider):
+        messages = provider.prepare_messages(messages)
     started_at = world.clock
     context["request_messages"] = copy.deepcopy(messages)
     context["request_tools"] = tool_specs()
+    if isinstance(provider, ChatProvider):
+        context["provider_parameters"] = provider.request_options()
     try:
         decision = provider.decide(messages, context["request_tools"])
     except DecisionParseError as exc:
@@ -230,9 +272,12 @@ def agent_turn(world: World, log: EventLog, actor: str, provider: Any,
         # successful tool result. The original assistant response remains audit data.
         context["response_message"] = copy.deepcopy(exc.assistant_message)
         context["protocol_feedback"] = feedback
+        failed_assistant = {"role": "assistant", "content": "未执行的工具调用响应（原文）：\n" + exc.raw}
+        if "reasoning_content" in exc.assistant_message or getattr(provider, "reasoning_effort", None) == "low":
+            failed_assistant["reasoning_content"] = exc.assistant_message.get("reasoning_content", "")
         _remember_transaction(history, actor, [
             {"role": "user", "content": context["turn"]},
-            {"role": "assistant", "content": "未执行的工具调用响应（原文）：\n" + exc.raw},
+            failed_assistant,
             {"role": "user", "content": feedback},
         ])
         raise

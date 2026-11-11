@@ -8,10 +8,16 @@ from engine.events import EventLog
 from engine.rules import submit
 from engine.seed import load
 from engine.surface import render_block, block
-from stories.s7_campus_12d.scenario import DEFAULT_SEED, heard_speech
+from stories.s7_campus_12d.scenario import DEFAULT_SEED, heard_speech, summary, Run
 
 
 class CampusIntegrationTests(unittest.TestCase):
+    def test_zero_action_summary_does_not_invent_a_promise_or_conversation(self):
+        outcome = summary(Run("agent-probe", load(DEFAULT_SEED), EventLog()))
+        self.assertEqual(outcome["陈默向林瑶实际说过"], [])
+        self.assertNotIn("已经发生", outcome["结局"])
+        self.assertNotIn("承诺与询问", outcome["结局"])
+
     def test_actual_seed_consultation_is_private_limited_and_does_not_solve_signature(self):
         w, log = load(DEFAULT_SEED), EventLog()
         for actor in ("lin_yao", "tang_xiaolan", "teacher_fang", "wang_licheng"):

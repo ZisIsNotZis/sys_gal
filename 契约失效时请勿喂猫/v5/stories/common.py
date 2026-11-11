@@ -124,7 +124,8 @@ def context_view(run: Any) -> str:
         request_tools = item.get("request_tools") or prompt.get("request_tools")
         if request_messages is not None:
             lines += ["### 实际模型请求（含该角色保留的会话）", "", "```json",
-                      json.dumps({"messages": _audit_messages(request_messages), "tools": request_tools},
+                      json.dumps({"messages": _audit_messages(request_messages), "tools": request_tools,
+                                  "parameters": prompt.get("provider_parameters", {})},
                                  ensure_ascii=False, indent=2), "```", ""]
         if item.get("raw"):
             lines.append(f"- 模型的工具调用：`{item['raw']}`")
