@@ -79,6 +79,22 @@ def observed_person_hands(world: World, eid: str, viewer: str) -> list[str]:
             if world.kind_of(child) == "object" and in_sight(world, viewer, child)]
 
 
+def visible_contents(world: World, eid: str, viewer: str | None) -> str:
+    """One-level visible labels only; absence of visible items is not empty truth."""
+    from .resolve import in_sight, private_access
+    if (viewer is None or world.kind_of(eid) != "object"
+            or not private_access(world, viewer, eid) or not in_sight(world, viewer, eid)
+            or world.get(eid, "closed") is True):
+        return ""
+    surface = world.get(eid, "surface") is True
+    if not surface and world.get(eid, "closed") is not False:
+        return ""
+    labels = [refer(world, viewer, child) for child in world.children(eid)
+              if private_access(world, viewer, child) and in_sight(world, viewer, child)]
+    prefix = "表面" if surface else "里面"
+    return prefix + "此刻可见物品：" + ("、".join(labels) if labels else "未见物品")
+
+
 def describe(world: World, eid: str, viewer: str | None = None,
              detail: bool = False) -> str:
     """一个东西被感知到的样子：作者写的散文 + 当前状态的可见片段。"""
@@ -97,6 +113,10 @@ def describe(world: World, eid: str, viewer: str | None = None,
     prose = effective_prose(world, eid)
     parts = [prose] if prose else []
     parts += visible_fragments(world, eid, detail)
+    if detail:
+        contents = visible_contents(world, eid, viewer)
+        if contents:
+            parts.append(contents)
     if (viewer is not None and ent.kind == "place" and world.place_of(viewer) == eid
             and world.get(eid, "door") == "closed"):
         parts.append("门内侧有开门机构，可用 open 尝试；是否另有封堵须实际试门确认")

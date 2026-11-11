@@ -231,6 +231,10 @@ def _open_atoms(ctx: Ctx) -> list[dict[str, Any]]:
 
 def _open_hints(ctx: Ctx) -> list[str]:
     w = ctx.world
+    from engine.render import visible_contents
+    contents = visible_contents(w, ctx.target, ctx.actor)
+    if contents:
+        return [contents]
     if w.kind_of(ctx.target) == "place" and _room(w, ctx.actor) == ctx.target:
         if w.get(ctx.target, "egress_blocked"):
             return ["门内侧也被封住；可以用 knock 敲门让外面的人听见，不会自动让任何人来开门"]
@@ -250,9 +254,12 @@ def _open_render(ctx: Ctx) -> list[tuple[str, str]]:
             if p != ctx.actor and w.place_of(p) in adjacent and private_access(w, p, ctx.target):
                 out.append((p, f"{ctx.name(ctx.target)}的门从{side}打开了。"))
         return out
-    inside = [w.entities[c].name for c in w.children(ctx.target) if private_access(w, ctx.actor, c)]
-    body = "、".join(inside) if inside else "没有可见内容"
-    out = [(ctx.actor, f"你打开{ctx.name(ctx.target)}，里面是：{body}。")]
+    from engine.render import visible_contents
+    after = copy.copy(w)
+    after.state = dict(w.state)
+    after.state[ctx.target] = {**w.state.get(ctx.target, {}), "closed": False}
+    body = visible_contents(after, ctx.target, ctx.actor)
+    out = [(ctx.actor, f"你打开{ctx.name(ctx.target)}，{body}。")]
     for p in _onlookers(w, ctx.actor, ctx.target):
         out.append((p, f"{refer(w, p, ctx.actor)}打开了{ctx.name(ctx.target)}。"))
     return out
