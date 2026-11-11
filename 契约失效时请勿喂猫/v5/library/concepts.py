@@ -1049,20 +1049,21 @@ def _call_atoms(ctx: Ctx) -> list[dict[str, Any]]:
 
 
 def _call_render(ctx: Ctx) -> list[tuple[str, str]]:
-    """远程通道：两头都听得到声音，谁都看不见对面。"""
+    """远程通道：回执区分实际投递与空端，不认证接听者身份或回应。"""
     w = ctx.world
     phone = _phone_end(w, ctx.actor, ctx.args.get("target"))
     text = ctx.args["text"]
     remote = w.get(phone, "line_to")
     name = ctx.name(phone)
+    listeners = _call_attention(ctx)
+    delivery = ("本次声音已送达通话另一端；这不表示对方回应。" if listeners else
+                "本次通话对端无人接收，不能保证有人听见。")
     if ctx.actor == remote:
-        out = [(ctx.actor, f"你对着{name}的听筒说：「{text}」")]
-        for p in _people(w):
-            if (p != ctx.actor and w.place_of(p) is not None
-                    and w.place_of(p) == w.place_of(phone) and in_sight(w, p, phone)):
-                out.append((p, f"{name}里传出声音：「{text}」"))
+        out = [(ctx.actor, f"你对着{name}的听筒说：「{text}」。{delivery}")]
+        for p in listeners:
+            out.append((p, f"{name}里传出声音：「{text}」"))
         return out
-    out = [(ctx.actor, f"你对着{name}说：「{text}」")]
+    out = [(ctx.actor, f"你对着{name}说：「{text}」。{delivery}")]
     if remote in w.entities:
         out.append((remote, f"{refer(w, remote, ctx.actor)}的声音从听筒里传来：「{text}」"))
     for p in _onlookers(w, ctx.actor, phone):
