@@ -82,6 +82,16 @@ class PenProvider:
 
 
 class InteractionSchedulerTests(unittest.TestCase):
+    def waiting_seed(self):
+        data = seed(0)
+        data["schedule"] = []
+        for row in data["people"]:
+            row["parent"] = "room"
+        data["people"][-1].update(id="c", name="c", identity="actor=c; you are on duty")
+        for row in data["people"]:
+            row["knows"] = ["a", "b", "c", "room", "hall", "court", "table"]
+        return data
+
     def path(self, data):
         directory = tempfile.TemporaryDirectory(); self.addCleanup(directory.cleanup)
         path = Path(directory.name) / "seed.yml"
@@ -115,6 +125,73 @@ class InteractionSchedulerTests(unittest.TestCase):
         failed = submit(world, log, "a", "give", {"target": "圆笔", "to": "b"})
         self.assertFalse(failed.ok)
         self.assertNotIn("attention", failed.event.note)
+
+    def test_private_message_preserves_waiting_recipient_focus_until_normal_wakeup(self):
+        choices = [Decision("wait", {"until": "有新动静"}),
+                   Decision("speak", {"to": "a", "text": "现在想请你回答。"}),
+                   Decision("wait", {"until": "有新动静"}),
+                   Decision("wait", {"until": "有新动静"})]
+        run, _ = self.run_case(True, data=self.waiting_seed(), provider=MockProvider(choices), until_clock=4)
+        turns = [i for i in run.items if i["kind"] == "turn"]
+        self.assertEqual([i["actor"] for i in turns], ["a", "b", "a", "c"])
+        self.assertEqual([i["started_at"] for i in turns], [0, 1, 2, 3])
+        self.assertIn("现在想请你回答", turns[2]["prompt"]["turn"])
+        self.assertTrue(any(e["kind"] == "wake" and e["actor"] == "a"
+                            and e["reason"] == "new_perception" for e in run.scheduler_log))
+
+    def test_pending_focus_checkpoint_and_resume_preserve_old_wait_baseline(self):
+        path = self.path(self.waiting_seed())
+        prefix = [Decision("wait", {"until": "有新动静"}),
+                  Decision("speak", {"to": "a", "text": "现在想请你回答。"})]
+        suffix = [Decision("wait", {"until": "有新动静"}) for _ in range(2)]
+        baseline, _ = self.run_case(True, seed_path=path, provider=MockProvider(copy.deepcopy(prefix + suffix)), until_clock=4)
+        first, _ = self.run_case(True, seed_path=path, provider=MockProvider(copy.deepcopy(prefix)), until_clock=2,
+                                 artifact_dir=path.parent / "pending")
+        saved = json.loads((path.parent / "pending" / "run.json").read_text(encoding="utf-8"))
+        pending = saved["checkpoint"]["scheduler"]
+        self.assertEqual(pending["interaction"]["focus"], "a")
+        self.assertEqual(pending["blocked"]["a"]["seen_memory_count"], 1)
+        self.assertEqual(len(first.world.memory["a"]), 2)
+        resumed, _ = self.run_case(True, seed_path=path, provider=MockProvider(copy.deepcopy(suffix)), until_clock=4,
+                                   resume_from=path.parent / "pending" / "run.json")
+        self.assertEqual(resumed.log.to_json(), baseline.log.to_json())
+        self.assertEqual(resumed.history, baseline.history)
+        self.assertEqual(resumed.scheduler, baseline.scheduler)
+        self.assertEqual(resumed.scheduler_log, baseline.scheduler_log)
+
+    def test_pending_focus_cannot_wake_an_actor_without_actual_new_perception(self):
+        path = self.path(self.waiting_seed())
+        first, _ = self.run_case(True, seed_path=path, until_clock=2, artifact_dir=path.parent / "pending",
+                                 provider=MockProvider([Decision("wait", {"until": "有新动静"}),
+                                                        Decision("touch", {"target": "桌面"})]))
+        saved = json.loads((path.parent / "pending" / "run.json").read_text(encoding="utf-8"))
+        self.assertEqual(len(first.world.memory["a"]), 1)
+        saved["checkpoint"]["scheduler"]["interaction"]["focus"] = "a"
+        fixture = path.parent / "pending-without-delivery.json"
+        fixture.write_text(json.dumps(saved, ensure_ascii=False), encoding="utf-8")
+        resumed, _ = self.run_case(True, seed_path=path, resume_from=fixture, until_clock=3,
+                                   provider=MockProvider([Decision("wait", {"until": "有新动静"})]))
+        extra = [i for i in resumed.items[len(first.items):] if i["kind"] == "turn"]
+        self.assertTrue(extra)
+        self.assertNotEqual(extra[0]["actor"], "a")
+        self.assertIn("a", resumed.scheduler["blocked"])
+        self.assertFalse(any(e["kind"] == "wake" and e["actor"] == "a" for e in resumed.scheduler_log))
+
+    def test_provider_failure_does_not_consume_recipient_focus_after_normal_wakeup(self):
+        class Fails(MockProvider):
+            def decide(self, messages, tools):
+                if self.cursor == 2:
+                    raise ProviderError("probe")
+                return super().decide(messages, tools)
+        choices = [Decision("wait", {"until": "有新动静"}),
+                   Decision("speak", {"to": "a", "text": "现在想请你回答。"})]
+        run, _ = self.run_case(True, data=self.waiting_seed(), provider=Fails(choices))
+        self.assertEqual(run.status, "provider_failed")
+        self.assertEqual(run.scheduler["interaction"]["focus"], "a")
+        self.assertEqual(run.scheduler["interaction"]["priority_streak"], 0)
+        self.assertEqual(run.scheduler["rotation"], 2)
+        self.assertNotIn("a", run.scheduler["blocked"])
+        self.assertEqual(run.world.clock, 2)
 
     def test_default_round_robin_stays_the_default(self):
         run, _ = self.run_case(until_clock=15)

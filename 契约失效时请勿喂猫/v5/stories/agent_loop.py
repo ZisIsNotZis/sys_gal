@@ -366,7 +366,11 @@ def play(model: str, *, seed_path: Path, order: tuple[str, ...],
                     if repeated:
                         next_focus = None
                 interaction["episode_seen"] = seen[-4:]
-                interaction["focus"] = next_focus if next_focus not in run.scheduler["blocked"] else None
+                # A recipient may still carry its old wait block until the next
+                # loop processes the just-delivered perception. Retain that
+                # pending focus; normal wake/ready/cadence checks remain decisive.
+                interaction["focus"] = (None if next_focus == actor and actor in run.scheduler["blocked"]
+                                        else next_focus)
                 run.scheduler_log.append({"at": world.clock, "kind": "interaction_decision",
                                           "actor": actor, "selection": "priority" if chosen_priority else "round_robin",
                                           "priority_streak": interaction["priority_streak"],
