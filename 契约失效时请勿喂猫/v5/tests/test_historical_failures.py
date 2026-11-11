@@ -68,9 +68,10 @@ E47 空包装当前位置覆盖围巾及历史交付（包裹续段摘要） tes
 E48 定时等明早被旁观点头、翻纸噪声不断取消（校园首晚） tests.test_selective_wait
 E49 收到定向交付者等整轮、待醒焦点被丢掉（借笔机会审计） tests.test_interaction_scheduler
 E50 普通纸落款误用sign后无可执行提示、私有额度耗尽不可见（校园首晚） tests.test_sign_and_quota_affordances
-E51 放笔到“柜台”误解析为笔自身形成包含环（包裹次日event529，2026-11-12） tests.test_topology_safety.TopologySafetyTests：拒绝后笔仍可见，坏检查点不得续跑
 E51 拨出空电话被误当对方收到、话语喊名不应改路由（校园首晚） tests.test_call_delivery_receipt
 E52 本人付款与咨询退出三轮工作窗后被当作未做（校园首晚） tests.test_action_receipt_memory
+E53 放笔到“柜台”误解析为笔自身形成包含环（包裹次日event529，2026-11-12） tests.test_topology_safety.TopologySafetyTests：拒绝后笔仍可见，坏检查点不得续跑
+E54 草稿信封不可写、散文桌凳不可放置（校园深夜） tests.test_campus_paper_surfaces；tests.test_affordance_repair：显式迁移不追改旧失败
 
 今天没有守卫、所以不记账的两类（写在报告里，不写成测试，见本包报告"未决"）
 ----------------------------------------------------------------------------
