@@ -97,6 +97,71 @@ def _charge(run: AgentRun, usage: dict[str, int]) -> bool:
     return ceiling is not None and spent > ceiling
 
 
+def _deadline_setup(run, order, enabled):
+    saved = run.scheduler.get('deadline')
+    if saved is not None:
+        if not enabled:
+            raise ValueError('checkpoint uses deadline priority; resume with deadline_priority=True')
+        if (not isinstance(saved, dict) or set(saved) != {'enabled', 'pending', 'next_seq', 'boost_used'}
+                or saved['enabled'] is not True or not isinstance(saved['pending'], list)
+                or type(saved['next_seq']) is not int or saved['next_seq'] < 0
+                or not isinstance(saved['boost_used'], dict) or set(saved['boost_used']) != set(order)
+                or any(type(v) is not bool for v in saved['boost_used'].values())):
+            raise ValueError('invalid saved deadline-priority state')
+        actors, sequences = set(), set()
+        events = {e.id: e for e in run.log}
+        for row in saved['pending']:
+            if (not isinstance(row, dict) or set(row) != {'actor', 'until', 'seq', 'wait_event_id'}
+                    or not isinstance(row['actor'], str) or row['actor'] not in order
+                    or row['actor'] in actors or type(row['until']) is not int or row['until'] < 0
+                    or type(row['seq']) is not int or not 0 <= row['seq'] < saved['next_seq']
+                    or row['seq'] in sequences or type(row['wait_event_id']) is not int):
+                raise ValueError('invalid saved deadline appointment')
+            event = events.get(row['wait_event_id'])
+            if (event is None or event.kind != 'intent' or event.actor != row['actor']
+                    or event.what != 'wait' or event.note.get('interrupted')):
+                raise ValueError('deadline appointment requires its actual successful wait event')
+            waiting = run.scheduler['blocked'].get(row['actor'])
+            if waiting is not None and (waiting.get('mode') != 'timed' or waiting.get('until') != row['until']):
+                raise ValueError('deadline appointment disagrees with active wait')
+            actors.add(row['actor'])
+            sequences.add(row['seq'])
+        return
+    if not enabled:
+        return
+    state = {'enabled': True, 'pending': [], 'next_seq': 0, 'boost_used': {a: False for a in order}}
+    # An old checkpoint retains authoritative appointments only while blocked.
+    # Never infer one from dialogue or an old wake whose actor may have acted.
+    for actor, waiting in run.scheduler['blocked'].items():
+        if waiting.get('mode') != 'timed':
+            continue
+        until = waiting.get('until')
+        event = next((e for e in reversed(list(run.log)) if e.actor == actor and e.kind == 'intent'
+                      and e.what == 'wait' and not e.note.get('interrupted')), None)
+        if actor not in order or type(until) is not int or until < 0 or event is None:
+            raise ValueError('cannot backfill malformed timed wait')
+        state['pending'].append({'actor': actor, 'until': until, 'seq': state['next_seq'],
+                                 'wait_event_id': event.id})
+        state['next_seq'] += 1
+    state['pending'].sort(key=lambda row: row['wait_event_id'])
+    for seq, row in enumerate(state['pending']):
+        row['seq'] = seq
+    run.scheduler['deadline'] = state
+    run.scheduler_log.append({'at': run.world.clock, 'kind': 'runtime_upgrade',
+                              'from': 'interaction_priority', 'to': 'deadline_priority',
+                              'backfilled': copy.deepcopy(state['pending'])})
+    run.provenance.append({'run_id': run.run_id, 'at': run.world.clock,
+                           'metadata': {'deadline_priority': True}})
+
+
+def _deadline_exposed(run, actor):
+    state = run.scheduler['deadline']
+    row = next((r for r in state['pending'] if r['actor'] == actor), None)
+    if row is not None:
+        state['pending'].remove(row)
+        run.scheduler_log.append({'at': run.world.clock, 'kind': 'deadline_exposed', **row})
+
+
 def play(model: str, *, seed_path: Path, order: tuple[str, ...],
          summary: Callable[[Any], dict[str, Any]], title: str,
          turns_each: int = 4, provider: Any | None = None,
@@ -104,7 +169,7 @@ def play(model: str, *, seed_path: Path, order: tuple[str, ...],
          resume_from: Path | None = None, time_aware: bool = False,
          until_clock: int | None = None, presentation_repair: Path | None = None,
          affordance_repair: Path | None = None,
-         interaction_priority: bool = False) -> AgentRun:
+         interaction_priority: bool = False, deadline_priority: bool = False) -> AgentRun:
     """Run bounded model turns; a failed request preserves the last causal state.
 
     artifact_dir is a new, exclusive run directory. With it, every completed turn
@@ -117,6 +182,8 @@ def play(model: str, *, seed_path: Path, order: tuple[str, ...],
         raise ValueError("nonempty actor order and nonnegative turns_each required")
     if interaction_priority and not time_aware:
         raise ValueError("interaction priority requires time-aware scheduling")
+    if deadline_priority and not (time_aware and interaction_priority):
+        raise ValueError('deadline priority requires time-aware and interaction-priority scheduling')
     if resume_from is not None:
         saved = json.loads(Path(resume_from).read_text(encoding="utf-8"))
         cp = saved["checkpoint"]
@@ -194,6 +261,7 @@ def play(model: str, *, seed_path: Path, order: tuple[str, ...],
                                         "episode_seen": []}
         run.scheduler_log.append({"at": world.clock, "kind": "interaction_priority_enabled",
                                   "max_priority_streak": 3, "cursor": run.cursor})
+    _deadline_setup(run, order, deadline_priority)
     run.model, run.order, run.turns_each = model, order, turns_each
     run.seed_path = str(seed_path)
     run.until_clock = until_clock
@@ -248,9 +316,19 @@ def play(model: str, *, seed_path: Path, order: tuple[str, ...],
                         "until": waiting["until"]})
             actor = None
             chosen_priority = False
+            chosen_deadline = False
             interaction = sched.get("interaction", {})
             focus = interaction.get("focus")
+            if deadline_priority and interaction['priority_streak'] < 3:
+                pending = sorted(sched['deadline']['pending'], key=lambda r: (r['until'], r['seq']))
+                row = next((r for r in pending if r['until'] <= world.clock
+                            and r['actor'] not in sched['blocked']
+                            and not sched['deadline']['boost_used'][r['actor']]
+                            and sched['next_available'].get(r['actor'], world.clock) <= world.clock), None)
+                if row is not None:
+                    actor, chosen_priority, chosen_deadline = row['actor'], True, True
             if (interaction_priority and interaction["priority_streak"] < 3
+                    and actor is None
                     and focus in order and focus not in sched["blocked"]
                     and sched["next_available"].get(focus, world.clock) <= world.clock):
                 actor, chosen_priority = focus, True
@@ -288,6 +366,7 @@ def play(model: str, *, seed_path: Path, order: tuple[str, ...],
         else:
             actor = order[run.cursor % len(order)]
             chosen_priority = False
+            chosen_deadline = False
         started_at = world.clock
         step = run.cursor + 1
         memory_count_before = len(world.memory.get(actor, []))
@@ -324,8 +403,12 @@ def play(model: str, *, seed_path: Path, order: tuple[str, ...],
             # A parse rejection still contains a model response to this request;
             # a provider failure above does not prove the input was exposed.
             run.perception_cursors[actor] = memory_count_before
+            if deadline_priority:
+                _deadline_exposed(run, actor)
             run.cursor += 1
         else:
+            if deadline_priority:
+                _deadline_exposed(run, actor)
             # Mark only the pre-request prefix. The action's own new receipt and
             # any in-flight world deliveries remain unread for the next request.
             run.perception_cursors[actor] = memory_count_before
@@ -382,10 +465,21 @@ def play(model: str, *, seed_path: Path, order: tuple[str, ...],
                         "seen_memory_count": len(world.memory.get(actor, []))}
                     run.scheduler_log.append({"at": world.clock, "kind": "voluntary_wait",
                                               "actor": actor, "until": until})
+                    if deadline_priority and not perception:
+                        state = run.scheduler['deadline']
+                        state['pending'].append({'actor': actor, 'until': until,
+                                                  'seq': state['next_seq'],
+                                                  'wait_event_id': turn.receipt.event.id})
+                        state['next_seq'] += 1
             if _charge(run, turn.decision.usage):
                 run.status = "spend_ceiling"
                 run.spend["stopped_by"] = "spend_ceiling"
         if time_aware:
+            if deadline_priority:
+                if not chosen_priority:
+                    run.scheduler['deadline']['boost_used'][actor] = False
+                elif chosen_deadline:
+                    run.scheduler['deadline']['boost_used'][actor] = True
             if not interaction_priority or not chosen_priority:
                 run.scheduler["rotation"] = (order.index(actor) + 1) % len(order)
             run.scheduler["turns_by_actor"][actor] += 1
@@ -394,7 +488,7 @@ def play(model: str, *, seed_path: Path, order: tuple[str, ...],
             if interaction_priority:
                 interaction = run.scheduler["interaction"]
                 interaction["priority_streak"] = interaction["priority_streak"] + 1 if chosen_priority else 0
-                seen = interaction.get("episode_seen", []) if chosen_priority else []
+                seen = interaction.get("episode_seen", []) if chosen_priority and not chosen_deadline else []
                 if decision_signature is not None:
                     repeated = decision_signature in seen
                     seen = [*seen, decision_signature]
@@ -407,7 +501,8 @@ def play(model: str, *, seed_path: Path, order: tuple[str, ...],
                 interaction["focus"] = (None if next_focus == actor and actor in run.scheduler["blocked"]
                                         else next_focus)
                 run.scheduler_log.append({"at": world.clock, "kind": "interaction_decision",
-                                          "actor": actor, "selection": "priority" if chosen_priority else "round_robin",
+                                          "actor": actor, "selection": ("deadline" if chosen_deadline else
+                                                                          "priority" if chosen_priority else "round_robin"),
                                           "priority_streak": interaction["priority_streak"],
                                           "next_focus": interaction["focus"]})
         run.summary = summary(run)

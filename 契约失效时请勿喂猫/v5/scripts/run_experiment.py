@@ -47,11 +47,15 @@ def main(argv=None):
     parser.add_argument("--until-clock", type=int, help="observation boundary in seed-relative minutes")
     parser.add_argument("--interaction-priority", action="store_true",
                         help="opt into at most three focused decisions between fair round-robin decisions")
+    parser.add_argument('--deadline-priority', action='store_true',
+                        help='opt into bounded decision opportunities for self-chosen timed waits; requires --interaction-priority')
     args = parser.parse_args(argv)
     if args.presentation_repair and not args.resume:
         parser.error("--presentation-repair requires --resume")
     if args.affordance_repair and not args.resume:
         parser.error("--affordance-repair requires --resume")
+    if args.deadline_priority and not args.interaction_priority:
+        parser.error('--deadline-priority requires --interaction-priority')
     if args.turns < 1 or args.turns > 1000:
         parser.error("round budget must be between 1 and 1000")
     if not all(c.isalnum() or c in "-_" for c in args.tag):
@@ -82,6 +86,7 @@ def main(argv=None):
                             "thinking": args.thinking, "speech_style": args.speech_style, "round_limit": args.turns,
                             "time_aware": True, "until_clock": args.until_clock,
                             "interaction_priority": args.interaction_priority,
+                            "deadline_priority": args.deadline_priority,
                             "resume_from": str(args.resume) if args.resume else None}}
     if args.affordance_repair:
         repair_bytes = args.affordance_repair.read_bytes()
@@ -93,6 +98,7 @@ def main(argv=None):
                              artifact_dir=out, resume_from=args.resume,
                              time_aware=True, until_clock=args.until_clock,
                              interaction_priority=args.interaction_priority,
+                             **({'deadline_priority': True} if args.deadline_priority else {}),
                              **({"presentation_repair": args.presentation_repair}
                                 if args.presentation_repair else {}),
                              **({"affordance_repair": args.affordance_repair}
