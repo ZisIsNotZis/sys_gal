@@ -173,11 +173,40 @@ class NameBoundaryTests(unittest.TestCase):
         self.assert_replay()
 
     def test_only_narrow_explicit_statements_create_new_claims(self):
-        for text in ('他对我说我叫许宁。','我不叫许宁。','我叫许宁？','你好，我叫许宁。','我叫许宁，你呢？'):
+        for text in ('他对我说我叫许宁。','我不叫许宁。','我叫许宁？','你好，我叫许宁。','他说他叫许宁。','「我叫许宁」，她说。'):
             with self.subTest(text=text):
                 self.w=build(seed());self.log=EventLog()
                 self.assertTrue(self.introduce(text).ok)
                 self.assertEqual(heard_name_claims(self.w,'listener','speaker'),[])
+
+    def test_leading_self_name_clause_binds_only_label_and_keeps_complete_received_source(self):
+        for text in ('我叫许宁，校报的。2013年那份通知我看过。',
+                     '我叫许宁。校报的。', '我叫许宁！校报的。', '我叫许宁；校报的。'):
+            with self.subTest(text=text):
+                self.w=build(seed());self.log=EventLog()
+                self.assertTrue(self.introduce(text).ok)
+                claim=heard_name_claims(self.w,'listener','speaker')[-1]
+                self.assertEqual(claim['label'],'许宁')
+                self.assertIn(text,claim['source'])
+                self.assertEqual(claim['source'],self.w.memory['listener'][-1][1])
+                self.assertEqual(resolve(self.w,'listener','许宁').eid,'speaker')
+                self.assertFalse(resolve(self.w,'listener','隐秘甲名').ok)
+                self.assertEqual(refer(self.w,'listener','speaker'),'自称许宁的人')
+                self.assert_replay()
+
+    def test_name_claim_records_honest_action_start_not_a_guessed_hearing_time(self):
+        from library import EFFECTS
+        before=self.w.clock
+        turn=agent_turn(self.w,self.log,'speaker',MockProvider([
+            Decision('speak',{'to':'听者','text':'我叫许宁，校报的。'})]),{},effects=EFFECTS)
+        self.assertTrue(turn.receipt.ok)
+        claim=heard_name_claims(self.w,'listener','speaker')[-1]
+        self.assertEqual(claim['started_at'],before)
+        self.assertEqual(claim['started_at'],turn.receipt.event.at)
+        self.assertNotIn('heard_at',claim)
+        self.assertEqual(self.w.memory['listener'][-1][0],self.w.clock)
+        self.assertGreater(self.w.memory['listener'][-1][0],claim['started_at'])
+        self.assert_replay()
 
     def test_history_is_not_retroactively_scanned_or_rewritten(self):
         old='那个人说：「我叫旧称。」'

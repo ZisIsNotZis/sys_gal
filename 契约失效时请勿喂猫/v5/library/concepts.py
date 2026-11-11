@@ -553,7 +553,7 @@ def _speak_atoms(ctx: Ctx) -> list[dict[str, Any]]:
     text = ctx.args["text"]
     if not isinstance(text, str):
         return []
-    match = re.fullmatch(r"我(叫|姓)([^\s「」。，！？；：,.!?;:]{1,32})[。.!！]?", text.strip())
+    match = re.match(r"我(叫|姓)([^\s「」“”\"'。，！？；：,.!?;:]{1,32})(?:$|[，。！；,.!;])", text.strip())
     if match is None:
         return []
     kind = "name" if match.group(1) == "叫" else "surname"
@@ -572,7 +572,7 @@ def _speak_atoms(ctx: Ctx) -> list[dict[str, Any]]:
         previous = book.get(ctx.actor)
         rows = list(previous) if isinstance(previous, list) else []
         rows.append({"speaker": ctx.actor, "label": label, "kind": kind,
-                     "source": delivered[recipient], "heard_at": w.clock,
+                     "source": delivered[recipient], "started_at": w.clock,
                      "place": w.place_of(recipient)})
         book[ctx.actor] = rows
         atoms.append({"op": "set", "e": recipient, "k": "address_book", "v": book})
