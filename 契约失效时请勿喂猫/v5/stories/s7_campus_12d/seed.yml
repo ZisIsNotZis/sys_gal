@@ -239,7 +239,7 @@ objects:
   - id: family_phone
     name: 家属院电话
     parent: campus_cafe
-    prose: 店里借给街坊用的一部电话，另一头在旧家属院
+    prose: 店里借给街坊用的一部电话，接通的是一位家属院街坊常用的随身号码
     state: {line_to: chen_mother}
   - id: duty_notice
     name: 档案值班通知
