@@ -23,6 +23,16 @@ from stories.s7_campus_12d.scenario import (
 
 
 class CampusSeedTests(unittest.TestCase):
+    def test_current_prose_does_not_offer_missing_register_or_invent_a_commission(self):
+        w = load(DEFAULT_SEED)
+        self.assertIn("没有借阅登记本", w.entities["campus_archive"].prose)
+        self.assertNotIn("桌上有纸笔和借阅登记", w.entities["campus_archive"].prose)
+        self.assertEqual(w.container("borrowing_register"), "old_record_box")
+        self.assertEqual(w.container("witness_memo"), "wang_licheng")
+        self.assertEqual(w.get("witness_memo", "marks"), [])
+        self.assertIn("没有签字要求", w.entities["witness_memo"].prose)
+        self.assertIn("没有收到委托", w.entities["witness_memo"].prose)
+
     def test_two_routes_are_legal_and_same_clock_does_not_mean_same_outcome(self):
         outcomes = []
         for route in SCRIPTS:

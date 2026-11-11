@@ -9,7 +9,7 @@ places:
   - id: campus_archive
     parent: campus_lane
     name: 校史档案室
-    prose: 木桌旁立着旧铁柜，原件在室内查阅，桌上有纸笔和借阅登记
+    prose: 木桌旁立着旧铁柜，原件在室内查阅；桌上没有借阅登记本，当前可见的纸和笔以眼前实物为准
     state: {door: open, locked: false}
   - id: campus_counselor
     parent: campus_lane
@@ -196,7 +196,7 @@ objects:
   - id: witness_memo
     name: 代签核实记录
     parent: wang_licheng
-    prose: 一页未写的横格纸，右边留着核对签名栏
+    prose: 王立成自备的一页空白横格纸，没有正文，没有签字要求，也没有收到委托或送件人的记载
     state: {portable: true, accepts: [ink], marks: []}
   - id: formal_receipt
     name: 材料收件簿
