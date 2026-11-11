@@ -77,7 +77,7 @@ class PrimitiveTests(unittest.TestCase):
         text = describe(self.world, "notice", detail=True)
         self.assertIn("上面有字", glimpse)
         self.assertNotIn("末班车", glimpse)
-        self.assertIn("印上去的", text)
+        self.assertIn("印刷 1 条", text)
         self.assertNotIn("末班车", text)   # 内容只能由"读"得到
         for word in ("作者", "写于", "谁写的", "读者"):
             self.assertNotIn(word, text)

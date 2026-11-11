@@ -7,11 +7,12 @@
 from __future__ import annotations
 
 from typing import Any
+from collections import Counter
 
 from engine.render import register_state_renderer
 
 
-INK = {"ink": "钢笔", "graphite": "铅笔", "printed": "印刷"}
+INK = {"ink": "墨水字迹", "graphite": "铅笔字迹", "printed": "印刷"}
 
 
 def _marks_glance(value) -> str:
@@ -21,12 +22,9 @@ def _marks_glance(value) -> str:
 def _marks_detail(value) -> str:
     if not value:
         return ""
-    inks = [INK.get(m.get("ink", ""), m.get("ink", "")) for m in value]
-    if set(inks) == {"印刷"}:
-        return "印上去的"
-    if len(value) == 1:
-        return f"手写的，用的是{inks[0]}"
-    return f"上面有 {len(value)} 笔字：" + "、".join(inks)
+    materials = Counter(INK.get(m.get("ink", ""), "材料未辨明的字迹") for m in value)
+    return f"纸面字迹共 {len(value)} 条：" + "、".join(
+        f"{material} {count} 条" for material, count in materials.items())
 
 
 def _register_all() -> None:
