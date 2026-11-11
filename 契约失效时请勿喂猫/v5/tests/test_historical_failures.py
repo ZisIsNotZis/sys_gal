@@ -86,6 +86,7 @@ E65 成功open按实体真名枚举子物，泄露未知人物身份（同根可
 E66 本人书写回执被同物件后来的交付或放置覆盖，否认前实际请求缺已做书写（校园次日下午） tests.test_action_receipt_memory.ActionReceiptMemoryTests.test_actual_write_give_return_place_keeps_literal_write_not_recognize；test_category_comes_from_marks_atoms_not_action_name_or_language；test_categories_share_32_event_limit_and_old_checkpoint_stays_unchanged：按真实内容/搬运/其他状态原子分键，共享32界，不认证作者或改写信念
 E67 赔付现金被实际放进签字笔，普通物件默认拥有容器容量（包裹次日13:53） tests.test_placement_capability：目的地须有显式容量、同处可接触，收者满足私密访问；拒绝无状态或时间效果，原给款不回退，非法历史仍可无损归档
 E68 已交饼干与食饮只有交付没有消费，反复催吃却无合法动作（校园次日下午） tests.test_finite_consumption.FiniteConsumptionTests：显式单份资源自主用尽、无补货或心理效果，旧世界需显式接入
+E69 “我是许宁”及带前置称呼的自然自报不登记本地称呼（校园次日下午封存轨迹） tests.test_explicit_introduction：旧自然句边界不扩猜，introduce仅供未来主动选择，不追认旧自报或认证真名
 
 今天没有守卫、所以不记账的两类（写在报告里，不写成测试，见本包报告"未决"）
 ----------------------------------------------------------------------------
