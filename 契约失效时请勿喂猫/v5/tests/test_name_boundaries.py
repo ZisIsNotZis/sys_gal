@@ -173,14 +173,15 @@ class NameBoundaryTests(unittest.TestCase):
         self.assert_replay()
 
     def test_only_narrow_explicit_statements_create_new_claims(self):
-        for text in ('他对我说我叫许宁。','我不叫许宁。','我叫许宁？','你好，我叫许宁。','他说他叫许宁。','「我叫许宁」，她说。'):
+        for text in ('他对我说我叫许宁。','我不叫许宁。','我叫许宁？','他说他叫许宁。','「我叫许宁」，她说。'):
             with self.subTest(text=text):
                 self.w=build(seed());self.log=EventLog()
                 self.assertTrue(self.introduce(text).ok)
                 self.assertEqual(heard_name_claims(self.w,'listener','speaker'),[])
 
     def test_leading_self_name_clause_binds_only_label_and_keeps_complete_received_source(self):
-        for text in ('我叫许宁，校报的。2013年那份通知我看过。',
+        # E70 deliberately extends the former start-only grammar to one greeting.
+        for text in ('你好，我叫许宁。','我叫许宁，校报的。2013年那份通知我看过。',
                      '我叫许宁。校报的。', '我叫许宁！校报的。', '我叫许宁；校报的。'):
             with self.subTest(text=text):
                 self.w=build(seed());self.log=EventLog()

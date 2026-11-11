@@ -3,7 +3,7 @@ import re
 import unicodedata
 
 from engine.rules import Ctx, Rule, register
-from .concepts import _speak_when, _speak_atoms, _speak_render, _speak_hints
+from .concepts import _speak_when, _self_report_atoms, _speak_render, _speak_hints
 
 
 def _speech(ctx: Ctx) -> Ctx:
@@ -23,7 +23,9 @@ def _when(ctx: Ctx) -> str | None:
 
 
 register(Rule("introduce", ("s2_borrow_note", "s7_campus_12d"), _when,
-              lambda ctx: _speak_atoms(_speech(ctx)), lambda ctx: _speak_render(_speech(ctx)),
+              lambda ctx: _self_report_atoms(_speech(ctx), dict(_speak_render(_speech(ctx))),
+                                              declaration=("name", ctx.args["name"])),
+              lambda ctx: _speak_render(_speech(ctx)),
               cost=1, entity_args=("to",), direct_dialogue=True, label="自报称呼",
               hints=_speak_hints,
               doc="自愿报一个自己选择的称呼，实际只说‘我叫{name}。’；不核对真名、不认证身份。"

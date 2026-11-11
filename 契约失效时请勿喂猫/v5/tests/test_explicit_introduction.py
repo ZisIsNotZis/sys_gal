@@ -88,9 +88,17 @@ class ExplicitIntroductionTests(unittest.TestCase):
         self.assertFalse(submit(self.w,self.log,'speaker','introduce',{'name':'甲','text':'我控制别人'}).ok)
         self.assertEqual(before,self.w.digest())
 
-    def test_old_speech_occupation_negation_quote_and_retelling_stay_unchanged(self):
-        for text in ('我是医生。','我是许宁，校报的。','王伯，我是许宁。','我不叫许宁。',
-                     '他说我叫许宁。','「我叫许宁」，她说。'):
+    def test_occupation_is_unverified_description_and_negation_quote_stay_unbound(self):
+        # E70 adds descriptions; an occupation still must never become a name,
+        # institution or certified identity.
+        for text in ('我是医生。','我是许宁，校报的。','王伯，我是许宁。'):
+            self.w,self.log=build(self.data),EventLog()
+            self.assertTrue(submit(self.w,self.log,'speaker','speak',{'text':text,'to':'听者'}).ok)
+            claims=heard_name_claims(self.w,'listener','speaker')
+            self.assertEqual(claims[-1]['kind'],'description')
+            self.assertNotIn('speaker',self.w.knowledge['listener'])
+            self.assertIsNone(self.w.get('speaker','institution'))
+        for text in ('我不叫许宁。','他说我叫许宁。','「我叫许宁」，她说。'):
             self.w,self.log=build(self.data),EventLog()
             self.assertTrue(submit(self.w,self.log,'speaker','speak',{'text':text,'to':'听者'}).ok)
             self.assertEqual(heard_name_claims(self.w,'listener','speaker'),[])

@@ -7,6 +7,7 @@
 from __future__ import annotations
 
 import re
+import unicodedata
 import copy
 from dataclasses import replace
 from typing import Any
@@ -629,24 +630,53 @@ def _speak_hints(ctx: Ctx) -> list[str]:
             "不能靠近时，只能使用当时可用的公开或远程通道，不能把私话隔空送达"]
 
 
-def _speak_atoms(ctx: Ctx) -> list[dict[str, Any]]:
-    # A deliberately narrow self-report is a label claim, never canonical identity.
-    text = ctx.args["text"]
+def _self_report(text: Any) -> tuple[str, str] | None:
+    """One initial assertion, optionally after one narrowly shaped salutation.
+
+    This is syntax, not a name/profession classifier. '我是X' is always a
+    description claim; it never grants the powers of the description.
+    """
     if not isinstance(text, str):
-        return []
-    match = re.match(r"我(叫|姓)([^\s「」“”\"'。，！？；：,.!?;:]{1,32})(?:$|[，。！；,.!;])", text.strip())
+        return None
+    text = text.strip()
+    if not text.startswith(("我叫", "我姓", "我是")):
+        prefix = re.match(r"([^，,\n]{1,8})[，,]\s*(.*)$", text, re.S)
+        if prefix is None:
+            return None
+        greeting, text = prefix.groups()
+        fixed = greeting in ("你好", "您好", "大家好", "各位好", "早上好", "下午好", "晚上好", "早安", "午安", "晚安")
+        address = (re.fullmatch(r"[\u3400-\u9fff]{0,6}(?:老师|伯|叔|姨|哥|姐|先生|女士|师傅)", greeting)
+                   and not any(word in greeting for word in ("说", "听", "叫", "问", "转述", "引用", "不", "没", "非", "是")))
+        if not fixed and not address:
+            return None
+    match = re.match(r"我(叫|姓|是)([^\s「」“”\"'。，！？；：,.!?;:]{1,32})(?:$|[，。！；,.!;])", text)
     if match is None:
-        return []
-    kind = "name" if match.group(1) == "叫" else "surname"
+        return None
+    kind = {"叫": "name", "姓": "surname", "是": "description"}[match.group(1)]
     label = match.group(2)
+    if any(unicodedata.category(ch).startswith("C") for ch in label) or label.endswith(("吗", "么", "呢", "吧")):
+        return None
+    if re.match(r"(?:是吗|对吗|对吧|不是吗|真的吗|对不对|是不是)", text[match.end():].lstrip()):
+        return None
+    if kind == "description" and label.startswith(("说", "听说", "来", "想", "要", "准备", "打算", "为了", "因为", "如果", "觉得", "认为", "希望", "不", "没", "被", "在")):
+        return None
+    return kind, label
+
+
+def _self_report_atoms(ctx: Ctx, delivered: dict[str, str],
+                       declaration: tuple[str, str] | None = None) -> list[dict[str, Any]]:
+    claim = declaration if declaration is not None else _self_report(ctx.args.get("text"))
+    if claim is None:
+        return []
+    kind, label = claim
     w = ctx.world
     to = ctx.args.get("to")
     recipients = ([to] if to else [p for p in _people(w) if p != ctx.actor
                   and w.place_of(p) == w.place_of(ctx.actor) and in_sight(w, p, ctx.actor)])
-    delivered = dict(_speak_render(ctx))
     atoms = []
     for recipient in recipients:
-        if recipient not in delivered:
+        if (recipient not in delivered or w.place_of(recipient) != w.place_of(ctx.actor)
+                or not in_sight(w, recipient, ctx.actor)):
             continue
         old = w.get(recipient, "address_book")
         book = copy.deepcopy(old) if isinstance(old, dict) else {}
@@ -658,6 +688,10 @@ def _speak_atoms(ctx: Ctx) -> list[dict[str, Any]]:
         book[ctx.actor] = rows
         atoms.append({"op": "set", "e": recipient, "k": "address_book", "v": book})
     return atoms
+
+
+def _speak_atoms(ctx: Ctx) -> list[dict[str, Any]]:
+    return _self_report_atoms(ctx, dict(_speak_render(ctx)))
 
 
 def _speak_render(ctx: Ctx) -> list[tuple[str, str]]:
@@ -800,7 +834,7 @@ def _announce_when(ctx: Ctx) -> str | None:
 
 
 def _announce_atoms(ctx: Ctx) -> list[dict[str, Any]]:
-    return []
+    return _self_report_atoms(ctx, dict(_announce_render(ctx)))
 
 
 def _announce_render(ctx: Ctx) -> list[tuple[str, str]]:
@@ -1259,10 +1293,10 @@ DOCS = {
     "copy": "与原件和复写纸同处，复写纸上文字并消耗手持空白单页；多张时用paper明确选择",
     "unlock": "用钥匙打开某把锁",
     "recognize": "盯着纸上的字迹看：你能认出是谁的字吗",
-    "speak": "说一句话：不带 to 就是当众说，同处且可见的人听见；带 to 只能对同处可见的另一个人低声说，旁人只看见活动、听不清内容",
+    "speak": "说一句话：不带to则同处可见者听见；带to只对同处可见的另一个人低声说，旁人听不清。句首我叫X/我姓X可留自报称呼，我是X只留自述称谓，不认证姓名、职业或权限；可有一个逗号分隔的固定问候或短呼语前缀（如你好、老师），不从引用/转述/否定/疑问猜名；也可用introduce明确自报",
     "impound": "以制度身份把一件东西收走，并在登记本上记下一行",
     "sign": "在签到本这类登记簿上记下一行；只有写下的才算数",
-    "announce": "对同一处的所有人高声说一句；看不看得见都听得见，传不到别的屋子",
+    "announce": "对同一处的所有人高声说一句，传不到别的屋子；只有同处看见发声者且听全的人，才可按speak同一高精语法保留自报/自述称谓；不是身份或权限认证",
     "retell": "原样引用自己实际听到或读到的一条完整原文来转述；本次最多从该版本丢一个末尾分句，至少保留一句，不能编新内容；说新话可用speak",
     "hail": "冲一个你说不出名字的人喊话，只能靠他穿什么、长什么样来指他",
     "count": "数一数眼前的东西有几份；封着口的地方数不到",

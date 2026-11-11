@@ -78,13 +78,13 @@ def heard_name_claims(world: World, viewer: str, eid: str) -> list[dict]:
     if not isinstance(rows, list):
         return []
     return [row for row in rows if isinstance(row, dict)
-            and row.get("speaker") == eid and row.get("kind") in ("name", "surname")
+            and row.get("speaker") == eid and row.get("kind") in ("name", "surname", "description")
             and isinstance(row.get("label"), str) and row["label"].strip()
             and isinstance(row.get("source"), str) and row["source"]]
 
 
 def claimed_name_label(claim: dict) -> str:
-    label = ("姓" if claim["kind"] == "surname" else "") + claim["label"]
+    label = {"surname": "姓", "description": "是"}.get(claim["kind"], "") + claim["label"]
     return f"自称{label}的人"
 
 
