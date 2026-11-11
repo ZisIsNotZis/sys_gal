@@ -65,22 +65,24 @@
 | `knock` | 敲某间屋子的门；里面的人会听见 | `target` | s1_last_bus、s2_borrow_note、s7_campus_12d |
 | `lock` | 用钥匙把门或容器锁上 | `target` | s4_night_shop、s6_parcel_station |
 | `move` | 走到另一个地方 | `target` | s1_last_bus、s2_borrow_note、s7_campus_12d |
-| `open` | 打开容器或一扇门 | `target` | s1_last_bus、s2_borrow_note、s7_campus_12d |
+| `open` | 打开容器或一扇门；普通门内侧可推开，显式 `egress_blocked` 才封闭内侧；不移动任何人 | `target` | s1_last_bus、s2_borrow_note、s7_campus_12d |
 | `place` | 把手里的东西放下（放到某处或某个容器里） | `target`、`to` | s1_last_bus、s2_borrow_note、s7_campus_12d |
-| `promise` | 答应别人一件事，并说定到哪一刻；到点你会被提醒 | `to`、`text`、`at` | s4_night_shop、s6_parcel_station |
+| `promise` | 对同处另一人答应一件事；`at` 接受世界本地 ISO 日期时间、`+N` 分钟或原绝对分钟；到点仅本人获提醒，不自动履约 | `to`、`text`、`at` | s4_night_shop、s6_parcel_station |
 | `read` | 读出纸上的字；只有你自己知道内容 | `target` | s1_last_bus、s2_borrow_note、s7_campus_12d |
 | `recognize` | 盯着纸上的字迹看：你能认出是谁的字吗 | `target` | s2_borrow_note、s7_campus_12d |
-| `retell` | 把听来的话转述出去；每经一张嘴，话就短一截 | `to`（可选）、`text`、`about`（可选） | s5_wedding、s6_parcel_station |
+| `retell` | 转述本人实际收到的完整原文或完整引文，每次仅缩短这一版本；不共享全局话题跳数；私下收件人必须同处 | `to`（可选）、`text`、`about`（可选） | s5_wedding、s6_parcel_station |
 | `shift` | 在交接记录上落一行，并把钥匙交给接班的人 | `target`、`to`、`key`（可选） | s4_night_shop、s6_parcel_station |
 | `sign` | 在签到本这类登记簿上记下一行；只有写下的才算数 | `target`、`text` | s5_wedding、s6_parcel_station |
 | `speak` | 说一句话：不带 to 就是当众说，在场的人都听得见；带 to 就只对那个人说，旁人只看见你们在低声说话 | `to`（可选）、`text` | s1_last_bus、s2_borrow_note、s3_night_market、s5_wedding、s7_campus_12d |
 | `take` | 把东西拿到手里 | `target` | s1_last_bus、s2_borrow_note、s7_campus_12d |
 | `touch` | 碰一下，什么也不会改变 | `target` | s1_last_bus、s2_borrow_note、s7_campus_12d |
 | `unlock` | 用钥匙打开某把锁 | `target` | s2_borrow_note、s4_night_shop、s6_parcel_station、s7_campus_12d |
-| `wait` | 等一会儿，什么也不做 | — | s1_last_bus、s2_borrow_note、s7_campus_12d |
+| `wait` | 短等一分钟；可在时间调度模式自愿 `until=世界日期时间或+N`，有实际新感知可提前唤醒 | `until`（可选） | s1_last_bus、s2_borrow_note、s7_campus_12d |
 | `write` | 在某张纸上添一笔字（用你手里的笔） | `target`、`with`（可选）、`text` | s2_borrow_note、s3_night_market、s4_night_shop、s5_wedding、s7_campus_12d |
 
-`used_by` 是声明，不等于目录已经存在：当前树里只有 `s1_last_bus`…`s5_wedding` 五支故事有种子；`s6_parcel_station` 与 `s7_campus_12d` 目前只是声明。
+新增通用动作：`recall(query)` 仅检索本人原始感知与原有信念；`reflect(statement, source)` 留一句有来源的私有立场，完整感知原文及其中完整引文均可，改写与他人私话不行；`gesture(kind, to?)` 仅做六种固定外显手势，不给别人情感结果；`consult(target, question)` 仅查询种子限定的私人白名单，额度经事件扣减，未知问题不扣。
+
+`used_by` 是声明，不等于运行使用。七支故事的种子都已存在；lint 分开报告声明、已实现目录与已打包轨迹里有成功事件的故事数。历史事件也不证明当前实现已经由模型走过。
 
 ### 运行工件契约
 
@@ -92,9 +94,9 @@
 | 模型局 | `agent-<时间>-<pid>-<标签>/transcript.md` / `context.md` / `run.json` / `events.jsonl` | 同上四件的角色，目录一局一个，绝不覆盖 |
 
 - `transcript.md`：故事视图，带 `[世界]` / `[脚本]` / `[角色]` 标记；脚本动作只证明"物理上做得到"，不代表角色的意愿。
-- `context.md`：每个动作前这个角色拿到的**全部**上下文，加上模型的原始工具调用；抬头按这一局真实情况生成（脚本局说脚本不读上下文，模型局说读了）。没有它的一局回答不了"他当时知道什么"，不算证据。
+- `context.md`：决策开始时的可见上下文、实际保留会话与工具表、原始工具调用；动作结算时间另存。低思考模式的私有推理只在会话检查点保留以便协议续接，不在阅读视图展示或分析。旧工件的 `context` 可能是动作后状态，应以实际请求的 `prompt.block` 为前因。
 - `events.jsonl` / `.events.json`：可重放的事件账，一行（或一项）一个事件，每件带应用后的世界摘要。
-- `run.json`：模型局的运行记录 `{summary, spend, items, digest}`；`spend` 是这一局自己的账（授权、模型、上限、tokens、价钱），没有授权就不该有钱的账。脚本局的 `<路>.json` 是 `{events, summary}`。
+- `run.json`：模型局保存 `summary/spend/items/digest/status/failure/sessions/checkpoint/provenance`。检查点包含世界、完整事件前缀、逐角色会话、游标及等待调度状态；来源按运行段追加代码摘要和配置种子原文。续跑保留累计用量，新增量需减去前段，不把重现的前缀再算一次支出；未知价格不猜。脚本局的 `<路>.json` 是 `{events, summary}`。
 
 **打包形态**：事实的家是 `runs/<story>-<路>.jsonl.zst`，格式 `v5-run-pack-1`，一行一条记录：先一条 `pack` 元记录（`story`、`unit`、`dir`、`files[{name, role, bytes, sha256}]`，`role` 是 `context` / `events` / `run` / `transcript`），再逐件全文记录。压缩**不裁剪内容**，展开回来与原始四件逐字节相同。
 
@@ -106,6 +108,7 @@
 | --- | --- | --- |
 | 故事脚本局 | `python3 -m stories.<story>.run [路…]` | 该故事每条路四件原始材料，写进 `stories/<story>/runs/`；不给路时用这支故事的默认路径 |
 | 故事模型局 | `python3 -m stories.<story>.agent_run [model] [每角色回合数]` | 唯一目录 `stories/<story>/runs/agent-…/` 四件；当前只有 `s1_last_bus` 与 `s2_borrow_note` 有这一层，其余故事只有脚本局 |
+| 当前集中实验入口 | `python scripts/run_experiment.py <story> --turns N --thinking none\|low [--until-clock 分钟] [--resume 旧目录/run.json]` | 先过四道门，使用 DeepSeek Flash，逐回合写四件检查点；每段新目录，结束自动打包并检查；支持末班车、借条、快递站和校园 |
 | 结构检查 | `python3 scripts/v5_lint.py [--strict]` | 状态键渲染、孤儿概念、引擎盲区、种子严格性、脚本动词的机械检查；`--strict` 让孤儿概念也失败 |
 | 反作弊三检 | `python3 scripts/anti_cheat.py [--verbose]` | 无具名祈使句、无天意事件、结局不唯一；`--verbose` 打印每条路走到哪个结局 |
 | 轨迹打包 | `python3 scripts/pack_trajectory.py pack\|check\|unpack [路径]` | `pack` 幂等打包；`check` 四类失败非零退出；`unpack` 展开并逐件自校验 |
@@ -115,13 +118,14 @@
 - **拒绝回执**：`Receipt` 是 `{ok, what, reason, hints, texts, note, event, interrupted}`。拒绝时 `ok=false`，`reason` 是"为什么不成"，`hints` 是"眼前有什么可用"；世界状态一个原子都不改，账本里落一条 `kind="refused"` 的事件（`note` 带 `reason`、`hints`、`requested`、`digest_after`）。
 - **指称失败也是可行动的回执**：解析不到时给"这里没有一样东西叫「…」"+ 眼前能看见的清单；知道但不在眼前时给"你知道它，但它不在眼前"；某个动词自己的前提不成立时给它自己的可行清单（例如写：手上能写的、眼前能写的）。
 - **没有登记的动词**是 `KeyError`，不是拒绝回执；工具表由库生成，模型看不到未登记的动词。
-- **`DecisionParseError`** 是模型工具调用无法解析：它被记成**一条失败的回合**（`verb="-"`、`ok=false`、`reason="模型的工具调用无法解析"`，原始调用保留在 `raw`），整局继续。provider 的重试预算耗尽则是终局的 `ProviderError`，不会伪装成一条失败回合。
+- **`DecisionParseError`** 是工具结构、调用数或参数 schema 无效：整次不执行，记录 raw/usage/实际请求，给本人完整协议反馈事务；不会偷偷执行第一项。provider 重试预算耗尽是终局 `provider_failed`，保留失败边界与可恢复前缀，不伪装成等待。
+- **观测停止不是世界结局**：`turn_limit` 是预算边界，`observation_boundary` 是观察窗口，`world_endpoint` 才是种子终点；三者都不证明故事质量。只有所有人明确暂停、无可行动者时才推进至最近唤醒或制度事件；预算用尽不冒充人物睡着。
 - **被打断**不是"没成"：动作在飞时前提被抽走（期限到了、门关了、东西没了），回执 `interrupted=true`，账本落一条 `kind="interrupted"` 的事件；本人知道没做完，在场的人只看见动作停在半路。
 - **世界终点**由排程的 `stops` 效果表达：给世界打上 `stopped` 旗标，并让在场的人听到"终点站到了，司机熄了火"这一句；`advance_idle` 见到旗标就停。结局文字由故事从世界事实拼出，不由引擎分配目标。
 
 ## CONFIRMED
 
-- **种子的严格性只到实体行为止**：`schedule.effect` 的字段白名单还没做，因为人确认过不为脚本花太多时间；代偿是反作弊第二检。把它提升为加载期报错是登记过的加固项。
+- **种子拒绝被忽略的字段**：顶层、实体及 `schedule.effect` 均有白名单，排程的 `actor/say/do` 加载即拒绝；不能把人物决定藏在机构排程里。
 
 ## INFERRED
 

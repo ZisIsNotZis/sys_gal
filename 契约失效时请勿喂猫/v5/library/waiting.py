@@ -8,13 +8,17 @@ import re
 scheduler_enabled: ContextVar[bool] = ContextVar('interruptible_wait_scheduler', default=False)
 
 
-def parse_until(value: str, clock: int, date: str) -> int:
+def parse_until(value: str, clock: int, date: str, *, allow_absolute: bool = False) -> int:
     """A relative +N minutes or a timezone-free local ISO date and minute."""
+    if allow_absolute and type(value) is int:
+        value = str(value)
     if not isinstance(value, str):
-        raise ValueError('等候时刻必须是世界日期时间或 +分钟数')
+        raise ValueError('时刻必须是世界日期时间或 +分钟数' + ('或从开局日期零点起的绝对分钟数' if allow_absolute else ''))
     value = value.strip()
-    if re.fullmatch(r'\+[0-9]+', value):
-        until = clock + int(value[1:])
+    if allow_absolute and re.fullmatch(r'[0-9]+', value):
+        until = int(value)
+    elif re.fullmatch(r'\+[0-9]+\s*(?:分钟)?', value):
+        until = clock + int(re.fullmatch(r'\+([0-9]+)\s*(?:分钟)?', value).group(1))
     else:
         try:
             moment = datetime.fromisoformat(value)

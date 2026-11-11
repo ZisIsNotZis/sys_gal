@@ -155,8 +155,33 @@ def resolve(world: World, actor: str, ref: str) -> Resolution:
 
 
 def resolve_place(world: World, actor: str, ref: str) -> Resolution:
-    """去某处：门没关就能进去。"""
-    res = resolve(world, actor, ref)
+    """Resolve a destination; a door reference is not a destination inside it."""
+    here = world.place_of(actor)
+    if here is None:
+        return Resolution(False, reason="你现在没有可确定的所在地点")
+    current = world.entities[here]
+    parent = world.container(here)
+    text = normalize(ref)
+    outside = ("外", "外面", "外边", "门外", "的门外", "外侧")
+    places = [p for p in visible(world, actor) if world.kind_of(p) == "place"]
+    exact_place = any(text in (world.entities[p].name, p, *world.entities[p].aliases) for p in places)
+    anchors = [p for p in places if any(
+        text == name + suffix for name in (world.entities[p].name, p, *world.entities[p].aliases)
+        for suffix in outside)] if not exact_place else []
+    if not exact_place and text in ("外面", "外边", "门外", "出去"):
+        anchors = [here]
+    if len(anchors) > 1:
+        return Resolution(False, reason="这个外侧指称对应不止一个地点",
+                          hints=["请用可见地点的完整名字说明你想去哪一处"])
+    if anchors:
+        destination = world.container(anchors[0])
+        if (destination is None or world.kind_of(destination) != "place"
+                or not private_access(world, actor, destination)):
+            return Resolution(False, reason="这里没有已登记且可到达的外侧地点",
+                              hints=["请指明你眼前可见的地点名称，不把一扇门当成另一个地方"])
+        res = Resolution(True, eid=destination)
+    else:
+        res = resolve(world, actor, ref)
     if not res:
         return res
     eid = res.eid
@@ -165,15 +190,32 @@ def resolve_place(world: World, actor: str, ref: str) -> Resolution:
                           hints=["能去的地方：" + "、".join(
                               world.entities[p].name for p in visible(world, actor)
                               if world.kind_of(p) == "place")])
-    here = world.place_of(actor)
     if eid == here:
-        return Resolution(False, reason=f"你已经在{world.entities[eid].name}里了")
+        door_ref = any(text == name + suffix
+                       for name in (current.name, current.id, *current.aliases)
+                       for suffix in ("门", "的门"))
+        if door_ref:
+            hint = (f"先用 open 打开{current.name}的门，再用 move 前往{world.entities[parent].name}"
+                    if parent in world.entities and world.kind_of(parent) == "place"
+                    else "门不是一个新地点；可以用 open 开门或 knock 敲门")
+            return Resolution(False, reason=f"你指的是{current.name}的门，不是另一个地点", hints=[hint])
+        return Resolution(False, reason=f"你已经在{current.name}里了")
     inner = inner_place(world, here, eid)
     if inner is None:
-        return Resolution(False, reason=f"从{world.entities[here].name}走不到{world.entities[eid].name}",
+        return Resolution(False, reason=f"从{current.name}走不到{world.entities[eid].name}",
                           hints=["能去的地方：" + "、".join(
                               world.entities[p].name for p in visible(world, actor)
                               if world.kind_of(p) == "place")])
-    if world.get(inner, "door") == "closed":
-        return Resolution(False, reason=f"{world.entities[inner].name}的门是关着的")
+    if world.get(inner, "door") == "closed" or world.get(inner, "locked"):
+        name = world.entities[inner].name
+        if inner == here:
+            if world.get(inner, "egress_blocked"):
+                hint = f"{name}内侧也被封住；可以用 knock 敲门，让另一侧的人听见"
+            else:
+                hint = f"你在{name}内侧；先用 open 打开这扇门，再 move 到{world.entities[eid].name}"
+        else:
+            hint = (f"{name}从外侧锁着；需要先设法 unlock，或用 knock 敲门"
+                    if world.get(inner, "locked") else f"先用 open 打开{name}的门，再 move 进去")
+        return Resolution(False, reason=f"{name}的门是关着的" if world.get(inner, "door") == "closed"
+                          else f"{name}从外侧锁着", hints=[hint])
     return res

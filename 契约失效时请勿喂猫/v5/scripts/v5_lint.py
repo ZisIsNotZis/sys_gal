@@ -9,6 +9,7 @@
 from __future__ import annotations
 
 import argparse
+import json
 import re
 import sys
 from pathlib import Path
@@ -103,7 +104,33 @@ def check_concepts(fails: list[str], warns: list[str], strict: bool) -> None:
         if len(declared) < 2:
             fails.append(f"概念 {verb} 只声明了 {sorted(declared) or '零'} 支故事（孤儿禁令要求 ≥2）")
         elif len(present) < 2:
-            warns.append(f"概念 {verb} 目前只有 {sorted(present)} 真用过；已声明 {len(declared)} 支")
+            warns.append(f"概念 {verb} 目前只有 {sorted(present)} 的故事目录已实现；已声明 {len(declared)} 支（目录存在不等于运行使用）")
+
+
+def successful_verbs(raw: bytes) -> set[str]:
+    """Accepted actions, rather than declarations, refusals or invented labels."""
+    text = raw.decode("utf-8")
+    try:
+        rows = json.loads(text)
+        if isinstance(rows, dict):
+            rows = [rows]
+    except json.JSONDecodeError:
+        rows = [json.loads(line) for line in text.splitlines() if line.strip()]
+    return {row["what"] for row in rows
+            if row.get("kind") == "intent" and row.get("what") in REGISTRY}
+
+
+def evidence_usage() -> dict[str, set[str]]:
+    """Historical packed evidence only; not proof that today's implementation ran."""
+    import pack_trajectory
+    used = {verb: set() for verb in REGISTRY}
+    for path in sorted((ROOT / "runs").glob("*.jsonl.zst")):
+        meta, members = pack_trajectory.unpacked(path)
+        for name, raw in members.items():
+            if name == "events.jsonl" or name.endswith(".events.json"):
+                for verb in successful_verbs(raw):
+                    used[verb].add(meta["story"])
+    return used
 
 
 def check_scripts(fails: list[str]) -> None:
@@ -133,6 +160,12 @@ def main(argv: list[str] | None = None) -> int:
     print(f"状态键渲染：{len(STATE_RENDERERS)} 个已登记")
     print(f"库动词：{len(REGISTRY)} 个 → {'、'.join(sorted(REGISTRY))}")
     print(f"故事：{'、'.join(p.name for p in story_dirs())}")
+    try:
+        used = evidence_usage()
+        print("已打包的历史成功事件涉及故事数（不是当前代码验收）："
+              + "、".join(f"{verb}={len(stories)}" for verb, stories in sorted(used.items())))
+    except (OSError, ValueError, KeyError, SystemExit) as exc:
+        fails.append(f"轨迹中的实际使用无法核验：{exc}")
     for warn in warns:
         print(f"待补：{warn}")
     for fail in fails:

@@ -12,9 +12,9 @@ from typing import Any
 
 from engine.core import World
 from engine.render import describe, refer
-from engine.resolve import in_sight, inner_place, resolve, visible
+from engine.resolve import in_sight, inner_place, private_access, resolve, visible
 from engine.rules import Ctx, Rule, register
-from engine.surface import clock_label
+from engine.surface import clock_label, judgment_record
 from library.stocktake import stocktake
 
 STORY = ("s1_last_bus", "s2_borrow_note", "s7_campus_12d")
@@ -163,6 +163,8 @@ def _give_when(ctx: Ctx) -> str | None:
     to = ctx.args["to"]
     if w.kind_of(to) != "person":
         return f"{ctx.name(to)}不能接东西"
+    if not private_access(w, to, ctx.target):
+        return "这件东西只对指定的人可感知，不能把它交给未获准的人"
     if not in_sight(w, ctx.actor, to):
         return f"你看不见{ctx.name(to)}"
     return None
@@ -187,9 +189,12 @@ def _open_when(ctx: Ctx) -> str | None:
     if w.kind_of(ctx.target) == "place":
         if w.get(ctx.target, "door") != "closed":
             return f"{ctx.name(ctx.target)}的门本来就开着"
-        if w.get(ctx.target, "locked"):
+        inside = _room(w, ctx.actor) == ctx.target
+        if inside and w.get(ctx.target, "egress_blocked"):
+            return f"{ctx.name(ctx.target)}内侧也被封住，不能推开"
+        if not inside and w.get(ctx.target, "locked"):
             return f"{ctx.name(ctx.target)}锁着"
-        if inner_place(w, _room(w, ctx.actor), ctx.target) is None:
+        if not inside and inner_place(w, _room(w, ctx.actor), ctx.target) is None:
             return f"你够不到{ctx.name(ctx.target)}的门"
         return None
     if w.get(ctx.target, "locked"):
@@ -202,12 +207,19 @@ def _open_when(ctx: Ctx) -> str | None:
 def _open_atoms(ctx: Ctx) -> list[dict[str, Any]]:
     w = ctx.world
     if w.kind_of(ctx.target) == "place":
-        return [{"op": "set", "e": ctx.target, "k": "door", "v": "open"}]
+        atoms = [{"op": "set", "e": ctx.target, "k": "door", "v": "open"}]
+        if _room(w, ctx.actor) == ctx.target:
+            atoms.append({"op": "set", "e": ctx.target, "k": "locked", "v": False})
+        return atoms
     return [{"op": "set", "e": ctx.target, "k": "closed", "v": False}]
 
 
 def _open_hints(ctx: Ctx) -> list[str]:
     w = ctx.world
+    if w.kind_of(ctx.target) == "place" and _room(w, ctx.actor) == ctx.target:
+        if w.get(ctx.target, "egress_blocked"):
+            return ["门内侧也被封住；可以用 knock 敲门让外面的人听见，不会自动让任何人来开门"]
+        return ["普通门可从内侧用 open 推开，不需要从外侧开锁的钥匙"]
     keys = [w.entities[c].name for c in w.children(ctx.actor) if w.get(c, "opens")]
     return ["手上能开的钥匙：" + ("、".join(keys) if keys else "没有")]
 
@@ -215,9 +227,16 @@ def _open_hints(ctx: Ctx) -> list[str]:
 def _open_render(ctx: Ctx) -> list[tuple[str, str]]:
     w = ctx.world
     if w.kind_of(ctx.target) == "place":
-        return [(ctx.actor, f"你推开了{ctx.name(ctx.target)}的门。")]
-    inside = [w.entities[c].name for c in w.children(ctx.target)]
-    body = "、".join(inside) if inside else "空的"
+        inside = w.place_of(ctx.actor) == ctx.target
+        side = "里面" if inside else "外面"
+        out = [(ctx.actor, f"你从{side}推开了{ctx.name(ctx.target)}的门。")]
+        adjacent = {ctx.target, w.container(ctx.target)}
+        for p in _people(w):
+            if p != ctx.actor and w.place_of(p) in adjacent and private_access(w, p, ctx.target):
+                out.append((p, f"{ctx.name(ctx.target)}的门从{side}打开了。"))
+        return out
+    inside = [w.entities[c].name for c in w.children(ctx.target) if private_access(w, ctx.actor, c)]
+    body = "、".join(inside) if inside else "没有可见内容"
     out = [(ctx.actor, f"你打开{ctx.name(ctx.target)}，里面是：{body}。")]
     for p in _onlookers(w, ctx.actor, ctx.target):
         out.append((p, f"{refer(w, p, ctx.actor)}打开了{ctx.name(ctx.target)}。"))
@@ -230,7 +249,8 @@ def _knock_when(ctx: Ctx) -> str | None:
         return f"{ctx.name(ctx.target)}没有门可敲"
     if w.get(ctx.target, "door") != "closed":
         return f"{ctx.name(ctx.target)}的门开着"
-    if inner_place(w, _room(w, ctx.actor), ctx.target) is None:
+    if (_room(w, ctx.actor) != ctx.target
+            and inner_place(w, _room(w, ctx.actor), ctx.target) is None):
         return f"你够不到{ctx.name(ctx.target)}的门"
     return None
 
@@ -242,10 +262,16 @@ def _knock_atoms(ctx: Ctx) -> list[dict[str, Any]]:
 def _knock_render(ctx: Ctx) -> list[tuple[str, str]]:
     w = ctx.world
     name = ctx.name(ctx.target)
-    out = [(ctx.actor, f"你敲了敲{name}的门。")]
+    inside = _room(w, ctx.actor) == ctx.target
+    direction = "内侧" if inside else "外侧"
+    out = [(ctx.actor, f"你从{direction}敲了敲{name}的门。")]
+    parent = w.container(ctx.target)
     for p in _people(w):
-        if p != ctx.actor and _room(w, p) == ctx.target:
-            out.append((p, f"{name}的门被人从外面敲了几下。"))
+        if p == ctx.actor or not private_access(w, p, ctx.target):
+            continue
+        if _room(w, p) in (ctx.target, parent):
+            origin = "里面" if inside else "外面"
+            out.append((p, f"{name}的门被人从{origin}敲了几下。"))
     return out
 
 
@@ -469,21 +495,24 @@ def _recognize_render(ctx: Ctx) -> list[tuple[str, str]]:
     return out
 
 
+def _private_recipient_when(ctx: Ctx, to: str) -> str | None:
+    w = ctx.world
+    if w.kind_of(to) != "person":
+        return "交谈对象必须是一个人"
+    if to == ctx.actor:
+        return "交谈需要另一个在场的人，不是你自己"
+    if w.place_of(to) != w.place_of(ctx.actor):
+        return "你们不在同一处，隔着空间低声说话不能传到对方耳边"
+    if not in_sight(w, ctx.actor, to):
+        return "你现在看不见对方，不能凑近低声说话"
+    return None
+
+
 def _speak_when(ctx: Ctx) -> str | None:
     if not ctx.args.get("text"):
         return "你什么也没说"
     to = ctx.args.get("to")
-    if to:
-        w = ctx.world
-        if w.kind_of(to) != "person":
-            return "低声说话的对象必须是一个人"
-        if to == ctx.actor:
-            return "私下说话需要另一个在场的人，不是你自己"
-        if w.place_of(to) != w.place_of(ctx.actor):
-            return "你们不在同一处，隔着空间低声说话不能传到对方耳边"
-        if not in_sight(w, ctx.actor, to):
-            return "你现在看不见对方，不能凑近低声说话"
-    return None
+    return _private_recipient_when(ctx, to) if to else None
 
 
 def _speak_hints(ctx: Ctx) -> list[str]:
@@ -649,52 +678,98 @@ def _clauses(text: str) -> list[str]:
     return [c for c in re.split(r"[，。；！？]", text) if c.strip()]
 
 
-def _degrade(text: str, hop: int) -> str:
-    """传闻每过一张嘴，就掉一截：第一个转述的人已经少说了最后半句。"""
-    parts = _clauses(text)
-    keep = max(1, len(parts) - hop)
-    body = "，".join(parts[:keep])
-    return f"{body}……" if hop > 0 else f"{body}。"
+def _degrade_once(text: str) -> str:
+    """Lose at most one final clause, retaining one, from THIS received version."""
+    body = re.sub(r"…+$", "", text)
+    parts = _clauses(body)
+    if not parts:
+        return text
+    if len(parts) > 1:
+        parts = parts[:-1]
+    return "，".join(parts) + "……"
 
 
-def _retell_hop(w: World, about: str) -> int:
-    return int(w.flags.get(f"retold:{about}", 0)) + 1
+def _quoted_versions(text: str) -> list[str]:
+    """Only complete outer quotations; do not authorize a substring inside one."""
+    versions: list[str] = []
+    depth = 0
+    start = 0
+    for i, char in enumerate(text):
+        if char == "「":
+            if depth == 0:
+                start = i + 1
+            depth += 1
+        elif char == "」" and depth:
+            depth -= 1
+            if depth == 0:
+                versions.append(text[start:i])
+    return versions
 
 
-def _retell_when(ctx: Ctx) -> str | None:
-    w = ctx.world
+def _retell_source(ctx: Ctx) -> tuple[int, str, str] | None:
     text = ctx.args.get("text")
-    if not text:
-        return "你没什么可转述的"
-    about = ctx.args.get("about") or text
-    if not any(about in t for _at, t in w.memory.get(ctx.actor, [])):
-        return f"你没听人说起过「{about}」，编不出这话"
+    if not isinstance(text, str) or not text:
+        return None
+    about = ctx.args.get("about")
+    if "about" in ctx.args and (not isinstance(about, str) or not about.strip()):
+        return None
+    for at, received in reversed(ctx.world.memory.get(ctx.actor, [])):
+        if judgment_record(received) or received.startswith("【回想记录】"):
+            continue
+        if about is not None and about not in received:
+            continue
+        quotes = _quoted_versions(received)
+        if text in quotes:
+            return at, received, text
+        if text == received:
+            # When quoting a complete sensory receipt, forward its single payload
+            # rather than recursively repeating the receipt's actor/tool wrapper.
+            version = quotes[0] if len(quotes) == 1 else text
+            return at, received, version
     return None
 
 
+def _retell_when(ctx: Ctx) -> str | None:
+    if not ctx.args.get("text"):
+        return "你没什么可转述的"
+    if _retell_source(ctx) is None:
+        return ("你没听人说起过这段完整原文，也没有实际读到它；"
+                "text必须逐字匹配本人一条感知中的完整引文或整条原文，about也须出自同一条来源")
+    to = ctx.args.get("to")
+    return _private_recipient_when(ctx, to) if to else None
+
+
+def _retell_hints(ctx: Ctx) -> list[str]:
+    return ["先回想自己实际收到的原文；不能只拿一个话题关键词编出新text。"
+            "转述只在同处传达；表达新话或自己的判断可以使用 speak"]
+
+
 def _retell_atoms(ctx: Ctx) -> list[dict[str, Any]]:
-    w = ctx.world
-    about = ctx.args.get("about") or ctx.args["text"]
-    return [{"op": "flag", "k": f"retold:{about}", "v": _retell_hop(w, about)}]
+    # The event's rendered perceptions are the only new records. No worldwide
+    # topic counter, and no action on another person's memory or source version.
+    return []
 
 
 def _retell_render(ctx: Ctx) -> list[tuple[str, str]]:
-    """传闻扩散：说的人存下的是掉了一截的版本，听的人拿到的更短。"""
+    """本人和听者拿同一份、只缩短一次的实际收到版本，旧来源仍保留。"""
     w = ctx.world
-    text = ctx.args["text"]
-    about = ctx.args.get("about") or text
-    said = _degrade(text, _retell_hop(w, about))
+    source = _retell_source(ctx)
+    assert source is not None  # the same pure source check already passed when
+    said = _degrade_once(source[2])
     to = ctx.args.get("to")
     if to:
-        out = [(ctx.actor, f"你压低声音，把听来的话对{refer(w, ctx.actor, to)}转述了一遍：「{said}」"),
+        out = [(ctx.actor, f"你压低声音，把先前收到的原文对{refer(w, ctx.actor, to)}转述了一遍：「{said}」"),
                (to, f"{refer(w, to, ctx.actor)}低声对你说：「{said}」")]
         for p in _onlookers(w, ctx.actor, to):
             if p != to:
                 out.append((p, f"{refer(w, p, ctx.actor)}和{refer(w, p, to)}凑在一起低声说话，你听不清内容。"))
         return out
-    out = [(ctx.actor, f"你把听来的话转述出去：「{said}」")]
+    out = [(ctx.actor, f"你把先前收到的原文转述出去：「{said}」")]
     for p in _onlookers(w, ctx.actor):
-        out.append((p, f"{refer(w, p, ctx.actor)}把听来的事转述了一遍：「{said}」"))
+        if w.place_of(p) == w.place_of(ctx.actor):
+            out.append((p, f"{refer(w, p, ctx.actor)}把听来的事转述了一遍：「{said}」"))
+        else:
+            out.append((p, f"{refer(w, p, ctx.actor)}在说话，你听不清内容。"))
     return out
 
 
@@ -893,28 +968,29 @@ def _call_render(ctx: Ctx) -> list[tuple[str, str]]:
     return out
 
 
+def _promise_time(ctx: Ctx) -> int:
+    from .waiting import parse_until
+    return parse_until(ctx.args.get("at"), ctx.world.clock, ctx.world.date, allow_absolute=True)
+
+
 def _promise_when(ctx: Ctx) -> str | None:
-    w = ctx.world
     if not ctx.args.get("text"):
         return "你什么也没答应"
-    to = ctx.args["to"]
-    if w.kind_of(to) != "person":
-        return f"{ctx.name(to)}不是一个人"
-    if not in_sight(w, ctx.actor, to):
-        return f"你看不见{ctx.name(to)}"
+    reason = _private_recipient_when(ctx, ctx.args["to"])
+    if reason:
+        return reason
     try:
-        at = int(ctx.args.get("at"))
-    except (TypeError, ValueError):
-        return "你没说定是哪一刻"
-    if at <= w.clock:
-        return "那个时间已经过去了"
+        _promise_time(ctx)
+    except (TypeError, ValueError) as exc:
+        return (f"你没说定是哪一刻：{exc}；请用世界日期时间 YYYY-MM-DD HH:MM、"
+                "+分钟数，或从开局日期零点起的绝对分钟数")
     return None
 
 
 def _promise_atoms(ctx: Ctx) -> list[dict[str, Any]]:
     """口头承诺进入时间表：到点时，答应的人会被世界提一句。"""
     w = ctx.world
-    return [{"op": "schedule", "at": int(ctx.args["at"]),
+    return [{"op": "schedule", "at": _promise_time(ctx),
              "effect": {"kind": "remind", "who": ctx.actor, "to": ctx.args["to"],
                         "place": w.place_of(ctx.actor), "about": ctx.args["text"]}}]
 
@@ -923,7 +999,7 @@ def _promise_render(ctx: Ctx) -> list[tuple[str, str]]:
     w = ctx.world
     to = ctx.args["to"]
     text = ctx.args["text"]
-    at = int(ctx.args["at"])
+    at = _promise_time(ctx)
     out = [(ctx.actor, f"你答应{refer(w, ctx.actor, to)}：「{text}」；到 "
                        f"{clock_label(at, w.date)} 这件事会回到你面前。"),
            (to, f"{refer(w, to, ctx.actor)}答应你：「{text}」。")]
@@ -971,7 +1047,8 @@ _CONCEPTS = [
     Rule("announce", ("s5_wedding", "s6_parcel_station"),
          _announce_when, _announce_atoms, _announce_render, cost=1, entity_args=()),
     Rule("retell", ("s5_wedding", "s6_parcel_station"),
-         _retell_when, _retell_atoms, _retell_render, cost=1, entity_args=("to",)),
+         _retell_when, _retell_atoms, _retell_render, cost=1, hints=_retell_hints,
+         entity_args=("to",)),
     Rule("hail", ("s5_wedding", "s6_parcel_station"),
          _hail_when, _hail_atoms, _hail_render, cost=1, entity_args=()),
     Rule("count", ("s4_night_shop", "s5_wedding", "s6_parcel_station"),
@@ -1008,7 +1085,7 @@ DOCS = {
     "impound": "以制度身份把一件东西收走，并在登记本上记下一行",
     "sign": "在签到本这类登记簿上记下一行；只有写下的才算数",
     "announce": "对同一处的所有人高声说一句；看不看得见都听得见，传不到别的屋子",
-    "retell": "把听来的话转述出去；每经一张嘴，话就短一截",
+    "retell": "原样引用自己实际听到或读到的一条完整原文来转述；本次最多从该版本丢一个末尾分句，至少保留一句，不能编新内容；说新话可用speak",
     "hail": "冲一个你说不出名字的人喊话，只能靠他穿什么、长什么样来指他",
     "count": "数一数眼前的东西有几份；封着口的地方数不到",
     "lock": "用钥匙把门或容器锁上",
@@ -1034,14 +1111,14 @@ PARAMS = {
     "give": (("to", "交给谁", True),),
     "sign": (("text", "记下什么", True),),
     "announce": (("text", "你要高声说的话", True),),
-    "retell": (("text", "你要转述的话", True),
-               ("about", "你听人说起过的那件事（用来核对你的记忆）", False),
+    "retell": (("text", "本人单条已有感知中的完整引文或整条原文；须逐字匹配，不能改写或拼接", True),
+               ("about", "可选来源关键词，必须出自text匹配到的同一条本人感知", False),
                ("to", "只对谁私下转述；不说就是这一处的人都听见", False)),
     "hail": (("who", "你怎么指他：穿什么、长什么样", True),
              ("text", "你要喊的话", True)),
     "shift": (("to", "接这一班的人", True), ("key", "交出去的钥匙", False)),
     "call": (("text", "你要说给那头听的话", True),),
-    "promise": (("text", "你答应的事", True), ("at", "到哪一刻（世界时钟的分钟数）", True)),
+    "promise": (("text", "你答应的事", True), ("at", "世界本地日期时间 YYYY-MM-DD HH:MM、+分钟数，或从开局日期零点起的绝对分钟数", True)),
 }
 
 for _rule in _CONCEPTS:

@@ -43,11 +43,12 @@ people:
     parent: campus_archive
     prose: 衣袋边露出半截折过的纸，回答之前常先抬头看人一眼
     identity: 你二十二岁，在校史档案室做上午班的兼职。你擅长发现缺项，却常在说了我来处理之后才发现不会处理。九岁那年你答应林瑶留下，后来听见楼道里哭声，离开去找大人；雨里的记忆只剩水管、红色哨子和一个走得很慢的大人，不知道他是谁，也不知道谁签过撤离文书。你回来时林瑶已经不在原处。你一直不知道她记住的是什么。你对她的在意藏在帮忙里，怕承认做不到，也怕她根本不需要你。通知书原件在你手里，替项目找依据不能代替解释当年为什么走。你曾在半坡咖啡馆忘付一杯咖啡钱，唐小岚没追问，你还没补。
-    knows: [campus_lane, campus_archive, campus_counselor, campus_cafe, campus_courtyard, campus_dorm_lobby, campus_riverside, old_courtyard, lin_yao, tang_xiaolan, chen_mother, teacher_fang, ji_feng, old_zhou, wang_shouyi, wang_licheng, evacuation_original, paper_ledger, export_copy, borrowing_register, handover_stub, archive_statement, chen_pen, project_plan, project_name, memorial_program, duty_notice, audit_notice, childhood_promise, storm_history]
+    knows: [campus_lane, campus_archive, campus_counselor, campus_cafe, campus_courtyard, campus_dorm_lobby, campus_riverside, old_courtyard, lin_yao, tang_xiaolan, chen_mother, teacher_fang, ji_feng, old_zhou, wang_shouyi, wang_licheng, evacuation_original, paper_ledger, export_copy, borrowing_register, handover_stub, archive_statement, chen_pen, project_plan, project_name, memorial_program, duty_notice, audit_notice, childhood_promise, storm_history, private_ledger_adviser]
     state: {hand: chen_hand}
     believes:
       - {about: lin_yao, says: 她只在需要查材料时找我；我不知道她是不是还记着当年的事}
       - {about: evacuation_original, says: 原件落款看着像王守义，我没有见过落笔的人；潦草签名不是我认得出的笔迹}
+      - {about: private_ledger_adviser, says: 只有我能接触台账，一共能问一次。它列出的问法是「纸质台账的借出时间是什么？」或「缺件说明的收件期限是什么？」；不回答谁签字或谁在意谁}
   - id: lin_yao
     name: 林瑶
     parent: campus_dorm_lobby
@@ -300,6 +301,21 @@ objects:
   - {id: newspaper_desk, name: 校报编辑部, kind: concept, prose: 草稿与报道核实的机构称谓，不是万能事实来源}
   - {id: old_whistle, name: 红色哨子, parent: old_courtyard, prose: 旧物架上有一只失了绳的红哨子, state: {portable: true}}
   - {id: old_water_route, name: 洪水路线旁注, kind: concept, prose: 撤离通知书页边的一段未完成箭头，需要原件和亲历互证}
+  - id: private_ledger_adviser
+    name: 台账
+    parent: chen_mo
+    prose: 只有本人可接触的窄口径记录顾问，不判断人的心意
+    state:
+      private_to: chen_mo
+      adviser_for: chen_mo
+      consult_quota: 1
+      adviser_answers:
+        - question: 纸质台账的借出时间是什么？
+          answer: 纸质台账记载22:05；这是记录原文，不是导出差异原因。
+          source: paper_ledger
+        - question: 缺件说明的收件期限是什么？
+          answer: 缺件核查通知记载3月17日09:00前交辅导员办公室。
+          source: audit_notice
 
 # 只有机构开关门与公开材料张贴。没有人物发言、到场、相恋或结案效果。
 # 档案室与办公室每天都有下一次开放，最后开放日之后观察结束，不把人锁死。

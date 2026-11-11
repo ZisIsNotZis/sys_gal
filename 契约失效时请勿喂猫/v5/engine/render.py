@@ -41,6 +41,9 @@ def visible_fragments(world: World, eid: str, detail: bool = False) -> list[str]
 def refer(world: World, viewer: str, eid: str) -> str:
     """说到某个人时能怎么称呼他：知道名字才用名字，否则只能说"那个人"。"""
     ent = world.entities[eid]
+    from .resolve import private_access
+    if not private_access(world, viewer, eid):
+        return "某样东西"
     if eid == viewer or ent.kind != "person" or eid in world.knowledge.get(viewer, []):
         return ent.name
     return "那个人"
@@ -50,6 +53,10 @@ def describe(world: World, eid: str, viewer: str | None = None,
              detail: bool = False) -> str:
     """一个东西被感知到的样子：作者写的散文 + 当前状态的可见片段。"""
     ent = world.entities[eid]
+    if viewer is not None:
+        from .resolve import private_access
+        if not private_access(world, viewer, eid):
+            return "某样东西"
     label = refer(world, viewer, eid) if viewer else ent.name
     parts = [ent.prose] if ent.prose else []
     parts += visible_fragments(world, eid, detail)

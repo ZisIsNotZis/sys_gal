@@ -215,7 +215,8 @@ def heard_speech(log, speaker, listener):
     """只读实际投递给听者的具名发言；没有receipt也可审计。"""
     return [{"at": e.at, "text": a["v"]} for e in log
             if e.actor == speaker and e.kind == "intent" and e.what in ("speak", "announce")
-            for a in e.atoms if a.get("op") == "remember" and a.get("e") == listener]
+            for a in e.atoms if a.get("op") == "remember" and a.get("e") == listener
+            and "「" in a["v"]]
 
 
 def summary(run):

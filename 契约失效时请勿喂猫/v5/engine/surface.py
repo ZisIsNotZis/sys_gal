@@ -17,7 +17,7 @@ from typing import Any
 
 from .core import World
 from .render import describe, refer
-from .resolve import visible
+from .resolve import visible, private_access
 
 
 # 心智记录的视图协议；它不是真相，也不会进入别人的感知。
@@ -73,7 +73,8 @@ def glance(world: World, actor: str) -> dict[str, Any]:
         "time": clock_label(world.clock, world.date),
         "place": world.entities[place].name if place else "不知何处",
         "here": [describe(world, e, actor) for e in visible(world, actor)],
-        "hands": [world.entities[c].name for c in world.children(actor)],
+        "hands": [world.entities[c].name for c in world.children(actor)
+                  if private_access(world, actor, c)],
         "self": ent.identity or ent.prose,
     }
 

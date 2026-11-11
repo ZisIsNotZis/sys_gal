@@ -40,6 +40,14 @@ E19 provider 失败丢整局、恢复丢会话（接手审计） ............. t
 E20 排程 actor/say/do 静默忽略（路线图已知缺口） ............ tests.test_evidence_and_seed_schema.StrictScheduleTests.test_no_unknown_field_is_silently_ignored
 E21 Windows 文本夹具自动改换行（首次本机预门） ............. tests.test_m5_pack.PackTests.test_a_packed_run_unpacks_to_the_same_four_files（夹具按字节写入）
 E22 主观判断持久性及私密边界（接手发现无更新接口） ......... tests.test_subjective_continuity.SubjectiveContinuityTests（来源伪造、他人私密、跨日恢复、重放）
+E23 多工具批次被拒却不进会话（快递站首次真跑） ............. tests.test_protocol_feedback.ProtocolFeedbackTests
+E24 明日日期承诺反复被绝对分钟接口拒绝（快递站续段） ....... tests.test_action_affordance_repairs（日期、相对、绝对三种同刻提醒）
+E25 自动关门把内侧的人困死、门外被解析成房内（快递站续段） . tests.test_action_affordance_repairs（内侧可开、显式封闭负控、方向与敲门）
+E26 正确引文去掉感知外壳后被拒（快递站续段） ............... tests.test_private_source_repairs.PrivateSourceRepairTests（完整引文可用、改写与未听见拒绝）
+E27 私人终端名称从开箱/持有视图漏出（独立审查反例） ........ tests.test_private_source_repairs；tests.test_action_affordance_repairs（private children与give）
+E28 低声跨屋、retell绕过声学检查（快递站及独立反例） ........ tests.test_speech_boundaries；tests.test_action_affordance_repairs（retell）
+E29 目录存在被叫作概念真用过（接手lint审查） ............... tests.test_actual_concept_usage.ActualUsageTests
+E30 公开摘要把私话活动当听到的发言（校园接线审查） ......... tests.test_campus_integration.CampusIntegrationTests.test_private_conversation_activity_is_not_summary_of_heard_words
 
 今天没有守卫、所以不记账的两类（写在报告里，不写成测试，见本包报告"未决"）
 ----------------------------------------------------------------------------
