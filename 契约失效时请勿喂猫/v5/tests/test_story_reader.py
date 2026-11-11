@@ -5,8 +5,9 @@ import json
 from pathlib import Path
 import tempfile
 import unittest
+from unittest.mock import patch
 
-from scripts.story_reader import extract, generate
+from scripts.story_reader import add_bookmarks, extract, generate, main
 
 
 def fixture():
@@ -45,7 +46,7 @@ class Parser(HTMLParser):
 
 
 class StoryReaderTests(unittest.TestCase):
-    def generate(self, saved, title='《十二日旧约》：次晨九点'):
+    def generate(self, saved, title='《契约失效时请勿喂猫》：次晨九点', bookmarks=None):
         directory = tempfile.TemporaryDirectory()
         self.addCleanup(directory.cleanup)
         home = Path(directory.name)
@@ -56,7 +57,7 @@ class StoryReaderTests(unittest.TestCase):
         for name in ('context.md', 'transcript.md', 'events.jsonl'):
             (source.parent/name).write_bytes(('原始证据'+name).encode('utf8'))
         before = {p.name: hashlib.sha256(p.read_bytes()).hexdigest() for p in source.parent.iterdir()}
-        result = generate(source, home/'reader', title)
+        result = generate(source, home/'reader', title, bookmarks)
         after = {p.name: hashlib.sha256(p.read_bytes()).hexdigest() for p in source.parent.iterdir()}
         self.assertEqual(before, after)
         return result, result.read_text(encoding='utf8')
@@ -158,3 +159,50 @@ class StoryReaderTests(unittest.TestCase):
             source.write_text(json.dumps(saved), encoding='utf8')
             with self.assertRaises(ValueError):
                 generate(source, home/'new-reader')
+
+    def test_bookmark_resolves_to_first_existing_record_at_or_after_requested_time(self):
+        saved = fixture()
+        saved['items'] = [turn(at=500), turn('read', at=510)]
+        data = extract(saved, '片段定位')
+        add_bookmarks(data, ['已有原话=2026-03-16 08:20', '中间时刻=2026-03-16 08:21'])
+        self.assertEqual(data['bookmarks'], [
+            {'label': '已有原话', 'record': 0, 'when': '2026-03-16 08:20'},
+            {'label': '中间时刻', 'record': 1, 'when': '2026-03-16 08:30'}])
+        self.assertEqual(data['rows'][1]['anchor'], 'record-1')
+        self.assertEqual(len(data['rows']), len(saved['items']))
+
+    def test_bookmark_rejects_bad_or_outside_times_and_default_projection_is_unchanged(self):
+        saved = fixture()
+        saved['items'] = [turn(at=500), turn(at=510)]
+        original = extract(saved, '默认')
+        for bad in ('无日期', '=2026-03-16 08:20', '早=2026-03-16 08:19',
+                    '晚=2026-03-16 08:31', '错=2026-02-30 08:20', '格式=2026-3-16 8:20'):
+            data = copy.deepcopy(original)
+            with self.subTest(bookmark=bad), self.assertRaises(ValueError):
+                add_bookmarks(data, [bad])
+            self.assertEqual(data, original)
+        add_bookmarks(original, [])
+        self.assertNotIn('bookmarks', original)
+        self.assertTrue(all('anchor' not in row for row in original['rows']))
+
+    def test_bookmark_label_is_literal_safe_and_can_locate_hidden_repeat_without_new_context(self):
+        saved = fixture()
+        saved['items'] = [turn('read', at=500), turn('read', at=510)]
+        label = '</script><img src=x onerror=alert(1)>片段'
+        _, page = self.generate(saved, bookmarks=[label+'=2026-03-16 08:30'])
+        parser = Parser()
+        parser.feed(page)
+        data = json.loads(parser.scripts[0])
+        self.assertEqual(data['bookmarks'][0]['label'], label)
+        self.assertEqual(data['bookmarks'][0]['record'], 1)
+        self.assertTrue(data['rows'][1]['secondary'])
+        self.assertFalse(any(tag == 'img' for tag, _ in parser.tags))
+        self.assertEqual(data['rows'][1]['context'], '本轮可见原话')
+        self.assertNotIn('HIDDEN_REASONING_SENTINEL', page)
+
+    def test_cli_preserves_multiple_explicit_bookmarks(self):
+        with patch('scripts.story_reader.generate', return_value=Path('reader/index.html')) as generated, \
+                patch('builtins.print'):
+            main(['sealed.json', '--output', 'reader', '--bookmark', '早段=2026-03-16 23:03',
+                  '--bookmark', '晚段=2026-03-17 14:00'])
+        self.assertEqual(generated.call_args.args[3], ['早段=2026-03-16 23:03', '晚段=2026-03-17 14:00'])

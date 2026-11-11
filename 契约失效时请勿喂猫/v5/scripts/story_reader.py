@@ -177,22 +177,57 @@ def extract(saved, title):
                          '不拼接未提交的后续片段，不代表故事完成。'), 'rows': rows}
 
 
+def add_bookmarks(data, specifications):
+    """Manual labels resolve only to existing records, never invented scenes."""
+    if not specifications:
+        return
+    dated = []
+    for index, row in enumerate(data['rows']):
+        try:
+            moment = datetime.strptime(row['when'], '%Y-%m-%d %H:%M')
+        except ValueError:
+            continue
+        dated.append((moment, index))
+    bookmarks = []
+    for specification in specifications:
+        label, separator, value = specification.rpartition('=')
+        label, value = label.strip(), value.strip()
+        if not separator or not label:
+            raise ValueError('bookmark requires a human label=YYYY-MM-DD HH:MM')
+        try:
+            moment = datetime.strptime(value, '%Y-%m-%d %H:%M')
+        except ValueError as exc:
+            raise ValueError('bookmark time must be YYYY-MM-DD HH:MM') from exc
+        if moment.strftime('%Y-%m-%d %H:%M') != value:
+            raise ValueError('bookmark time must be YYYY-MM-DD HH:MM')
+        if not dated or not dated[0][0] <= moment <= dated[-1][0]:
+            raise ValueError('bookmark time is outside the actual saved record range')
+        _, index = next((at, i) for at, i in dated if at >= moment)
+        bookmarks.append({'label': label, 'record': index, 'when': data['rows'][index]['when']})
+    for index, row in enumerate(data['rows']):
+        row['anchor'] = 'record-' + str(index)
+    data['bookmarks'] = bookmarks
+
+
 PAGE = r'''<!doctype html>
 <html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'none'">
 <title>__TITLE__</title><style>
 :root{color-scheme:light}*{box-sizing:border-box}body{margin:0;background:#f5f3ed;color:#27312f;font:16px/1.75 system-ui,"Microsoft YaHei",sans-serif}header,main{max-width:980px;margin:auto;padding:28px}h1{font-size:30px;margin:0 0 10px}.muted{color:#616b66;font-size:14px}.boundary{border-left:4px solid #b78645;background:#faf0db;padding:14px 18px;margin:20px 0}nav{display:flex;gap:12px;flex-wrap:wrap;position:sticky;top:0;background:#f5f3edf5;padding:14px 0;z-index:1}label{font-size:14px}select,input{font:inherit;padding:8px;border:1px solid #c9cec5;border-radius:6px;background:white}input[type=search]{min-width:230px}.card{background:#fffefa;border:1px solid #d9ddd3;border-radius:10px;padding:20px 24px;margin:16px 0}.meta{display:flex;gap:12px;flex-wrap:wrap;font-size:13px;color:#68756c}.badge{background:#e9eee7;color:#3c584b;border-radius:4px;padding:0 8px}.card h2{font-size:18px;margin:10px 0}.body,pre{white-space:pre-wrap;overflow-wrap:anywhere}.body{margin:8px 0 16px}details{border-top:1px solid #e7e8e1;padding-top:10px;font-size:14px}summary{cursor:pointer;color:#34594b}pre{font:14px/1.7 system-ui,sans-serif;background:#f2f3ee;padding:14px;border-radius:6px}footer{padding:30px 0}.empty{padding:32px;color:#657066}@media(max-width:650px){header,main{padding:18px}.card{padding:16px}nav{position:static}h1{font-size:25px}}
+.bookmarks{display:flex;gap:10px;flex-wrap:wrap;margin:14px 0}.bookmarks button{font:inherit;border:1px solid #a8b7a4;border-radius:6px;background:#fffefa;color:#34594b;padding:8px 12px;cursor:pointer}.card{scroll-margin-top:90px}.card.bookmarked{border-color:#a87832;box-shadow:0 0 0 2px #e3c99d}
 </style><header><h1 id="title"></h1><div id="observed" class="muted"></div><div id="boundary" class="boundary"></div>
 <p class="muted">阅读与定位器，不替代原始四件证据。对白与自述是人物说法；私话、个人反思和展开的上下文不向全场公开。</p>
-<nav><label>角色 <select id="actor"><option value="">所有角色</option></select></label><label>日期 <select id="day"><option value="">所有日期</option></select></label><label>类型 <select id="kind"><option value="">所有类型</option></select></label><label>搜索 <input id="search" type="search" placeholder="原话、动作或本轮上下文"></label><label><input id="all" type="checkbox"> 全部记录（含重复查看）</label></nav><div id="count" class="muted"></div></header>
+<section id="bookmarks" hidden><p class="muted">??????????????????????????</p><div id="bookmark-buttons" class="bookmarks"></div></section><nav><label>角色 <select id="actor"><option value="">所有角色</option></select></label><label>日期 <select id="day"><option value="">所有日期</option></select></label><label>类型 <select id="kind"><option value="">所有类型</option></select></label><label>搜索 <input id="search" type="search" placeholder="原话、动作或本轮上下文"></label><label><input id="all" type="checkbox"> 全部记录（含重复查看）</label></nav><div id="count" class="muted"></div></header>
 <main id="timeline"></main><script id="reader-data" type="application/json">__DATA__</script><script>
 "use strict";const data=JSON.parse(document.getElementById('reader-data').textContent);const el=id=>document.getElementById(id);const make=(tag,value,cls)=>{const n=document.createElement(tag);if(value!==undefined)n.textContent=value;if(cls)n.className=cls;return n};el('title').textContent=data.title;el('observed').textContent='观测到 '+data.observed+' · '+data.status;el('boundary').textContent=data.boundary;
 for(const [id,values] of [['actor',data.rows.flatMap(r=>r.actors)],['day',data.rows.map(r=>r.day)],['kind',data.rows.map(r=>r.kind)]])for(const value of [...new Set(values)].sort()){const option=make('option',value);option.value=value;el(id).append(option)}
-function render(){const query=el('search').value.trim().toLocaleLowerCase();const rows=data.rows.filter(r=>(el('all').checked||!r.secondary)&&(!el('actor').value||r.actors.includes(el('actor').value))&&(!el('day').value||r.day===el('day').value)&&(!el('kind').value||r.kind===el('kind').value)&&(!query||[r.label,r.body,r.context,...r.results].join('\n').toLocaleLowerCase().includes(query)));el('count').textContent='当前显示 '+rows.length+' 条已保存记录';el('timeline').replaceChildren();const fragment=document.createDocumentFragment();for(const r of rows){const card=make('article',undefined,'card');const meta=make('div',undefined,'meta');meta.append(make('time',r.when),make('span',r.kind,'badge'));card.append(meta,make('h2',r.label),make('div',r.body,'body'));if(r.context||r.results.length){const details=make('details');details.append(make('summary','本轮看到什么 / 工具结果'));details.append(make('p','以下是该角色本轮动态上下文与结果，属于角色个人视角；不是全场共有知识，也不等于完整会话。完整保留会话与工具表见原始 context.md。','muted'));if(r.context)details.append(make('h3','本轮动态上下文'),make('pre',r.context));details.append(make('h3','工具结果或拒绝'),make('pre',r.results.join('\n')||'没有保存可展示的本人结果。'));details.append(make('h3','本轮工具摘录（未执行尝试不冒充对白）'),make('pre',JSON.stringify(r.tool,null,2)));card.append(details)}fragment.append(card)}if(!rows.length)fragment.append(make('div','没有匹配的已保存记录。','empty'));el('timeline').append(fragment)}for(const id of ['actor','day','kind','search','all'])el(id).addEventListener('input',render);render();
+function render(){const query=el('search').value.trim().toLocaleLowerCase();const rows=data.rows.filter(r=>(el('all').checked||!r.secondary)&&(!el('actor').value||r.actors.includes(el('actor').value))&&(!el('day').value||r.day===el('day').value)&&(!el('kind').value||r.kind===el('kind').value)&&(!query||[r.label,r.body,r.context,...r.results].join('\n').toLocaleLowerCase().includes(query)));el('count').textContent='当前显示 '+rows.length+' 条已保存记录';el('timeline').replaceChildren();const fragment=document.createDocumentFragment();for(const r of rows){const card=make('article',undefined,'card');if(r.anchor)card.id=r.anchor;const meta=make('div',undefined,'meta');meta.append(make('time',r.when),make('span',r.kind,'badge'));card.append(meta,make('h2',r.label),make('div',r.body,'body'));if(r.context||r.results.length){const details=make('details');details.append(make('summary','本轮看到什么 / 工具结果'));details.append(make('p','以下是该角色本轮动态上下文与结果，属于角色个人视角；不是全场共有知识，也不等于完整会话。完整保留会话与工具表见原始 context.md。','muted'));if(r.context)details.append(make('h3','本轮动态上下文'),make('pre',r.context));details.append(make('h3','工具结果或拒绝'),make('pre',r.results.join('\n')||'没有保存可展示的本人结果。'));details.append(make('h3','本轮工具摘录（未执行尝试不冒充对白）'),make('pre',JSON.stringify(r.tool,null,2)));card.append(details)}fragment.append(card)}if(!rows.length)fragment.append(make('div','没有匹配的已保存记录。','empty'));el('timeline').append(fragment)}for(const id of ['actor','day','kind','search','all'])el(id).addEventListener('input',render);render();
+function jumpToBookmark(bookmark){for(const id of ['actor','day','kind','search'])el(id).value='';if(data.rows[bookmark.record].secondary)el('all').checked=true;render();const card=el('record-'+bookmark.record);card.classList.add('bookmarked');card.tabIndex=-1;card.scrollIntoView({block:'start'});card.focus({preventScroll:true})}
+if(data.bookmarks&&data.bookmarks.length){el('bookmarks').hidden=false;for(const bookmark of data.bookmarks){const button=make('button',bookmark.label);button.type='button';button.title='???????? '+bookmark.when;button.addEventListener('click',()=>jumpToBookmark(bookmark));el('bookmark-buttons').append(button)}}
 </script></html>'''
 
 
-def generate(source, output, title='故事轨迹阅读'):
+def generate(source, output, title='故事轨迹阅读', bookmarks=None):
     source, output = Path(source).resolve(), Path(output).resolve()
     if any(part.casefold() == 'runs' for part in output.parts) or output == source.parent:
         raise ValueError('reader output must be a separate directory outside every runs directory')
@@ -201,6 +236,7 @@ def generate(source, output, title='故事轨迹阅读'):
     if saved.get('status') == 'running':
         raise ValueError('reader requires a sealed run, not a running checkpoint')
     data = extract(saved, title)
+    add_bookmarks(data, bookmarks)
     # Only the allowlisted projection enters HTML. Escaping '<' also prevents a
     # source string from closing the inert JSON script element.
     encoded = json.dumps(data, ensure_ascii=False, separators=(',', ':')).replace('<', chr(92) + 'u003c')
@@ -221,8 +257,10 @@ def main(argv=None):
     parser.add_argument('run_json', type=Path)
     parser.add_argument('--output', type=Path, required=True)
     parser.add_argument('--title', default='故事轨迹阅读')
+    parser.add_argument('--bookmark', action='append', default=[], metavar='片段名=YYYY-MM-DD HH:MM',
+                        help='manually label and locate an existing saved record; may repeat')
     args = parser.parse_args(argv)
-    print(generate(args.run_json, args.output, args.title))
+    print(generate(args.run_json, args.output, args.title, args.bookmark))
 
 
 if __name__ == '__main__':
