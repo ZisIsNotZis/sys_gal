@@ -13,7 +13,7 @@ from typing import Any
 
 from engine.core import World
 from engine.render import describe, effective_prose, refer
-from engine.resolve import claimed_address_forms, heard_name_claims, in_sight, inner_place, private_access, resolve, visible
+from engine.resolve import claimed_address_forms, heard_name_claims, hidden_by_container, in_sight, inner_place, private_access, resolve, visible
 from engine.rules import Ctx, Rule, register
 from engine.surface import clock_label, judgment_record
 from library.stocktake import stocktake
@@ -985,16 +985,35 @@ def _handover_render(ctx: Ctx) -> list[tuple[str, str]]:
     return out
 
 
-def _phone_end(world: World, actor: str, ref: Any) -> str | None:
-    """电话的两端都能用：店里的人从眼前拿起它，另一头的人在通话里够到它。"""
-    if ref:
-        res = resolve(world, actor, str(ref))
-        if res and res.ok and world.get(res.eid, "line_to"):
-            return res.eid
+def _phone_candidates(world: World, actor: str) -> list[str]:
+    """可达的本地设备，或种子明确授予本人的虚拟远端；不扫描任意隐蔽设备。"""
+    out = []
     for eid in world.entities:
-        if world.get(eid, "line_to") and str(ref) in (world.entities[eid].name, eid):
-            return eid
-    return None
+        remote = world.get(eid, "line_to")
+        if (world.kind_of(eid) != "object" or not isinstance(remote, str) or world.kind_of(remote) != "person"
+                or not private_access(world, actor, eid) or hidden_by_container(world, eid)):
+            continue
+        local = (in_sight(world, actor, eid)
+                 and world.place_of(actor) is not None
+                 and world.place_of(actor) == world.place_of(eid))
+        if local or actor == remote:
+            out.append(eid)
+    return out
+
+
+def _phone_end(world: World, actor: str, ref: Any = None) -> str | None:
+    """唯一合法端可省略；多个端必须显式选择，不靠全局id兜底。"""
+    candidates = _phone_candidates(world, actor)
+    if ref is None:
+        return candidates[0] if len(candidates) == 1 else None
+    if not isinstance(ref, str) or not ref.strip():
+        return None
+    matched = [eid for eid in candidates if ref in
+               (world.entities[eid].name, eid, *world.entities[eid].aliases)]
+    if matched:
+        return matched[0] if len(matched) == 1 else None
+    res = resolve(world, actor, ref)
+    return res.eid if res and not res.note and res.eid in candidates else None
 
 
 def _call_when(ctx: Ctx) -> str | None:
@@ -1002,11 +1021,15 @@ def _call_when(ctx: Ctx) -> str | None:
         return "你什么也没说"
     phone = _phone_end(ctx.world, ctx.actor, ctx.args.get("target"))
     if phone is None:
-        return "这里没有能通话的东西"
-    remote = ctx.world.get(phone, "line_to")
-    if ctx.actor != remote and not in_sight(ctx.world, ctx.actor, phone):
-        return f"你够不到{ctx.name(phone)}"
+        if "target" not in ctx.args and len(_phone_candidates(ctx.world, ctx.actor)) > 1:
+            return "有多部可以通话的电话，请用target明确选择一部"
+        return "你没有选中可达的通话端；请从当前可选电话选择，或先走近设备"
     return None
+
+
+def _call_hints(ctx: Ctx) -> list[str]:
+    names = [ctx.name(eid) for eid in _phone_candidates(ctx.world, ctx.actor)]
+    return ["当前可选电话：" + ("、".join(names) if names else "没有；请先靠近可见的电话")]
 
 
 def _call_atoms(ctx: Ctx) -> list[dict[str, Any]]:
@@ -1023,7 +1046,8 @@ def _call_render(ctx: Ctx) -> list[tuple[str, str]]:
     if ctx.actor == remote:
         out = [(ctx.actor, f"你对着{name}的听筒说：「{text}」")]
         for p in _people(w):
-            if p != ctx.actor and w.place_of(p) is not None and w.place_of(p) == w.place_of(phone):
+            if (p != ctx.actor and w.place_of(p) is not None
+                    and w.place_of(p) == w.place_of(phone) and in_sight(w, p, phone)):
                 out.append((p, f"{name}里传出声音：「{text}」"))
         return out
     out = [(ctx.actor, f"你对着{name}说：「{text}」")]
@@ -1125,7 +1149,7 @@ _CONCEPTS = [
          _handover_when, _handover_atoms, _handover_render, cost=2,
          entity_args=("target", "to", "key")),
     Rule("call", ("s4_night_shop", "s5_wedding", "s6_parcel_station"),
-         _call_when, _call_atoms, _call_render, cost=1, entity_args=()),
+         _call_when, _call_atoms, _call_render, cost=1, entity_args=(), hints=_call_hints),
     Rule("promise", ("s4_night_shop", "s6_parcel_station"),
          _promise_when, _promise_atoms, _promise_render, cost=1, entity_args=("to",)),
 ]
@@ -1156,7 +1180,7 @@ DOCS = {
     "count": "数一数眼前的东西有几份；封着口的地方数不到",
     "lock": "用钥匙把门或容器锁上",
     "shift": "在交接记录上落一行，并把钥匙交给接班的人",
-    "call": "对着一部接通的电话说话：另一头听得到声音，两头互相看不见",
+    "call": "对着接通的电话说话：唯一可达通话端可省略target，多部时须选target；另一头只听到声音，看不到这边",
     "promise": "答应别人一件事，并说定到哪一刻；到点你会被提醒",
 }
 
@@ -1183,7 +1207,8 @@ PARAMS = {
     "hail": (("who", "你怎么指他：穿什么、长什么样", True),
              ("text", "你要喊的话", True)),
     "shift": (("to", "接这一班的人", True), ("key", "交出去的钥匙", False)),
-    "call": (("text", "你要说给那头听的话", True),),
+    "call": (("text", "你要说给那头听的话", True),
+             ("target", "可选：用哪部可达电话；只有一部可省，多部时必须明确选择", False)),
     "promise": (("text", "你答应的事", True), ("at", "世界本地日期时间 YYYY-MM-DD HH:MM、+分钟数，或从开局日期零点起的绝对分钟数", True)),
 }
 
