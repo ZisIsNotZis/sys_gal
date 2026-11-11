@@ -61,6 +61,7 @@ E40 同名自称把两个匿名说话者合成唯一来源（集成反例） ...
 E41 已写纸张仍被静态散文说成空白、放下原件仍在衣袋（校园续段） tests.test_s7_campus.CampusSeedTests
 E42 私人回答被最近六条噪声截掉、从未进实际请求（校园续段） tests.test_perception_delivery.PerceptionDeliveryTests
 E43 call只给text却必须有隐藏target才可用（有限生活首段） tests.test_phone_affordances
+E44 完整人物描述被嵌入地点抢走、可见持物不能指人（有限生活首段） tests.test_visible_person_reference
 
 今天没有守卫、所以不记账的两类（写在报告里，不写成测试，见本包报告"未决"）
 ----------------------------------------------------------------------------

@@ -81,7 +81,8 @@ def main(argv=None):
     for command in ("pack", "check"):
         subprocess.run([sys.executable, "scripts/pack_trajectory.py", command], cwd=ROOT, check=True)
     print(json.dumps({"artifact_dir": str(out), "status": run.status,
-                      "summary": run.summary, "usage_cumulative": {k: run.spend.get(k) for k in
+                      "summary": {k: v for k, v in run.summary.items() if not isinstance(v, list)},
+                      "usage_cumulative": {k: run.spend.get(k) for k in
                       ("prompt_tokens", "completion_tokens", "total_tokens")}}, ensure_ascii=False), flush=True)
     return 2 if run.status in ("provider_failed", "scheduler_deadlock", "spend_ceiling") else 0
 
