@@ -41,7 +41,50 @@ class CampusSeedTests(unittest.TestCase):
         self.assertIn("许宁", w.entities["draft_envelope"].prose)
         self.assertTrue(submit(w, log, "tang_xiaolan", "open", {"target": "咖啡渍记事本"}).ok)
         self.assertTrue(submit(w, log, "tang_xiaolan", "read", {"target": "咖啡欠款便笺"}).ok)
-        self.assertTrue(recall(w, "tang_xiaolan", "陈默，一杯咖啡未结"))
+        self.assertTrue(recall(w, "tang_xiaolan", "陈默，一杯咖啡十五元未结"))
+
+    def test_life_resource_offer_does_not_transfer_but_actual_gift_is_scarce_and_returnable(self):
+        w, log = load(DEFAULT_SEED), EventLog()
+        self.assertTrue(submit(w, log, "tang_xiaolan", "speak", {"text": "请你喝茶。"}).ok)
+        self.assertEqual(w.container("bottled_tea"), "tang_xiaolan")
+        self.assertTrue(submit(w, log, "tang_xiaolan", "give", {"target": "未开封乌龙茶", "to": "许宁"}).ok)
+        self.assertEqual(w.container("bottled_tea"), "reporter_xu")
+        self.assertFalse(submit(w, log, "tang_xiaolan", "give", {"target": "未开封乌龙茶", "to": "许宁"}).ok)
+        self.assertTrue(submit(w, log, "reporter_xu", "give", {"target": "未开封乌龙茶", "to": "唐小岚"}).ok)
+        self.assertEqual(w.container("bottled_tea"), "tang_xiaolan")
+        self.assertTrue(submit(w, log, "tang_xiaolan", "speak", {"text": "面包吃完了。"}).ok)
+        self.assertEqual(w.container("wrapped_bread"), "tang_xiaolan")
+        self.assertEqual(replay(lambda: load(DEFAULT_SEED), log).digest(), w.digest())
+
+    def test_cash_delivery_does_not_automatically_clear_debt_or_change_relationship(self):
+        w, log = load(DEFAULT_SEED), EventLog()
+        initial_debt = list(w.get("cafe_receipt", "marks"))
+        initial_beliefs = {p: list(rows) for p, rows in w.beliefs.items()}
+        for place in ("校区街口", "半坡咖啡馆"):
+            self.assertTrue(submit(w, log, "chen_mo", "move", {"target": place}).ok)
+        self.assertTrue(submit(w, log, "chen_mo", "speak", {"text": "十五元结清了。"}).ok)
+        self.assertEqual(w.container("ten_yuan_note"), "chen_mo")
+        for name in ("十元纸币", "五元纸币"):
+            self.assertTrue(submit(w, log, "chen_mo", "give", {"target": name, "to": "唐小岚"}).ok)
+        self.assertEqual(w.container("ten_yuan_note"), "tang_xiaolan")
+        self.assertEqual(w.container("five_yuan_note"), "tang_xiaolan")
+        self.assertEqual(w.get("cafe_receipt", "marks"), initial_debt)
+        self.assertEqual(w.beliefs, initial_beliefs)
+        self.assertTrue(submit(w, log, "chen_mo", "give", {"target": "裂帽签字笔", "to": "唐小岚"}).ok)
+        self.assertTrue(submit(w, log, "tang_xiaolan", "write", {
+            "target": "柜台结账册", "text": "当班代店收到现金十五元。"}).ok)
+        self.assertIn("当班代店收到现金十五元。", w.get("checkout_book", "marks")[-1]["text"])
+        self.assertEqual(w.get("cafe_receipt", "marks"), initial_debt)
+        self.assertEqual(replay(lambda: load(DEFAULT_SEED), log).digest(), w.digest())
+
+    def test_checkout_price_is_readable_but_no_customer_debt_is_public_by_default(self):
+        w, log = load(DEFAULT_SEED), EventLog()
+        text = "".join(m["text"] for m in w.get("checkout_book", "marks"))
+        self.assertNotIn("陈默", text)
+        self.assertFalse(recall(w, "reporter_xu", "十五元"))
+        self.assertTrue(submit(w, log, "reporter_xu", "read", {"target": "柜台结账册"}).ok)
+        self.assertTrue(recall(w, "reporter_xu", "十五元"))
+        self.assertFalse(recall(w, "reporter_xu", "欠店款"))
 
     def test_current_prose_does_not_offer_missing_register_or_invent_a_commission(self):
         w = load(DEFAULT_SEED)

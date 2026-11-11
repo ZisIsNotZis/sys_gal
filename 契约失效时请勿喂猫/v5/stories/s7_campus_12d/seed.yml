@@ -42,8 +42,8 @@ people:
     name: 陈默
     parent: campus_archive
     prose: 衣袋边露出半截折过的纸，回答之前常先抬头看人一眼
-    identity: 你二十二岁，在校史档案室做上午班的兼职。你擅长发现缺项，却常在说了我来处理之后才发现不会处理。九岁那年你答应林瑶留下，后来听见楼道里哭声，离开去找大人；雨里的记忆只剩水管、红色哨子和一个走得很慢的大人，不知道他是谁，也不知道谁签过撤离文书。你回来时林瑶已经不在原处。你一直不知道她记住的是什么。你对她的在意藏在帮忙里，怕承认做不到，也怕她根本不需要你。通知书原件在你手里，替项目找依据不能代替解释当年为什么走。你曾在半坡咖啡馆忘付一杯咖啡钱，唐小岚没追问，你还没补。
-    knows: [campus_lane, campus_archive, campus_counselor, campus_cafe, campus_courtyard, campus_dorm_lobby, campus_riverside, old_courtyard, lin_yao, tang_xiaolan, chen_mother, teacher_fang, ji_feng, old_zhou, wang_shouyi, wang_licheng, evacuation_original, paper_ledger, export_copy, borrowing_register, handover_stub, archive_statement, chen_pen, project_plan, project_name, memorial_program, duty_notice, audit_notice, childhood_promise, storm_history, private_ledger_adviser]
+    identity: 你二十二岁，在校史档案室做上午班的兼职。你擅长发现缺项，却常在说了我来处理之后才发现不会处理。九岁那年你答应林瑶留下，后来听见楼道里哭声，离开去找大人；雨里的记忆只剩水管、红色哨子和一个走得很慢的大人，不知道他是谁，也不知道谁签过撤离文书。你回来时林瑶已经不在原处。你一直不知道她记住的是什么。你对她的在意藏在帮忙里，怕承认做不到，也怕她根本不需要你。通知书原件在你手里，替项目找依据不能代替解释当年为什么走。你曾在半坡咖啡馆忘付一杯咖啡钱，唐小岚没追问，你还没补。你自知店里这笔欠款是十五元，身上有一张十元和一张五元纸币；这是两张已建模现金，不代表完整生活预算。
+    knows: [campus_lane, campus_archive, campus_counselor, campus_cafe, campus_courtyard, campus_dorm_lobby, campus_riverside, old_courtyard, lin_yao, tang_xiaolan, chen_mother, teacher_fang, ji_feng, old_zhou, wang_shouyi, wang_licheng, evacuation_original, paper_ledger, export_copy, borrowing_register, handover_stub, archive_statement, chen_pen, project_plan, project_name, memorial_program, duty_notice, audit_notice, childhood_promise, storm_history, private_ledger_adviser, ten_yuan_note, five_yuan_note]
     state: {hand: chen_hand}
     believes:
       - {about: lin_yao, says: 她只在需要查材料时找我；我不知道她是不是还记着当年的事}
@@ -63,8 +63,8 @@ people:
     name: 唐小岚
     parent: campus_cafe
     prose: 擦杯子时会停一下，听完才继续擦
-    identity: 你二十三岁，在半坡咖啡馆试用第四个月。常客的座位和口味你都熟，掌握消息证明自己不是一台咖啡机。上一份工作里，你把同事的私事当笑话讲了半句，后来被辞退；你不知道惩罚的是多嘴还是被抓住。你不想再把别人送到同样的处境。你知道陈默忘付过一杯咖啡，拿这件事换一次帮忙像人情，用第二次就像要挟。记者许宁把校报草稿留给你代保管，页边都是待核实；你可以还给他，也能申请核实，但没有得到公开传播的许可。你希望有人在你不讲消息的时候也肯坐下来。
-    knows: [campus_lane, campus_archive, campus_counselor, campus_cafe, campus_courtyard, campus_dorm_lobby, chen_mo, lin_yao, teacher_fang, ji_feng, reporter_xu, draft_article, draft_envelope, cafe_receipt, project_name, newspaper_desk]
+    identity: 你二十三岁，在半坡咖啡馆试用第四个月。常客的座位和口味你都熟，掌握消息证明自己不是一台咖啡机。上一份工作里，你把同事的私事当笑话讲了半句，后来被辞退；你不知道惩罚的是多嘴还是被抓住。你不想再把别人送到同样的处境。你知道陈默忘付过一杯咖啡，拿这件事换一次帮忙像人情，用第二次就像要挟。记者许宁把校报草稿留给你代保管，页边都是待核实；你可以还给他，也能申请核实，但没有得到公开传播的许可。你希望有人在你不讲消息的时候也肯坐下来。柜台两瓶常温茶和水是你个人买来的，封装面包原留作自己的午饭，可以自己保留或自愿交给别人。陈默欠店里十五元，你当班有权代店收款，收到的店款不是你的私人收入。
+    knows: [campus_lane, campus_archive, campus_counselor, campus_cafe, campus_courtyard, campus_dorm_lobby, chen_mo, lin_yao, teacher_fang, ji_feng, reporter_xu, draft_article, draft_envelope, cafe_receipt, project_name, newspaper_desk, bottled_tea, bottled_water, wrapped_bread, checkout_book]
     state: {hand: tang_hand}
     believes:
       - {about: draft_article, says: 待核实的句子不是已经发生的事实；把稿子还回去不会替我赢得一份人情}
@@ -72,8 +72,8 @@ people:
     name: 陈默妈
     parent: old_courtyard
     prose: 一只布袋装着菜，手机屏幕的字体调得很大
-    identity: 你是陈默的母亲，暂住旧家属院照顾家中长辈。你关心儿子吃饭和钱够不够，也怕他查旧事伤了街坊的和气。你只知道王守义当年是街坊推出来的代表，不知道签名是谁执笔。王立成是他的儿子，你见过。你愿意帮忙问，但没有亲眼见的事不能替他们确认。你希望儿子把不能答应的事早一点说，不想他只靠一句都好来敷衍你。
-    knows: [campus_lane, old_courtyard, campus_cafe, campus_courtyard, chen_mo, wang_shouyi, wang_licheng, old_zhou, family_phone, evacuation_original, storm_history]
+    identity: 你是陈默的母亲，暂住旧家属院照顾家中长辈。你关心儿子吃饭和钱够不够，也怕他查旧事伤了街坊的和气。你只知道王守义当年是街坊推出来的代表，不知道签名是谁执笔。王立成是他的儿子，你见过。你愿意帮忙问，但没有亲眼见的事不能替他们确认。你希望儿子把不能答应的事早一点说，不想他只靠一句都好来敷衍你。你手里有一包封装饼干，本来留作回程食物。
+    knows: [campus_lane, old_courtyard, campus_cafe, campus_courtyard, chen_mo, wang_shouyi, wang_licheng, old_zhou, family_phone, evacuation_original, storm_history, wrapped_biscuits]
     state: {hand: mother_hand}
   - id: teacher_fang
     name: 方老师
@@ -226,7 +226,7 @@ objects:
     prose: 小记账本里夹着的一张便笺，外侧没写姓名
     state:
       portable: true
-      marks: [{text: "陈默，一杯咖啡未结。没有对外追讨。", ink: ink, style: tang_hand}]
+      marks: [{text: "陈默，一杯咖啡十五元未结，欠店款。没有对外追讨。", ink: ink, style: tang_hand}]
   - id: tang_notebook
     name: 咖啡渍记事本
     parent: tang_xiaolan
@@ -316,6 +316,22 @@ objects:
         - question: 缺件说明的收件期限是什么？
           answer: 缺件核查通知记载3月17日09:00前交辅导员办公室。
           source: audit_notice
+
+  - {id: bottled_tea, name: 未开封乌龙茶, parent: tang_xiaolan, prose: 一瓶常温茶，封口圈完整, state: {portable: true}}
+  - {id: bottled_water, name: 未开封白水, parent: tang_xiaolan, prose: 一瓶常温白水，瓶盖未拧开, state: {portable: true}}
+  - {id: wrapped_bread, name: 封装面包, parent: tang_xiaolan, prose: 一份面包，包装封口完整, state: {portable: true}}
+  - {id: wrapped_biscuits, name: 封装饼干, parent: chen_mother, prose: 一包饼干，包装封口完整, state: {portable: true}}
+  - {id: ten_yuan_note, name: 十元纸币, parent: chen_mo, prose: 一张面额十元的纸币, state: {portable: true}}
+  - {id: five_yuan_note, name: 五元纸币, parent: chen_mo, prose: 一张面额五元的纸币, state: {portable: true}}
+  - id: checkout_book
+    name: 柜台结账册
+    parent: campus_cafe
+    prose: 固定在柜台上的一本册子，末页留着空白收款栏
+    state:
+      portable: false
+      records: true
+      accepts: [ink]
+      marks: [{text: "价格：咖啡每杯十五元。收款记录：", ink: printed, style: printed}]
 
 # 只有机构开关门与公开材料张贴。没有人物发言、到场、相恋或结案效果。
 # 档案室与办公室每天都有下一次开放，最后开放日之后观察结束，不把人锁死。
