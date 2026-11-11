@@ -28,7 +28,7 @@ from engine.rules import drain, advance_to
 from engine.seed import load
 from engine.surface import block
 from library import EFFECTS
-from library.waiting import is_perception_wait, parse_until, scheduler_enabled
+from library.waiting import is_perception_wait, parse_until, scheduler_enabled, wait_wake_on
 
 from .common import context_view, transcript
 
@@ -135,6 +135,16 @@ def play(model: str, *, seed_path: Path, order: tuple[str, ...],
     for actor, cursor in run.perception_cursors.items():
         if type(cursor) is not int or not 0 <= cursor <= len(world.memory.get(actor, [])):
             raise ValueError("invalid saved perception cursor")
+    for actor, waiting in run.scheduler.get("blocked", {}).items():
+        if "wake_on" not in waiting or "seen_event_count" not in waiting:
+            waiting.setdefault("wake_on", "any")
+            waiting.setdefault("seen_event_count", len(log))
+            run.scheduler_log.append({"at": world.clock, "kind": "legacy_wait_contract_backfill",
+                                      "actor": actor, "wake_on": waiting["wake_on"]})
+        if (waiting["wake_on"] not in ("any", "direct")
+                or type(waiting["seen_event_count"]) is not int
+                or not 0 <= waiting["seen_event_count"] <= len(log)):
+            raise ValueError("invalid saved wait attention contract")
     if presentation_repair is not None:
         if resume_from is None:
             raise ValueError("presentation repair requires an existing causal checkpoint")
@@ -205,6 +215,13 @@ def play(model: str, *, seed_path: Path, order: tuple[str, ...],
                 break
             for waiting_actor, waiting in list(sched["blocked"].items()):
                 perceived = len(world.memory.get(waiting_actor, [])) > waiting["seen_memory_count"]
+                if perceived and waiting.get("wake_on", "any") == "direct":
+                    perceived = any(
+                        any(a.get("op") == "remember" and a.get("e") == waiting_actor for a in event.atoms)
+                        and (event.kind == "world" or waiting_actor in event.note.get("attention", [])
+                             or waiting_actor in event.note.get("wake_attention", []))
+                        for event in list(log)[waiting["seen_event_count"]:])
+                waiting["seen_event_count"] = len(log)
                 until = waiting.get("until")
                 deadline = until is not None and world.clock >= until
                 if perceived or deadline:
@@ -344,6 +361,7 @@ def play(model: str, *, seed_path: Path, order: tuple[str, ...],
                 if perception or until > world.clock:
                     run.scheduler["blocked"][actor] = {
                         "mode": "perception" if perception else "timed", "until": until,
+                        "wake_on": wait_wake_on(turn.decision.args), "seen_event_count": len(log),
                         "seen_memory_count": len(world.memory.get(actor, []))}
                     run.scheduler_log.append({"at": world.clock, "kind": "voluntary_wait",
                                               "actor": actor, "until": until})

@@ -15,6 +15,13 @@ def is_perception_wait(value: object) -> bool:
     return isinstance(value, str) and value.strip() == PERCEPTION_WAIT
 
 
+def wait_wake_on(args: dict) -> str:
+    value = args.get('wake_on', 'any' if is_perception_wait(args.get('until')) else 'direct')
+    if value not in ('any', 'direct'):
+        raise ValueError('wake_on只接受any（所有实际动静）或direct（针对本人的动静）')
+    return value
+
+
 def parse_until(value: str, clock: int, date: str, *, allow_absolute: bool = False) -> int:
     """A relative +N minutes or a timezone-free local ISO date and minute."""
     if allow_absolute and type(value) is int:

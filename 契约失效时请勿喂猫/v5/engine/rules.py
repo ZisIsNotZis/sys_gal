@@ -46,6 +46,7 @@ class Rule:
     doc: str = ""                                # 一句话说明（给模型看，也给人看）
     label: str = ""                              # 给人看的动词名（中文）
     params: tuple[tuple[str, str, bool], ...] = ()   # (名字, 说明, 是否必填)
+    attention: Callable[[Ctx], list[str]] | None = None
 
 
 def register(rule: Rule) -> Rule:
@@ -201,16 +202,30 @@ def submit(world: World, log: EventLog, actor: str, verb: str,
             texts.append(text)
     if rule.cost:
         atoms.append({"op": "clock", "to": finish})
+    impacted = []
+    for atom in atoms:
+        if atom.get("op") == "move":
+            impacted.extend(e for e in world.ancestors(atom["e"])
+                            if world.kind_of(e) == "person" and e != actor)
     for atom in atoms:
         apply_atom(world, atom)
     remembered = {a["e"] for a in atoms if a.get("op") == "remember"}
     attention = list(dict.fromkeys(raw[name] for name in rule.entity_args
                                   if isinstance(raw.get(name), str) and raw[name] != actor
                                   and world.kind_of(raw[name]) == "person" and raw[name] in remembered))
+    if any(a.get("op") == "move" and a.get("e") == actor for a in atoms):
+        impacted.extend(p for p in world.entities if p in remembered
+                        and world.place_of(p) == world.place_of(actor))
+    wake_attention = list(dict.fromkeys(p for p in impacted if p != actor
+                          and world.kind_of(p) == "person" and p in remembered))
+    if rule.attention:
+        attention = list(dict.fromkeys([*attention, *(p for p in rule.attention(ctx) if p != actor
+                             and world.kind_of(p) == "person" and p in remembered)]))
     event = Event(id=log.next_id(), at=started_at, kind="intent",
                   actor=actor, what=verb, atoms=tuple(atoms),
                   note={"target": raw.get("target"), "digest_after": world.digest(),
                         **({"attention": attention} if attention else {}),
+                        **({"wake_attention": wake_attention} if wake_attention else {}),
                         **({"started_at": started_at, "finished_at": finish}
                            if effects is not None else {})})
     log.append(event)
