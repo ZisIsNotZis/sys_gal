@@ -2,7 +2,6 @@
 from __future__ import annotations
 
 import os
-import sys
 import time
 from pathlib import Path
 
@@ -25,14 +24,9 @@ def write_artifacts(run: AgentRun, tag: str) -> Path:
     return write_run(run, out, "《快递站》模型轨迹")
 
 
-def main(argv=None):
-    argv = argv if argv is not None else sys.argv[1:]
-    model = argv[0] if argv else os.environ.get("V5_MODEL", "deepseek-flash")
-    turns = int(argv[1]) if len(argv) > 1 else 8
-    run = play_agents(model, turns_each=turns)
-    out = write_artifacts(run, model.replace("/", "_"))
-    print(f"{run.summary['结局']}；轨迹：{out}")
-    return 0
+def main(argv: list[str] | None = None) -> int:
+    from stories.cli import main_for
+    return main_for("s6_parcel_station", argv)
 
 
 if __name__ == "__main__":
