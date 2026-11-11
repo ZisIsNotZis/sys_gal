@@ -72,7 +72,7 @@ def known_but_unseen(world: World, viewer: str, ref: str) -> list[str]:
         if (eid in world.entities and private_access(world, viewer, eid)
                 and not nameable(world, viewer, eid)):
             ent = world.entities[eid]
-            if ref in (ent.name, ent.id) or ref in ent.aliases:
+            if _name_score(ent, normalize(ref)):
                 out.append(ent.name)
     return out
 
@@ -89,7 +89,8 @@ class Resolution:
         return self.ok
 
 
-_NOISE = ("我的", "你的", "他的", "她的", "手里的", "手上", "桌上的", "眼前的", "地上的",
+_NOISE = ("我的", "你的", "他的", "她的", "手里的", "手上", "桌上的", "桌上", "眼前的", "地上的",
+          "那本", "这本", "那页", "这页",
           "那个", "这个", "那张", "这张", "那只", "这只", "那份", "这份", "的")
 
 
@@ -106,19 +107,30 @@ def normalize(ref: str) -> str:
     return text.strip()
 
 
+def _name_score(ent, ref: str) -> int:
+    names = (ent.name, ent.id, *ent.aliases)
+    if ref in names:
+        return 3
+    if len(ref) >= 2 and any(len(name) >= 2 and (ref in name or name in ref) for name in names):
+        return 2
+    return 0
+
+
 def _score(world: World, viewer: str, eid: str, ref: str) -> int:
     """3 = 名字正好对上；2 = 说法里含有名字；1 = 名字里含有说法。"""
     ent = world.entities[eid]
     if ent.kind == "person" and eid != viewer and eid not in world.knowledge.get(viewer, []):
         return 3 if ref in ("那个人", "有人", "这个人") else 0
     ref = normalize(ref)
-    if ref in (ent.name, ent.id) or ref in ent.aliases:
-        return 3
-    if len(ref) >= 2 and ref in ent.name:
-        return 2
-    if len(ent.name) >= 2 and ent.name in ref:
-        return 2
-    if len(ref) >= 2 and ref in (ent.prose or ""):
+    named = _name_score(ent, ref)
+    if named:
+        return named
+    # A room mentioning a thing does not become that thing. Whole-room prose
+    # may identify the room; fragments describe objects, not their surroundings.
+    from .render import effective_prose
+    prose = effective_prose(world, eid)
+    if len(ref) >= 2 and ref in prose and (
+            ent.kind != "place" or ref == prose):
         return 1
     return 0
 
@@ -128,6 +140,10 @@ def resolve(world: World, actor: str, ref: str) -> Resolution:
     scored = [(e, _score(world, actor, e, ref)) for e in visible(world, actor)]
     cands = [e for e, score in scored if score > 0]
     best = max((score for _e, score in scored), default=0)
+    known = known_but_unseen(world, actor, ref)
+    if best < 2 and known:
+        return Resolution(False, reason=f"{ref}你现在看不见",
+                          hints=[f"你知道它，但它不在眼前：{known[0]}"])
     if best:
         in_hand = "手里" in ref or "手上" in ref
         top = [e for e, score in scored if score == best]

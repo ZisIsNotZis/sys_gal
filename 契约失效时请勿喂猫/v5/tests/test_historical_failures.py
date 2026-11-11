@@ -51,6 +51,9 @@ E30 公开摘要把私话活动当听到的发言（校园接线审查） ......
 E31 retell只核about却可编text、全局跳数污染（审计） ........ tests.test_retell_provenance.RetellProvenanceTests
 E32 low与required不兼容，首回合HTTP失败（校园首轮） ........ tests.test_deepseek_low_protocol.DeepSeekLowProtocolTests（auto、私有协议续接、HTTP状态）
 E33 零动作却摘要声称承诺询问已经发生（校园失败轨迹） ....... tests.test_campus_integration.CampusIntegrationTests.test_zero_action_summary_does_not_invent_a_promise_or_conversation
+E34 房间散文里的物品名被指称成房间（校园首日） ............. tests.test_reference_boundaries.ReferenceBoundaryTests
+E35 描述更正偷偷改旧历史、破坏重放（校园呈现修复） ........ tests.test_presentation_repair.PresentationRepairTests
+E36 进入视野被写成进入同屋、人物不带位置（校园空间误会） . tests.test_spatial_perception.SpatialPerceptionTests
 
 今天没有守卫、所以不记账的两类（写在报告里，不写成测试，见本包报告"未决"）
 ----------------------------------------------------------------------------

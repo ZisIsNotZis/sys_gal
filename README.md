@@ -22,23 +22,29 @@ sed -n '1,40p' stories/s1_last_bus/runs/a.md
 
 The story writes four artifacts into `stories/s1_last_bus/runs/`: the transcript (`a.md`), the context each actor held before each action (`a.context.md`), the event ledger (`a.events.json`) and the summary (`a.json`). Routes `b` and `c` exist too.
 
-Run the same story with a real model through any OpenAI-compatible endpoint (it defaults to a local LiteLLM gateway on `localhost:4000`, credentials from `LITELLM_BASE_URL` / `LITELLM_MASTER_KEY`):
+For provider runs, install the `zstd` binary too. The shared gated runner uses DeepSeek `deepseek-flash`, with `none` or `low` thinking. It reads `deepseek.key` from `~/.agents/auth.json` (override the path with `V5_AUTH_FILE`), or `DEEPSEEK_API_KEY`; do not print or commit credentials. Pack any offline artifacts you generated before starting a model experiment:
 
 ```bash
-python3 -m stories.s1_last_bus.agent_run github_copilot/gpt-6-luna 4   # model, turns per character
+python3 scripts/pack_trajectory.py pack
+python3 scripts/pack_trajectory.py check
+python3 -m stories.s6_parcel_station.agent_run --turns 12 --thinking none --tag first-look
+# Equivalent shared entry point; this is a separate, paid experiment:
+python3 scripts/run_experiment.py s7_campus_12d --turns 12 --thinking low --tag campus-look
 ```
 
-Real-model runs cost money and leave one immutable directory per run under `runs/agent-<time>-<pid>-<tag>/`.
+The four model entry points — `s1_last_bus`, `s2_borrow_note`, `s6_parcel_station` and `s7_campus_12d` — use the same runner. Before calling the provider it runs the full test suite, strict lint, anti-cheat and pack check. Each paid invocation creates a unique `stories/<story>/runs/agent-<time>-<pid>-<unique>-<tag>/` with `transcript.md`, `context.md`, `events.jsonl` and `run.json`. The live checkpoint in `run.json` supports `--resume <previous-run.json>`; `--turns` is the total budget including the saved prefix. Completion packs and checks the evidence automatically. A budget boundary or world endpoint is not story acceptance: read the saved trajectory before continuing.
 
 ## What it can do now
 
-- **Five stories, each a different world** — 《末班车》 a 22:30 bus, three stops, a bag left on a seat; 《借条》 one IOU, one added stroke, one person who recognizes the handwriting; 《夜市》 a confiscated stall and a deposit slip passing through many hands; 《夜班》 a convenience-store night shift short 200 at handover; 《婚礼》 a full banquet day and a signature nobody recognizes. Two more are declared on the ladder but have no seed yet.
-- **Ten primitives and 26 verbs** — entities, state, containment, time, events, perception delivery, minds, intents, rules, name resolution; the daily verbs (`read`, `write`, `copy`, `sign`, `retell`, `shift`, …) are built from them in `library/`, not in the engine.
+- **Seven seeded worlds with offline routes** — 《末班车》 a 22:30 bus and a bag; 《借条》 an IOU and disputed handwriting; 《夜市》 a confiscated stall and a deposit slip; 《夜班》 a cash discrepancy at handover; 《婚礼》 an unfamiliar signature; 《快递站》 a missing parcel and shared responsibility; 《契约失效时请勿喂猫》 a twelve-day campus seed. Scripted routes prove physical reachability, not that a model lived those stories. The latter two also have offline runners, `python3 -m stories.s6_parcel_station.run` and `python3 -m stories.s7_campus_12d.run`.
+- **Ten primitives and reusable verbs** — entities, state, containment, time, events, perception delivery, minds, intents, rules, name resolution; the daily verbs (`read`, `write`, `copy`, `sign`, `retell`, `shift`, …) are built from them in `library/`, not in the engine.
 - **Perception, not omniscience** — each turn a character receives only its own view: what is in front of it (a page is "written on", not readable), the recent deliveries it actually got, the things it believes (possibly wrong, possibly stale). Reading the text is a separate verb that writes only into that character's memory.
 - **Byte-exact replay** — every state change goes through a rule's atomic effects; each event records the world digest after it; replaying the ledger must match digest for digest or it raises `ReplayMismatch`.
 - **Checkpoint and resume** — a checkpoint freezes world state plus the ledger prefix; resuming continues event numbering, and the clock rolls the date after midnight (`18:30 → 08:00` reads as the next day, never `32:00`).
-- **Evidence that stays whole** — a run's four raw files are packed into one `runs/<story>-<route>.jsonl.zst` with no truncation. Measured on this tree: 100 raw files, 3,172,688 bytes, packed to 25 artifacts of 227,547 bytes (13.9×), every byte recoverable by `unpack`.
+- **Evidence that stays whole** — a run's four raw files are packed into one `runs/<story>-<route>.jsonl.zst` with no truncation; `unpack` restores them byte for byte and `check` rejects missing, stale or inconsistent evidence.
 - **Gates that can turn red** — a structure lint, three anti-cheat checks, a pack check and the unit suite, plus a numbered ledger (`R01…`) where each historical defect keeps a test that fails if it comes back.
+
+Real DeepSeek trajectories already show employees admitting different parts of a parcel mistake and a customer insisting on a written record rather than compensation. Campus observations reach the first morning: a father and son negotiate who should answer, while location presentation and document references obstruct other conversations. These are useful observations, not proof of a complete three-day or twelve-day emotional arc. The concrete readings, failures and next tests are in [`docs/5_PRODUCT.md`](docs/5_PRODUCT.md).
 
 ## Architecture
 
@@ -79,7 +85,7 @@ python3 scripts/pack_trajectory.py check               # every artifact packed, 
 python3 scripts/v5_lint.py                             # report mode, orphans are warnings
 ```
 
-There is no CI: the four gates above are run by hand before any run whose numbers get quoted, and a red gate blocks rather than invites "let's just try it". Test strategy and run discipline are in [`docs/9_IMPLEMENTATION.md`](docs/9_IMPLEMENTATION.md); the post-run analysis protocol is in [`AGENTS.md`](AGENTS.md).
+The four gates above can be run directly during development; the shared provider CLI runs them automatically and a red gate blocks the experiment. Test strategy and run discipline are in [`docs/9_IMPLEMENTATION.md`](docs/9_IMPLEMENTATION.md); the mandatory post-run trajectory analysis is in [`AGENTS.md`](AGENTS.md).
 
 Start reading here if you are new: [`AGENTS.md`](AGENTS.md) (working policy), [`契约失效时请勿喂猫/README.md`](契约失效时请勿喂猫/README.md) (the experiment), [`CONTEXT.md`](CONTEXT.md) (vocabulary).
 
@@ -100,12 +106,12 @@ See [`CONTRIBUTING.md`](CONTRIBUTING.md). Short version: run the four gates, kee
 | Half day — 《夜市》 runs from 18:30 past midnight, every ownership of the slip physically reachable | `stories/s3_night_market/`, `tests/test_m4_*` |
 | One day, two worlds — 《夜班》 and 《婚礼》 each run a full day on the same concepts, at the same measured scale | `stories/s4_night_shop/`, `stories/s5_wedding/`, `tests/test_m5_*` |
 
-**Planned**
+**Being tested**
 
 | Milestone | What it must show |
 | --- | --- |
-| 《快递站》 — three days, one lost parcel, everyone changes their story once | cross-day state, memory drift, responsibility, trust; the record is the only thing that did not change |
-| 《契约失效时请勿喂猫》 — the twelve-day campus arc | the signature on the 2013 notice is spoken by a person and never spoiled by the ledger; the full ladder of concepts on one long story |
+| 《快递站》 — a missing parcel and shared responsibility | the seed and offline routes exist; model runs show responsibility negotiations, while cross-day promises and their consequences still need observation |
+| 《契约失效时请勿喂猫》 — the twelve-day campus arc | the seed and offline routes exist, and first-morning model evidence exposes interface and space problems; the full twelve-day relationship arc and voluntary disclosure of the 2013 signature remain unproven |
 
 The direction is a laboratory where a long story arc is reproducible: you can rerun it, stop it mid-way, resume it, hand the trajectory to someone else, and they can check every claim you make about it. Open problems — a wedding where ten people are present but only two carry the scene, a night shift whose manager has one line per route, two verbs implementing one institutional act — are listed honestly in [`docs/0_ROADMAP.md`](docs/0_ROADMAP.md).
 

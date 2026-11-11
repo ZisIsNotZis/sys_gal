@@ -38,8 +38,12 @@ def main(argv=None):
     parser.add_argument("--thinking", choices=("none", "low"), default="none")
     parser.add_argument("--tag", default="observed")
     parser.add_argument("--resume", type=Path)
+    parser.add_argument("--presentation-repair", type=Path,
+                        help="explicit recorded prose-only correction, requires --resume")
     parser.add_argument("--until-clock", type=int, help="observation boundary in seed-relative minutes")
     args = parser.parse_args(argv)
+    if args.presentation_repair and not args.resume:
+        parser.error("--presentation-repair requires --resume")
     if args.turns < 1 or args.turns > 1000:
         parser.error("round budget must be between 1 and 1000")
     if not all(c.isalnum() or c in "-_" for c in args.tag):
@@ -71,13 +75,15 @@ def main(argv=None):
                             "resume_from": str(args.resume) if args.resume else None}}
     run = module.play_agents("deepseek-flash", turns_each=args.turns, spend=spend,
                              artifact_dir=out, resume_from=args.resume,
-                             time_aware=True, until_clock=args.until_clock)
+                             time_aware=True, until_clock=args.until_clock,
+                             **({"presentation_repair": args.presentation_repair}
+                                if args.presentation_repair else {}))
     for command in ("pack", "check"):
         subprocess.run([sys.executable, "scripts/pack_trajectory.py", command], cwd=ROOT, check=True)
     print(json.dumps({"artifact_dir": str(out), "status": run.status,
                       "summary": run.summary, "usage_cumulative": {k: run.spend.get(k) for k in
                       ("prompt_tokens", "completion_tokens", "total_tokens")}}, ensure_ascii=False), flush=True)
-    return 2 if run.status == "provider_failed" else 0
+    return 2 if run.status in ("provider_failed", "scheduler_deadlock", "spend_ceiling") else 0
 
 
 if __name__ == "__main__":

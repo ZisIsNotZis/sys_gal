@@ -30,8 +30,9 @@ class CampusSeedTests(unittest.TestCase):
         self.assertEqual(w.container("borrowing_register"), "old_record_box")
         self.assertEqual(w.container("witness_memo"), "wang_licheng")
         self.assertEqual(w.get("witness_memo", "marks"), [])
-        self.assertIn("没有签字要求", w.entities["witness_memo"].prose)
-        self.assertIn("没有收到委托", w.entities["witness_memo"].prose)
+        self.assertIn("没有正文或要求签字的文字", w.entities["witness_memo"].prose)
+        self.assertIn("没有委托或送件人的记载", w.entities["witness_memo"].prose)
+        self.assertNotIn("自备", w.entities["witness_memo"].prose)
 
     def test_two_routes_are_legal_and_same_clock_does_not_mean_same_outcome(self):
         outcomes = []

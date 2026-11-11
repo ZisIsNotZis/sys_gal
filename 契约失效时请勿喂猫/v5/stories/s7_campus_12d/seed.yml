@@ -196,7 +196,7 @@ objects:
   - id: witness_memo
     name: 代签核实记录
     parent: wang_licheng
-    prose: 王立成自备的一页空白横格纸，没有正文，没有签字要求，也没有收到委托或送件人的记载
+    prose: 一页空白横格纸，没有正文或要求签字的文字；纸上没有委托或送件人的记载
     state: {portable: true, accepts: [ink], marks: []}
   - id: formal_receipt
     name: 材料收件簿

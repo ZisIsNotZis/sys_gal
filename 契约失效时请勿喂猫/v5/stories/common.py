@@ -52,6 +52,13 @@ def transcript(run: Any, title: str) -> str:
     ]
     for item in run.items:
         stamp = clock_label(item["at"], run.world.date)
+        if item["kind"] == "maintenance":
+            lines.append(f"`[呈现更正]` **{stamp}** · {item['reason']}")
+            for change in item["changes"]:
+                lines.append(f"> {names.get(change['entity'], change['entity'])}："
+                             f"原描述「{change['before']}」更正为「{change['after']}」。")
+            lines.append("旧动作、感知和会话原样保留；此处不是角色行动或故事排程。\n")
+            continue
         if item["kind"] == "world":
             if not item["perceived"]:
                 lines.append(f"`[世界]` **{stamp}** · *（没有人感知到）*")

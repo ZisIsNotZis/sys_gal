@@ -35,7 +35,7 @@ python3 scripts/pack_trajectory.py check
 
 ## INFERRED — 环境与约定
 
-- Python 3（本机 3.12）；依赖只有 `PyYAML`；打包用 `zstd`。无虚拟环境的特殊约定，仓库直接跑。
+- Python 3，运行依赖 `PyYAML`，打包用 `zstd`。本次 Windows 实测使用 `C:/Users/Administrator/.cache/sys_gal-py310/Scripts/python.exe`（3.10）与 `C:/Users/Administrator/.cache/sys_gal-tools/zstd.exe`；默认 Python 3.14 未装 PyYAML，不能把默认解释器与已验证环境混用。命令中的 `python3` 是所选且装好依赖的解释器。
 - 目录即包名，用下划线：`stories/s4_night_shop/`。
 - 引擎保持 story-neutral：`engine/` 的源码里不出现故事名词（lint 的盲区检查就是这一条）。
 - 种子严格：未知字段即报错，不许静默丢弃。

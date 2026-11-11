@@ -90,7 +90,7 @@ def play(model: str, *, seed_path: Path, order: tuple[str, ...],
          turns_each: int = 4, provider: Any | None = None,
          spend: dict[str, Any] | None = None, artifact_dir: Path | None = None,
          resume_from: Path | None = None, time_aware: bool = False,
-         until_clock: int | None = None) -> AgentRun:
+         until_clock: int | None = None, presentation_repair: Path | None = None) -> AgentRun:
     """Run bounded model turns; a failed request preserves the last causal state.
 
     artifact_dir is a new, exclusive run directory. With it, every completed turn
@@ -121,6 +121,11 @@ def play(model: str, *, seed_path: Path, order: tuple[str, ...],
         log = EventLog()
         run = AgentRun(variant=f"agent-{model}", world=world, log=log, title=title,
                        spend=dict(spend or {}))
+    if presentation_repair is not None:
+        if resume_from is None:
+            raise ValueError("presentation repair requires an existing causal checkpoint")
+        from .presentation_repair import apply_repairs
+        apply_repairs(run, presentation_repair)
     if resume_from and not run.provenance and isinstance(run.spend.get("provenance"), dict):
         run.provenance.append({"run_id": saved.get("run_id"), "at": cp["state"]["clock"],
                                "metadata": copy.deepcopy(run.spend["provenance"])})

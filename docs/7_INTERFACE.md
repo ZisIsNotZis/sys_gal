@@ -107,8 +107,10 @@
 | 入口 | 用法 | 产出 |
 | --- | --- | --- |
 | 故事脚本局 | `python3 -m stories.<story>.run [路…]` | 该故事每条路四件原始材料，写进 `stories/<story>/runs/`；不给路时用这支故事的默认路径 |
-| 故事模型局 | `python3 -m stories.<story>.agent_run [model] [每角色回合数]` | 唯一目录 `stories/<story>/runs/agent-…/` 四件；当前只有 `s1_last_bus` 与 `s2_borrow_note` 有这一层，其余故事只有脚本局 |
+| 故事模型局底层 | `stories.<story>.agent_run.play_agents(...)` | 末班车、借条、快递站与校园提供入口；当前授权的真实实验使用下一行集中入口，保留低层接口供 MockProvider 和回归 |
 | 当前集中实验入口 | `python scripts/run_experiment.py <story> --turns N --thinking none\|low [--until-clock 分钟] [--resume 旧目录/run.json]` | 先过四道门，使用 DeepSeek Flash，逐回合写四件检查点；每段新目录，结束自动打包并检查；支持末班车、借条、快递站和校园 |
+| 兼容故事入口 | `python -m stories.<story>.agent_run deepseek-flash N [--thinking none\|low]` | 上述四故事均转交同一集中门禁，不存在绕过检查的旧模型 CLI；旧 Copilot 授权与价格不沿用 |
+| 已观察错误的显式呈现修正 | 集中入口加 `--resume 旧目录/run.json --presentation-repair 更正.json` | 仅地点/物件描述覆盖；追加独立 `maintenance` 事件与 `[呈现更正]`，只通知实际收过旧描述的人。旧事件、会话、记忆前缀及物品位置不改，仍从旧种子完整重放；不是角色决定或机构排程 |
 | 结构检查 | `python3 scripts/v5_lint.py [--strict]` | 状态键渲染、孤儿概念、引擎盲区、种子严格性、脚本动词的机械检查；`--strict` 让孤儿概念也失败 |
 | 反作弊三检 | `python3 scripts/anti_cheat.py [--verbose]` | 无具名祈使句、无天意事件、结局不唯一；`--verbose` 打印每条路走到哪个结局 |
 | 轨迹打包 | `python3 scripts/pack_trajectory.py pack\|check\|unpack [路径]` | `pack` 幂等打包；`check` 四类失败非零退出；`unpack` 展开并逐件自校验 |
