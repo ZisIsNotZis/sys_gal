@@ -91,7 +91,8 @@ def play(model: str, *, seed_path: Path, order: tuple[str, ...],
          turns_each: int = 4, provider: Any | None = None,
          spend: dict[str, Any] | None = None, artifact_dir: Path | None = None,
          resume_from: Path | None = None, time_aware: bool = False,
-         until_clock: int | None = None, presentation_repair: Path | None = None) -> AgentRun:
+         until_clock: int | None = None, presentation_repair: Path | None = None,
+         interaction_priority: bool = False) -> AgentRun:
     """Run bounded model turns; a failed request preserves the last causal state.
 
     artifact_dir is a new, exclusive run directory. With it, every completed turn
@@ -102,6 +103,8 @@ def play(model: str, *, seed_path: Path, order: tuple[str, ...],
         raise ValueError("until_clock must be a nonnegative world minute")
     if not order or turns_each < 0:
         raise ValueError("nonempty actor order and nonnegative turns_each required")
+    if interaction_priority and not time_aware:
+        raise ValueError("interaction priority requires time-aware scheduling")
     if resume_from is not None:
         saved = json.loads(Path(resume_from).read_text(encoding="utf-8"))
         cp = saved["checkpoint"]
@@ -156,6 +159,14 @@ def play(model: str, *, seed_path: Path, order: tuple[str, ...],
         run.scheduler_log.append({"at": world.clock,
             "kind": "runtime_upgrade" if resume_from else "scheduler_started",
             "from": "fixed_polling", "to": "interruptible_waiting", "cursor": run.cursor})
+    focused = run.scheduler.get("interaction", {}).get("enabled", False)
+    if focused and not interaction_priority:
+        raise ValueError("checkpoint uses interaction priority; resume with interaction_priority=True")
+    if interaction_priority and not focused:
+        run.scheduler["interaction"] = {"enabled": True, "focus": None, "priority_streak": 0,
+                                        "episode_seen": []}
+        run.scheduler_log.append({"at": world.clock, "kind": "interaction_priority_enabled",
+                                  "max_priority_streak": 3, "cursor": run.cursor})
     run.model, run.order, run.turns_each = model, order, turns_each
     run.seed_path = str(seed_path)
     run.until_clock = until_clock
@@ -202,7 +213,14 @@ def play(model: str, *, seed_path: Path, order: tuple[str, ...],
                         "actor": waiting_actor, "reason": "new_perception" if perceived else "deadline",
                         "until": waiting["until"]})
             actor = None
-            for offset in range(len(order)):
+            chosen_priority = False
+            interaction = sched.get("interaction", {})
+            focus = interaction.get("focus")
+            if (interaction_priority and interaction["priority_streak"] < 3
+                    and focus in order and focus not in sched["blocked"]
+                    and sched["next_available"].get(focus, world.clock) <= world.clock):
+                actor, chosen_priority = focus, True
+            for offset in range(len(order)) if actor is None else ():
                 candidate = order[(sched["rotation"] + offset) % len(order)]
                 if (candidate not in sched["blocked"]
                         and sched["next_available"].get(candidate, world.clock) <= world.clock):
@@ -235,10 +253,13 @@ def play(model: str, *, seed_path: Path, order: tuple[str, ...],
                 continue
         else:
             actor = order[run.cursor % len(order)]
+            chosen_priority = False
         started_at = world.clock
         step = run.cursor + 1
         memory_count_before = len(world.memory.get(actor, []))
         n_recent = max(6, memory_count_before - run.perception_cursors[actor])
+        next_focus = None
+        decision_signature = None
         try:
             event_start = len(log)
             capability = scheduler_enabled.set(time_aware)
@@ -274,6 +295,19 @@ def play(model: str, *, seed_path: Path, order: tuple[str, ...],
             # Mark only the pre-request prefix. The action's own new receipt and
             # any in-flight world deliveries remain unread for the next request.
             run.perception_cursors[actor] = memory_count_before
+            if interaction_priority and turn.receipt.ok:
+                decision_signature = json.dumps([actor, turn.decision.verb, turn.decision.args],
+                                                ensure_ascii=False, sort_keys=True)
+                candidates = turn.receipt.event.note.get("attention", []) if turn.receipt.event else []
+                next_focus = next((a for a in candidates if a in order), None)
+                event = turn.receipt.event
+                target = event.note.get("target") if event else None
+                concrete = target in world.entities and world.kind_of(target) != "person"
+                changed = event and any(a["op"] not in ("remember", "clock") for a in event.atoms)
+                # A concrete short activity may continue. Unaddressed chatter
+                # does not grant every background actor its own speech episode.
+                if next_focus is None and (concrete or changed):
+                    next_focus = actor
             # submit may have advanced through scheduled effects while the action
             # was in flight. Preserve their event order before recording settlement.
             for event in list(log)[event_start:]:
@@ -317,10 +351,26 @@ def play(model: str, *, seed_path: Path, order: tuple[str, ...],
                 run.status = "spend_ceiling"
                 run.spend["stopped_by"] = "spend_ceiling"
         if time_aware:
-            run.scheduler["rotation"] = (order.index(actor) + 1) % len(order)
+            if not interaction_priority or not chosen_priority:
+                run.scheduler["rotation"] = (order.index(actor) + 1) % len(order)
             run.scheduler["turns_by_actor"][actor] += 1
             run.scheduler["next_available"][actor] = max(
                 world.clock, started_at + run.scheduler["min_decision_interval"])
+            if interaction_priority:
+                interaction = run.scheduler["interaction"]
+                interaction["priority_streak"] = interaction["priority_streak"] + 1 if chosen_priority else 0
+                seen = interaction.get("episode_seen", []) if chosen_priority else []
+                if decision_signature is not None:
+                    repeated = decision_signature in seen
+                    seen = [*seen, decision_signature]
+                    if repeated:
+                        next_focus = None
+                interaction["episode_seen"] = seen[-4:]
+                interaction["focus"] = next_focus if next_focus not in run.scheduler["blocked"] else None
+                run.scheduler_log.append({"at": world.clock, "kind": "interaction_decision",
+                                          "actor": actor, "selection": "priority" if chosen_priority else "round_robin",
+                                          "priority_streak": interaction["priority_streak"],
+                                          "next_focus": interaction["focus"]})
         run.summary = summary(run)
         if artifact_dir is not None:
             write_artifacts(run, artifact_dir, title, refresh=True)

@@ -41,6 +41,8 @@ def main(argv=None):
     parser.add_argument("--presentation-repair", type=Path,
                         help="explicit recorded prose-only correction, requires --resume")
     parser.add_argument("--until-clock", type=int, help="observation boundary in seed-relative minutes")
+    parser.add_argument("--interaction-priority", action="store_true",
+                        help="opt into at most three focused decisions between fair round-robin decisions")
     args = parser.parse_args(argv)
     if args.presentation_repair and not args.resume:
         parser.error("--presentation-repair requires --resume")
@@ -72,10 +74,12 @@ def main(argv=None):
                             "configured_seed_text": seed_bytes.decode("utf-8"),
                             "thinking": args.thinking, "round_limit": args.turns,
                             "time_aware": True, "until_clock": args.until_clock,
+                            "interaction_priority": args.interaction_priority,
                             "resume_from": str(args.resume) if args.resume else None}}
     run = module.play_agents("deepseek-flash", turns_each=args.turns, spend=spend,
                              artifact_dir=out, resume_from=args.resume,
                              time_aware=True, until_clock=args.until_clock,
+                             interaction_priority=args.interaction_priority,
                              **({"presentation_repair": args.presentation_repair}
                                 if args.presentation_repair else {}))
     for command in ("pack", "check"):
