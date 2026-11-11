@@ -16,6 +16,7 @@ import json
 from typing import Any
 
 from .core import World
+from .events import EventLog
 from .render import describe, refer
 from .resolve import visible, private_access
 
@@ -119,7 +120,42 @@ def flashback(world: World, actor: str, about: str | None = None,
     return out
 
 
-def block(world: World, actor: str, n_recent: int = 6) -> dict[str, Any]:
+def action_receipts(world: World, log: EventLog, actor: str, limit: int = 32) -> list[str]:
+    """本人状态动作的历史回执；不查当前状态，也不推断事项是否完成。
+
+    按变动实体保留最近事件，复合动作只出现一次。没有实体的排程等
+    按动作种类收敛。键与事件元数据只用于选择，绝不作为知识显示。
+    """
+    candidates = {}
+    latest = {}
+    for index, event in enumerate(log):
+        if event.kind != "intent" or event.actor != actor or event.note.get("interrupted"):
+            continue
+        changes = [a for a in event.atoms if a.get("op") not in ("remember", "clock")]
+        receipts = [a for a in event.atoms if a.get("op") == "remember"
+                    and a.get("e") == actor and isinstance(a.get("v"), str)
+                    and isinstance(a.get("at"), (int, float))]
+        if not changes or not receipts:
+            continue
+        keys = set()
+        for atom in changes:
+            entity = atom.get("e")
+            if isinstance(entity, dict):
+                entity = entity.get("id")
+            if isinstance(entity, str):
+                keys.add(("entity", entity))
+        if not keys:
+            keys.add(("action", event.what))
+        candidates[index] = receipts
+        for key in keys:
+            latest[key] = index
+    selected = sorted(set(latest.values()))[-max(0, limit):] if limit > 0 else []
+    return [f"{clock_label(atom['at'], world.date)} {atom['v']}"
+            for index in selected for atom in candidates[index]]
+
+
+def block(world: World, actor: str, n_recent: int = 6,
+          log: EventLog | None = None) -> dict[str, Any]:
     """一次回合开始时的完整上下文，用于记录与审计。"""
     ctx = {
         "glance": glance(world, actor),
@@ -129,6 +165,10 @@ def block(world: World, actor: str, n_recent: int = 6) -> dict[str, Any]:
     own_judgments = judgments(world, actor)
     if own_judgments:
         ctx["judgments"] = own_judgments
+    if log is not None:
+        receipts = action_receipts(world, log, actor)
+        if receipts:
+            ctx["action_receipts"] = receipts
     return ctx
 
 
@@ -145,6 +185,9 @@ def render_block(ctx: dict[str, Any]) -> str:
         lines.append("【你原本相信的（可能错）】" + "；".join(ctx["beliefs"]))
     if ctx.get("judgments"):
         lines.append("【你自己的判断（可能错）】" + " / ".join(ctx["judgments"]))
+    if ctx.get("action_receipts"):
+        lines.append("【本人做过的动作回执（当时结果，不代表当前状态或事项结清）】"
+                     + " / ".join(ctx["action_receipts"]))
     if ctx["recent"]:
         lines.append("【最近】" + " / ".join(ctx["recent"]))
     return "\n".join(lines)

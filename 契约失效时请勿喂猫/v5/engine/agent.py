@@ -247,7 +247,7 @@ def agent_turn(world: World, log: EventLog, actor: str, provider: Any,
                effects: dict[str, Callable] | None = None, n_recent: int = 6) -> Turn:
     """一次模型回合：给上下文 → 收一个工具调用 → 交给世界裁。"""
     system = system_prompt(world, actor)
-    blk = block(world, actor, n_recent)
+    blk = block(world, actor, n_recent, log=log)
     context = {"system": system, "turn": render_block(blk), "block": blk}
     messages = [{"role": "system", "content": system},
                 *history.get(actor, []),
