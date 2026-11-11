@@ -44,7 +44,7 @@ The four model entry points — `s1_last_bus`, `s2_borrow_note`, `s6_parcel_stat
 - **Evidence that stays whole** — a run's four raw files are packed into one `runs/<story>-<route>.jsonl.zst` with no truncation; `unpack` restores them byte for byte and `check` rejects missing, stale or inconsistent evidence.
 - **Gates that can turn red** — a structure lint, three anti-cheat checks, a pack check and the unit suite, plus a numbered ledger (`R01…`) where each historical defect keeps a test that fails if it comes back.
 
-Real DeepSeek trajectories already show employees admitting different parts of a parcel mistake and a customer insisting on a written record rather than compensation. Campus observations reach the first morning: a father and son negotiate who should answer, while location presentation and document references obstruct other conversations. These are useful observations, not proof of a complete three-day or twelve-day emotional arc. The concrete readings, failures and next tests are in [`docs/5_PRODUCT.md`](docs/5_PRODUCT.md).
+Real DeepSeek trajectories show voluntary overnight care, an explanation of a childhood broken promise, and a later promise explicitly declined and accepted. They also expose misplaced trust in written claims, selective memory and physical-rule failures. These are useful observations, not proof of a complete three-day or twelve-day emotional arc. Read the concrete scenes, causal audits and remaining limits in [`docs/5_PRODUCT.md`](docs/5_PRODUCT.md). A sealed run can also become a searchable offline HTML reader with explicit scene bookmarks; its usage and evidence boundaries are in [`docs/7_INTERFACE.md`](docs/7_INTERFACE.md).
 
 ## Architecture
 
@@ -110,8 +110,8 @@ See [`CONTRIBUTING.md`](CONTRIBUTING.md). Short version: run the four gates, kee
 
 | Milestone | What it must show |
 | --- | --- |
-| 《快递站》 — a missing parcel and shared responsibility | the seed and offline routes exist; model runs show responsibility negotiations, while cross-day promises and their consequences still need observation |
-| 《契约失效时请勿喂猫》 — the twelve-day campus arc | the seed and offline routes exist, and first-morning model evidence exposes interface and space problems; the full twelve-day relationship arc and voluntary disclosure of the 2013 signature remain unproven |
+| 《快递站》 — a missing parcel and shared responsibility | real responsibility negotiations and voluntary departures exist; physical failures remain preserved, and a healthy complete three-day experiment is unproven |
+| 《契约失效时请勿喂猫》 — the twelve-day campus arc | overnight care, explanation and an accepted refusal exist; sustained emotional consequences and the full twelve-day arc remain unproven |
 
 The direction is a laboratory where a long story arc is reproducible: you can rerun it, stop it mid-way, resume it, hand the trajectory to someone else, and they can check every claim you make about it. Open problems — a wedding where ten people are present but only two carry the scene, a night shift whose manager has one line per route, two verbs implementing one institutional act — are listed honestly in [`docs/0_ROADMAP.md`](docs/0_ROADMAP.md).
 
