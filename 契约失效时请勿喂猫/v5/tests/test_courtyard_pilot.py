@@ -147,6 +147,112 @@ class CourtyardPilotTests(unittest.TestCase):
         self.assertNotIn('resume_from', kwargs)
         self.assertIn('courtyard-pilot', kwargs['artifact_dir'].name)
 
+    def make_resume(self, home):
+        seed = pilot.DEFAULT_SEED.read_bytes()
+        metadata = {'experiment': 'campus-courtyard-local-pilot',
+                    'configured_seed_sha256': pilot.hashlib.sha256(seed).hexdigest(),
+                    'configured_seed_text': seed.decode('utf8'), 'order': list(pilot.ORDER)}
+        run = play('deepseek-flash', seed_path=pilot.DEFAULT_SEED, order=pilot.ORDER,
+                   title=pilot.TITLE, summary=pilot.summary, turns_each=1,
+                   provider=MockProvider([Decision('announce', {'text': 'A sentence preserved across continuation.'})] * 3),
+                   artifact_dir=home, spend={'provenance': metadata}, time_aware=True,
+                   until_clock=1110, interaction_priority=True, deadline_priority=True)
+        return run, home / 'run.json'
+
+    def seal(self, home):
+        # Exercise the real canonical pack body and parser, with an isolated pack root.
+        unit = pilot.pack_trajectory.Unit('s7_campus_12d', home.name, home,
+                                        tuple(sorted(home.iterdir())), home.as_posix())
+        pack = pilot.pack_trajectory.pack_path('s7_campus_12d', home.name)
+        body = pilot.pack_trajectory.body_of(unit)
+        return (patch.object(Path, 'is_file', autospec=True,
+                    side_effect=lambda p: True if p == pack else p.exists()),
+                patch.object(pilot.pack_trajectory, 'decompress', return_value=body))
+
+    def test_resume_entry_rejects_unsealed_wrong_seed_nonpilot_missing_and_invalid_checkpoint(self):
+        for defect in ('unsealed', 'seed', 'nonpilot', 'missing', 'invalid', 'order', 'history', 'sessions'):
+            with self.subTest(defect=defect), tempfile.TemporaryDirectory() as td:
+                home = Path(td) / 'agent-test-courtyard-pilot'
+                _, path = self.make_resume(home)
+                saved = json.loads(path.read_text(encoding='utf8'))
+                meta = next(row['metadata'] for row in saved['provenance'] if row['metadata'].get('experiment'))
+                if defect == 'seed': meta['configured_seed_sha256'] = 'wrong'
+                if defect == 'nonpilot': meta['experiment'] = 'other'
+                if defect == 'missing': saved.pop('checkpoint')
+                if defect == 'invalid': saved['checkpoint']['state']['digest'] = 'wrong'
+                if defect == 'order': saved['checkpoint']['order'].reverse()
+                if defect == 'history': saved['checkpoint']['history'] = {}
+                if defect == 'sessions': saved['sessions'] = []
+                path.write_text(json.dumps(saved, ensure_ascii=False), encoding='utf8')
+                exists, decompressed = self.seal(home)
+                with exists, decompressed as packed, patch.object(pilot, 'gates'), \
+                        patch.object(pilot, 'play') as shared, patch('engine.agent.ChatProvider.from_env') as provider:
+                    if defect == 'unsealed':
+                        packed.side_effect = ValueError('bad seal')
+                    with self.assertRaises(ValueError):
+                        pilot.main(['--resume', str(path)])
+                    shared.assert_not_called()
+                    provider.assert_not_called()
+
+    def test_resume_budget_and_time_bounds_block_provider(self):
+        with patch.object(pilot, 'gates'), patch.object(pilot, 'play') as shared, \
+                patch('engine.agent.ChatProvider.from_env') as provider, \
+                patch('sys.stderr'):
+            for argv in (['--turns', '13'], ['--resume', 'missing', '--turns', '25'],
+                         ['--until', '1140']):
+                with self.subTest(argv=argv), self.assertRaises(SystemExit):
+                    pilot.main(argv)
+            shared.assert_not_called()
+            provider.assert_not_called()
+        with tempfile.TemporaryDirectory() as td:
+            home = Path(td) / 'agent-test-courtyard-pilot'
+            _, path = self.make_resume(home)
+            exists, decompressed = self.seal(home)
+            with exists, decompressed, patch.object(pilot, 'gates'), \
+                    patch.object(pilot, 'play') as shared, patch('engine.agent.ChatProvider.from_env') as provider:
+                for until in ('1141', '1080'):
+                    with self.subTest(until=until), self.assertRaises(ValueError):
+                        pilot.main(['--resume', str(path), '--until', until])
+                shared.assert_not_called()
+                provider.assert_not_called()
+
+    def test_resume_entry_forwards_cumulative_budget_source_and_preserves_actual_history(self):
+        with tempfile.TemporaryDirectory() as td:
+            home = Path(td) / 'agent-test-courtyard-pilot'
+            original, path = self.make_resume(home)
+            saved = json.loads(path.read_text(encoding='utf8'))
+            exists, decompressed = self.seal(home)
+            observed = []
+            def continuation(*args, **kwargs):
+                self.assertEqual(kwargs['resume_from'], path.resolve())
+                self.assertEqual(kwargs['turns_each'], 2)
+                self.assertEqual(kwargs['until_clock'], 1120)
+                meta = kwargs['spend']['provenance']
+                self.assertEqual(meta['condition'], 'causal_continuation')
+                self.assertEqual(meta['cumulative_round_limit'], 2)
+                self.assertEqual(meta['resume_source']['source_run_id'], saved['run_id'])
+                self.assertEqual(meta['resume_source']['source_turns_by_actor'], saved['checkpoint']['scheduler']['turns_by_actor'])
+                self.assertNotEqual(kwargs['artifact_dir'], home)
+                kwargs['artifact_dir'] = Path(td) / 'continued'
+                kwargs['provider'] = MockProvider([Decision('announce', {'text': 'A sentence preserved across continuation.'})] * 3)
+                resumed = play(*args, **kwargs)
+                observed.append(resumed)
+                return resumed
+            with exists, decompressed as packed, patch.object(pilot, 'gates'), \
+                    patch.object(pilot, 'play', side_effect=continuation), \
+                    patch.object(pilot.subprocess, 'run', return_value=SimpleNamespace(stdout='commit')), \
+                    patch('builtins.print'):
+                pilot.main(['--resume', str(path), '--turns', '2', '--until', '1120'])
+            resumed = observed[0]
+            self.assertEqual([e.to_json() for e in resumed.log.events[:len(original.log)]],
+                             [e.to_json() for e in original.log])
+            self.assertEqual(resumed.items[:len(original.items)], original.items)
+            self.assertEqual(resumed.messages[:len(original.messages)], original.messages)
+            for actor, history in saved['checkpoint']['history'].items():
+                self.assertEqual(resumed.history[actor][:len(history)], history)
+            self.assertGreater(resumed.cursor, original.cursor)
+            self.assertEqual(replay(lambda: load(pilot.DEFAULT_SEED), resumed.log).digest(), resumed.world.digest())
+
     def test_quiet_shared_loop_retains_full_evidence_and_does_not_fill_clock(self):
         with tempfile.TemporaryDirectory() as td:
             run = play('mock', seed_path=pilot.DEFAULT_SEED, order=pilot.ORDER, title=pilot.TITLE,
