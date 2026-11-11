@@ -31,7 +31,7 @@ from library import EFFECTS
 from library.waiting import is_perception_wait, parse_until, scheduler_enabled, wait_wake_on
 
 from .common import context_view, transcript
-from .artifact_io import read_snapshot_text, replace_with_retry
+from .artifact_io import read_ownership_text, replace_with_retry
 
 
 class ArtifactWriteError(RuntimeError):
@@ -436,12 +436,17 @@ def play(model: str, *, seed_path: Path, order: tuple[str, ...],
 def write_artifacts(run: AgentRun, out: Path, transcript_title: str, *,
                     refresh: bool = False) -> Path:
     """Four audit artifacts; only their owning run may refresh a live directory."""
+    ownership_error = None
     if not refresh:
         out.mkdir(parents=True, exist_ok=False)
     else:
-        prior = json.loads(read_snapshot_text(out / "run.json"))
-        if prior.get("run_id") != run.run_id:
-            raise FileExistsError("artifact directory belongs to another run")
+        try:
+            prior = json.loads(read_ownership_text(out / "run.json"))
+        except PermissionError as exc:
+            ownership_error = exc
+        else:
+            if prior.get("run_id") != run.run_id:
+                raise FileExistsError("artifact directory belongs to another run")
     payload = {
         "run_id": run.run_id, "status": run.status, "failure": run.failure,
         "observation": {"until_clock": run.until_clock, "actual_clock": run.world.clock,
@@ -463,40 +468,55 @@ def write_artifacts(run: AgentRun, out: Path, transcript_title: str, *,
         # Compact JSON uses the stdlib C encoder; retain every checkpoint value.
         "run.json": json.dumps(payload, ensure_ascii=False, separators=(",", ":")),
     }
+    if ownership_error is not None:
+        _recover_artifacts(run, out, payload, contents, ownership_error, 'ownership_read')
     try:
         _write_bundle(out, contents)
     except PermissionError as exc:
         if not hasattr(exc, 'artifact_tmp'):
             raise
-        # Preserve the last complete temporary file; never erase the only copy
-        # of an accepted, billed turn when Windows readers deny replacement.
-        retained = Path(exc.artifact_tmp).resolve()
-        sha = hashlib.sha256(retained.read_bytes()).hexdigest()
-        recovery = out.resolve().with_name(out.name + '-recovery-' + uuid.uuid4().hex)
-        previous_failure = copy.deepcopy(run.failure)
-        failure = {'kind': 'artifact_write', 'source_dir': str(out.resolve()),
-                   'recovery_dir': str(recovery), 'retained_tmp': str(retained),
-                   'retained_tmp_sha256': sha, 'error': str(exc),
-                   'previous_failure': previous_failure}
-        run.status, run.failure = 'artifact_failed', failure
-        payload['status'], payload['failure'] = run.status, failure
-        contents['run.json'] = json.dumps(payload, ensure_ascii=False, separators=(',', ':'))
-        message = (f'Artifact write failed; retained complete temporary file {retained} '
-                   f'(sha256={sha}); recovery directory {recovery}')
-        try:
-            recovery.mkdir(parents=False, exist_ok=False)
-            _write_bundle(recovery, contents)
-        except Exception as recovery_error:
-            # No cleanup: completed files and temporary payloads remain evidence.
-            remnants = []
-            if recovery.is_dir():
-                for path in sorted(recovery.iterdir()):
-                    if path.is_file():
-                        remnants.append(f'{path.resolve()} sha256={hashlib.sha256(path.read_bytes()).hexdigest()}')
-            message += f'; recovery write also failed: {recovery_error}; retained: ' + '; '.join(remnants)
-        raise ArtifactWriteError(message, recovery_dir=recovery,
-                                 retained_tmp=retained, retained_sha256=sha) from exc
+        _recover_artifacts(run, out, payload, contents, exc, 'replace', Path(exc.artifact_tmp).resolve())
     return out
+
+
+def _recover_artifacts(run, out, payload, contents, exc, stage, retained=None):
+    recovery = out.resolve().with_name(out.name + '-recovery-' + uuid.uuid4().hex)
+    failure = {'kind': 'artifact_write', 'stage': stage, 'ownership_verified': stage != 'ownership_read',
+               'source_dir': str(out.resolve()), 'recovery_dir': str(recovery),
+               'error': str(exc), 'previous_failure': copy.deepcopy(run.failure)}
+    run.status, run.failure = 'artifact_failed', failure
+    payload['status'], payload['failure'] = run.status, failure
+    sha = hashlib.sha256(retained.read_bytes()).hexdigest() if retained is not None else None
+    message = f'Artifact {stage} failed; recovery directory {recovery}'
+    if retained is not None:
+        failure.update({'retained_tmp': str(retained), 'retained_tmp_sha256': sha})
+        message += f'; retained complete temporary file {retained} (sha256={sha})'
+    try:
+        recovery.mkdir(parents=False, exist_ok=False)
+        if retained is None:
+            # Ownership was never established. Do not touch the source directory,
+            # even to put a temporary checkpoint there. Preserve it in recovery.
+            retained = recovery / ('.run.json.unverified-' + uuid.uuid4().hex + '.tmp')
+            retained.write_text(contents['run.json'], encoding='utf-8')
+            sha = hashlib.sha256(retained.read_bytes()).hexdigest()
+            failure.update({'retained_tmp': str(retained), 'retained_tmp_sha256': sha})
+            message += f'; retained complete temporary file {retained} (sha256={sha})'
+        contents['run.json'] = json.dumps(payload, ensure_ascii=False, separators=(',', ':'))
+        _write_bundle(recovery, contents)
+    except Exception as recovery_error:
+        # No cleanup: completed files and temporary payloads remain evidence.
+        remnants = []
+        if recovery.is_dir():
+            for path in sorted(recovery.iterdir()):
+                if path.is_file():
+                    try:
+                        digest = hashlib.sha256(path.read_bytes()).hexdigest()
+                    except OSError as read_error:
+                        digest = f'unreadable ({read_error})'
+                    remnants.append(f'{path.resolve()} sha256={digest}')
+        message += f'; recovery write also failed: {recovery_error}; retained: ' + '; '.join(remnants)
+    raise ArtifactWriteError(message, recovery_dir=recovery,
+                             retained_tmp=retained, retained_sha256=sha) from exc
 
 
 def _write_bundle(out, contents):

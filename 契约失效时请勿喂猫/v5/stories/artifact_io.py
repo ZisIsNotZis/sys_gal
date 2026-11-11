@@ -5,15 +5,19 @@ from pathlib import Path
 
 REPLACE_RETRY_SECONDS = 3.0
 REPLACE_INITIAL_DELAY = 0.025
+OWNERSHIP_READ_RETRY_SECONDS = 3.0
 
 
 def replace_with_retry(source, destination):
-    deadline = time.monotonic() + REPLACE_RETRY_SECONDS
+    return _permission_retry(lambda: os.replace(source, destination), REPLACE_RETRY_SECONDS)
+
+
+def _permission_retry(operation, seconds):
+    deadline = time.monotonic() + seconds
     delay = REPLACE_INITIAL_DELAY
     while True:
         try:
-            os.replace(source, destination)
-            return
+            return operation()
         except PermissionError:
             remaining = deadline - time.monotonic()
             if remaining <= 0:
@@ -59,3 +63,7 @@ def read_snapshot_bytes(path):
 
 def read_snapshot_text(path):
     return read_snapshot_bytes(path).decode('utf-8')
+
+
+def read_ownership_text(path):
+    return _permission_retry(lambda: read_snapshot_text(path), OWNERSHIP_READ_RETRY_SECONDS)

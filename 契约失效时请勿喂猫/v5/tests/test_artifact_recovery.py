@@ -42,6 +42,72 @@ class ArtifactRecoveryTests(unittest.TestCase):
             self.assertEqual(json.loads(read_snapshot_text(out/'run.json'))['checkpoint']['cursor'], run.cursor)
             self.assertFalse(list(out.glob('.*.tmp')))
 
+    def test_ownership_read_lock_preserves_last_paid_turn_without_touching_source(self):
+        calls, original_bytes = [], {}
+        with tempfile.TemporaryDirectory() as td:
+            stories = Path(td)/'stories'
+            out = stories/'example'/'runs'/'agent-read-lock'
+            class Provider:
+                def decide(self, *args):
+                    calls.append(1)
+                    original_bytes.update({p.name: p.read_bytes() for p in out.iterdir()})
+                    return Decision('wait', {}, raw='last paid before ownership lock',
+                                    usage={'prompt_tokens': 9, 'completion_tokens': 2, 'total_tokens': 11})
+            real_read = read_snapshot_text
+            def read(path):
+                if calls and Path(path) == out/'run.json':
+                    raise PermissionError('exclusive reader prevents ownership check')
+                return real_read(path)
+            with patch('stories.artifact_io.read_snapshot_text', side_effect=read), \
+                    patch('stories.artifact_io.OWNERSHIP_READ_RETRY_SECONDS', 0):
+                with self.assertRaises(ArtifactWriteError) as caught:
+                    self.run_story(Provider(), artifact_dir=out)
+            self.assertEqual(len(calls), 1)
+            self.assertEqual({p.name: p.read_bytes() for p in out.iterdir()}, original_bytes)
+            error = caught.exception
+            saved = json.loads(read_snapshot_text(error.recovery_dir/'run.json'))
+            self.assertEqual(saved['status'], 'artifact_failed')
+            self.assertEqual(saved['failure']['stage'], 'ownership_read')
+            self.assertFalse(saved['failure']['ownership_verified'])
+            self.assertEqual(saved['checkpoint']['cursor'], 1)
+            self.assertEqual(saved['spend']['total_tokens'], 11)
+            self.assertEqual(saved['items'][-1]['raw'], 'last paid before ownership lock')
+            retained = json.loads(read_snapshot_text(error.retained_tmp))
+            self.assertEqual(saved['checkpoint'], retained['checkpoint'])
+            self.assertEqual(saved['sessions'], retained['sessions'])
+            self.assertEqual(saved['items'], retained['items'])
+            world, log = restore(saved['checkpoint']['state'])
+            self.assertEqual(world.digest(), saved['digest'])
+            self.assertEqual(json.loads(read_snapshot_text(error.recovery_dir/'events.jsonl')), log.to_json())
+            resumed = self.run_story(resume_from=error.recovery_dir/'run.json')
+            self.assertEqual(resumed.log.to_json(), self.run_story().log.to_json())
+            with patch.dict(os.environ, {'PATH': 'C:/Users/Administrator/.cache/sys_gal-tools'
+                                         + os.pathsep + os.environ.get('PATH', '')}):
+                unit = pack.units(stories)[('example', error.recovery_dir.name)]
+                packed = pack.pack_unit(unit, packs_root=Path(td)/'packs')[0]
+                _, unpacked = pack.unpacked(packed)
+                self.assertEqual(unpacked, {p.name: p.read_bytes() for p in unit.files})
+
+    def test_transient_ownership_read_retry_does_not_adopt_other_owner(self):
+        with tempfile.TemporaryDirectory() as td:
+            out = Path(td)/'trace'
+            first, other = self.run_story(), self.run_story()
+            write_artifacts(first, out, 'owner')
+            before = {p.name: p.read_bytes() for p in out.iterdir()}
+            with patch('stories.artifact_io.read_snapshot_text',
+                       side_effect=[PermissionError('transient'), (out/'run.json').read_text(encoding='utf8')]) as read, \
+                    patch('stories.artifact_io.time.sleep'):
+                with self.assertRaises(FileExistsError):
+                    write_artifacts(other, out, 'owner', refresh=True)
+            self.assertEqual(read.call_count, 2)
+            self.assertEqual({p.name: p.read_bytes() for p in out.iterdir()}, before)
+            self.assertEqual(list(Path(td).iterdir()), [out])
+            with patch('stories.artifact_io.read_snapshot_text',
+                       side_effect=[PermissionError('transient'), (out/'run.json').read_text(encoding='utf8')]), \
+                    patch('stories.artifact_io.time.sleep'):
+                write_artifacts(first, out, 'owner', refresh=True)
+            self.assertEqual({p.name: p.read_bytes() for p in out.iterdir()}, before)
+
     def test_exhausted_last_turn_is_complete_recoverable_and_packable(self):
         real_replace = os.replace
         provider_calls = []
