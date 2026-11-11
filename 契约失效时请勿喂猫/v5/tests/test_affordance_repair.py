@@ -24,7 +24,8 @@ def seeds():
         'people': [{'id': 'a', 'name': 'Alice', 'parent': 'room'},
                    {'id': 'b', 'name': 'Bob', 'parent': 'inner'}],
         'objects': [
-            {'id': 'desk', 'name': 'Desk', 'parent': 'room', 'state': {'portable': False}},
+            {'id': 'desk', 'name': 'Desk', 'parent': 'room',
+             'state': {'portable': False, 'surface': True}},
             {'id': 'paper', 'name': 'Paper', 'parent': 'a',
              'state': {'portable': True, 'accepts': ['ink'], 'marks': []}},
             {'id': 'pen', 'name': 'Pen', 'parent': 'a',
