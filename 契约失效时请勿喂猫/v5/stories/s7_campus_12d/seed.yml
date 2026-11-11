@@ -169,14 +169,14 @@ objects:
     prose: 封存待例行转运的旧材料，柜门上的物流封签还在
     state: {closed: true, locked: true}
   - id: private_transcript
-    name: 林瑶私人抄件
+    name: 折叠手抄页
     parent: lin_folder
     prose: 文件夹内侧折着一页手抄纸，外面没有标题
     state:
       portable: true
       marks: [{text: "私抄：台风纸质台账写22:05、三通呼入；未核对授权，不作公开来源。", ink: ink, style: lin_hand}]
   - id: lin_folder
-    name: 林瑶文件夹
+    name: 深蓝文件夹
     parent: lin_yao
     prose: 深蓝色文件夹，扣子扣着
     state: {portable: true, closed: true}
@@ -189,7 +189,7 @@ objects:
       accepts: [ink]
       marks: [{text: "无障碍改造项目：中庭透水砖与旧排水口路线核查。缺2013年水线原始依据，记忆与私人抄件不能单独作据；尚未提交。", ink: ink, style: lin_hand}]
   - id: archive_statement
-    name: 陈默情况说明
+    name: 档案经手说明纸
     parent: chen_mo
     prose: 一页空白说明纸，右上角印着档案室经手栏
     state: {portable: true, accepts: [ink], marks: []}
@@ -228,14 +228,14 @@ objects:
       portable: true
       marks: [{text: "陈默，一杯咖啡未结。没有对外追讨。", ink: ink, style: tang_hand}]
   - id: tang_notebook
-    name: 小岚记事本
+    name: 咖啡渍记事本
     parent: tang_xiaolan
     prose: 封皮有咖啡渍，松紧带扣着
     state: {portable: true, closed: true}
-  - {id: chen_pen, name: 陈默的笔, parent: chen_mo, prose: 笔帽上有一道裂纹, state: {portable: true, implement: ink}}
-  - {id: project_pen, name: 林瑶的笔, parent: lin_yao, prose: 笔杆上贴着小小的圆点, state: {portable: true, implement: ink}}
+  - {id: chen_pen, name: 裂帽签字笔, parent: chen_mo, prose: 笔帽上有一道裂纹, state: {portable: true, implement: ink}}
+  - {id: project_pen, name: 圆点签字笔, parent: lin_yao, prose: 笔杆上贴着小小的圆点, state: {portable: true, implement: ink}}
   - {id: office_pen, name: 收件签字笔, parent: teacher_fang, prose: 普通的黑色签字笔, state: {portable: true, implement: ink}}
-  - {id: witness_pen, name: 王立成的笔, parent: wang_licheng, prose: 笔夹磨掉了漆, state: {portable: true, implement: ink}}
+  - {id: witness_pen, name: 旧笔夹签字笔, parent: wang_licheng, prose: 笔夹磨掉了漆, state: {portable: true, implement: ink}}
   - id: family_phone
     name: 家属院电话
     parent: campus_cafe

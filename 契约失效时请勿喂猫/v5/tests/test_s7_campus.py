@@ -14,7 +14,7 @@ from engine import checkpoint
 from engine.events import EventLog, dump_log, replay
 from engine.rules import submit
 from engine.seed import build, load
-from engine.surface import block, recall, render_block
+from engine.surface import block, glance, recall, render_block
 from scripts.anti_cheat import check_destiny, check_imperatives
 from stories.s7_campus_12d.scenario import (
     COOPERATIVE_FIRST_DAY, DEFAULT_SEED, LAST_OBSERVATION, NEXT_MORNING,
@@ -23,6 +23,26 @@ from stories.s7_campus_12d.scenario import (
 
 
 class CampusSeedTests(unittest.TestCase):
+    def test_unknown_reporter_cannot_learn_names_from_ownership_labels(self):
+        w, log = load(DEFAULT_SEED), EventLog()
+        for actor in ("chen_mo", "lin_yao", "reporter_xu"):
+            self.assertTrue(submit(w, log, actor, "move", {"target": "校区街口"}).ok)
+        self.assertNotIn("lin_yao", w.knowledge["reporter_xu"])
+        self.assertNotIn("chen_mo", w.knowledge["reporter_xu"])
+        seen = "\n".join(glance(w, "reporter_xu")["here"])
+        for forbidden in ("林瑶", "陈默", "王立成"):
+            self.assertNotIn(forbidden, seen)
+        self.assertIn("深蓝文件夹", seen)
+        self.assertIn("裂帽签字笔", seen)
+        old_names = {"林瑶文件夹", "林瑶的笔", "陈默情况说明", "陈默的笔",
+                     "王立成的笔", "小岚记事本", "林瑶私人抄件"}
+        self.assertFalse(any(old_names.intersection(e.aliases) for e in w.entities.values()))
+        # 实物上确有文字的名字仍保留；只在read后得到便笺正文。
+        self.assertIn("许宁", w.entities["draft_envelope"].prose)
+        self.assertTrue(submit(w, log, "tang_xiaolan", "open", {"target": "咖啡渍记事本"}).ok)
+        self.assertTrue(submit(w, log, "tang_xiaolan", "read", {"target": "咖啡欠款便笺"}).ok)
+        self.assertTrue(recall(w, "tang_xiaolan", "陈默，一杯咖啡未结"))
+
     def test_current_prose_does_not_offer_missing_register_or_invent_a_commission(self):
         w = load(DEFAULT_SEED)
         self.assertIn("没有借阅登记本", w.entities["campus_archive"].prose)
@@ -84,9 +104,9 @@ class CampusSeedTests(unittest.TestCase):
         self.assertTrue(submit(w, log, "lin_yao", "move", {"target": "校区街口"}).ok)
         self.assertTrue(submit(w, log, "lin_yao", "move", {"target": "校史档案室"}).ok)
         view = render_block(block(w, "chen_mo"))
-        self.assertIn("林瑶文件夹", view)
-        self.assertNotIn("林瑶私人抄件", view)
-        refusal = submit(w, log, "chen_mo", "read", {"target": "林瑶私人抄件"})
+        self.assertIn("深蓝文件夹", view)
+        self.assertNotIn("折叠手抄页", view)
+        refusal = submit(w, log, "chen_mo", "read", {"target": "折叠手抄页"})
         self.assertFalse(refusal.ok)
 
     def test_document_content_reaches_only_the_actual_reader(self):
