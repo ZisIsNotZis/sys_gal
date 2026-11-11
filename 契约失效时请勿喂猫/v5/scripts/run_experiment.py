@@ -36,6 +36,8 @@ def main(argv=None):
     parser.add_argument("story", choices=[p.parent.name for p in (ROOT / "stories").glob("*/agent_run.py")])
     parser.add_argument("--turns", type=int, default=12, help="total rounds per actor, including resumed prefix")
     parser.add_argument("--thinking", choices=("none", "low"), default="none")
+    parser.add_argument("--speech-style", choices=("baseline", "everyday"), default="baseline",
+                        help="optional speech-form condition; does not alter identity or world facts")
     parser.add_argument("--tag", default="observed")
     parser.add_argument("--resume", type=Path)
     parser.add_argument("--presentation-repair", type=Path,
@@ -53,6 +55,7 @@ def main(argv=None):
     gates()
     module = importlib.import_module(f"stories.{args.story}.agent_run")
     os.environ["V5_REASONING_EFFORT"] = args.thinking
+    os.environ["V5_SPEECH_STYLE"] = args.speech_style
     out = ROOT / "stories" / args.story / "runs" / (
         f"agent-{time.strftime('%Y%m%dT%H%M%S')}-{os.getpid()}-{uuid.uuid4().hex[:8]}-{args.tag}")
     source_hash = hashlib.sha256()
@@ -72,7 +75,7 @@ def main(argv=None):
              "provenance": {"code_commit": commit, "code_sha256": source_hash.hexdigest(),
                             "configured_seed_sha256": hashlib.sha256(seed_bytes).hexdigest(),
                             "configured_seed_text": seed_bytes.decode("utf-8"),
-                            "thinking": args.thinking, "round_limit": args.turns,
+                            "thinking": args.thinking, "speech_style": args.speech_style, "round_limit": args.turns,
                             "time_aware": True, "until_clock": args.until_clock,
                             "interaction_priority": args.interaction_priority,
                             "resume_from": str(args.resume) if args.resume else None}}
@@ -84,7 +87,7 @@ def main(argv=None):
                                 if args.presentation_repair else {}))
     for command in ("pack", "check"):
         subprocess.run([sys.executable, "scripts/pack_trajectory.py", command], cwd=ROOT, check=True)
-    print(json.dumps({"artifact_dir": str(out), "status": run.status,
+    print(json.dumps({"artifact_dir": str(out), "status": run.status, "speech_style": args.speech_style,
                       "summary": {k: v for k, v in run.summary.items() if not isinstance(v, list)},
                       "usage_cumulative": {k: run.spend.get(k) for k in
                       ("prompt_tokens", "completion_tokens", "total_tokens")}}, ensure_ascii=False), flush=True)
