@@ -84,6 +84,7 @@ E63 收件人放下材料后“已交”被抹掉、信封交稿被漏算（校�
 E64 退件柜已开且无可见内容，细看/重复开柜仍不说明可见内容（包裹次晨09:57复核） tests.test_visible_container_contents.VisibleContainerContentTests.test_empty_and_private_only_have_identical_visible_absence；test_examine_and_open_refusal_actual_tool_response_without_world_effect
 E65 成功open按实体真名枚举子物，泄露未知人物身份（同根可见性代码复核） tests.test_visible_container_contents.VisibleContainerContentTests.test_successful_open_uses_same_prospective_sight_without_unknown_name_leak
 E66 本人书写回执被同物件后来的交付或放置覆盖，否认前实际请求缺已做书写（校园次日下午） tests.test_action_receipt_memory.ActionReceiptMemoryTests.test_actual_write_give_return_place_keeps_literal_write_not_recognize；test_category_comes_from_marks_atoms_not_action_name_or_language；test_categories_share_32_event_limit_and_old_checkpoint_stays_unchanged：按真实内容/搬运/其他状态原子分键，共享32界，不认证作者或改写信念
+E67 赔付现金被实际放进签字笔，普通物件默认拥有容器容量（包裹次日13:53） tests.test_placement_capability：目的地须有显式容量、同处可接触，收者满足私密访问；拒绝无状态或时间效果，原给款不回退，非法历史仍可无损归档
 
 今天没有守卫、所以不记账的两类（写在报告里，不写成测试，见本包报告"未决"）
 ----------------------------------------------------------------------------
