@@ -163,7 +163,8 @@ def _place_render(ctx: Ctx) -> list[tuple[str, str]]:
                 and in_sight(after, p, ctx.target)):
             where = refer(after, p, dest)
             item = refer(w, p, ctx.target)
-            phrase = f"放在了{where}" if w.kind_of(dest) == "place" else f"放进了{where}里"
+            phrase = (f"放在了{where}" if w.kind_of(dest) == "place" else
+                      f"放在了{where}上" if w.get(dest, "surface") is True else f"放进了{where}里")
             out.append((p, f"{who}把{item}{phrase}。"))
         else:
             out.append((p, f"{who}收起了手里的东西，放置处不在你的可见范围内。"))

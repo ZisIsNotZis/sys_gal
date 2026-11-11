@@ -30,11 +30,20 @@ def apply_repairs(run, path, seed_path):
         if not isinstance(eid, str) or eid in seen or eid not in configured.entities:
             raise ValueError('unknown or duplicate configured repair entity')
         seen.add(eid)
-        if change.get('op') == 'add' and set(change) == {'op', 'entity'}:
+        if change.get('op') in ('add', 'add_blank_paper', 'add_copy_pad') and set(change) == {'op', 'entity'}:
             parent = configured.parent.get(eid)
+            state = configured.state[eid]
+            op = change['op']
+            template_ok = (
+                op == 'add' and state.get('portable') is False
+                and (state == {'portable': False} or
+                     (state == {'portable': False, 'surface': True} and state.get('surface') is True))
+                or op == 'add_blank_paper' and state.get('portable') is True
+                and state == {'portable': True, 'accepts': ['ink', 'graphite']}
+                or op == 'add_copy_pad' and state.get('portable') is False
+                and state.get('copies') is True and state == {'portable': False, 'copies': True})
             if (eid in world.entities or configured.kind_of(eid) != 'object'
-                    or configured.state[eid] != {'portable': False}
-                    or configured.get(eid, 'portable') is not False
+                    or not template_ok or configured.children(eid)
                     or configured.entities[eid].identity
                     or world.kind_of(parent) != 'place'
                     or configured.kind_of(parent) != 'place'
@@ -42,10 +51,24 @@ def apply_repairs(run, path, seed_path):
                            for a in [eid, *configured.ancestors(eid)])
                     or any('private_to' in world.state[a]
                            for a in [parent, *world.ancestors(parent)])):
-                raise ValueError('only absent fixed public objects in existing places may be added')
+                raise ValueError('only absent exact configured material/fixed-object templates in existing public places may be added')
             atom = {'op': 'create', 'e': asdict(configured.entities[eid]),
-                    'to': parent, 'state': {'portable': False}}
-            capability = '这件固定公共物件现在可作为放置物品的表面。'
+                    'to': parent, 'state': copy.deepcopy(state)}
+            capability = {'add': '这件固定公共物件现在可用于放置物品。',
+                          'add_blank_paper': '这是一张尚无字迹的独立单页，可自愿取用书写或复写；数量有限，不自动补充。',
+                          'add_copy_pad': '这是固定复写垫，可配合本人持有的无字迹纸页复写；不是复印机。'}[op]
+        elif change.get('op') == 'surface' and set(change) == {'op', 'entity', 'before', 'after'}:
+            if (world.kind_of(eid) != 'object' or configured.kind_of(eid) != 'object'
+                    or world.get(eid, 'portable') is not False or configured.get(eid, 'portable') is not False
+                    or world.kind_of(world.container(eid)) != 'place'
+                    or configured.kind_of(configured.container(eid)) != 'place'
+                    or change['before'] is not None or 'surface' in world.state[eid]
+                    or change['after'] is not True or configured.get(eid, 'surface') is not True
+                    or any('private_to' in configured.state[a] for a in [eid, *configured.ancestors(eid)])
+                    or any('private_to' in world.state[a] for a in [eid, *world.ancestors(eid)])):
+                raise ValueError('surface only extends absent support to configured true on fixed public objects')
+            atom = {'op': 'set', 'e': eid, 'k': 'surface', 'v': True}
+            capability = '这是承放物品的表面，物品放在其上；包含关系及通行限制没有改变。'
         elif change.get('op') == 'accepts' and set(change) == {'op', 'entity', 'before', 'after'}:
             before, after = change['before'], change['after']
             if (world.kind_of(eid) != 'object' or configured.kind_of(eid) != 'object'
@@ -63,7 +86,7 @@ def apply_repairs(run, path, seed_path):
             capability = '这件物品现在可用' + '、'.join(
                 {'ink': '墨水笔', 'graphite': '铅笔'}[x] for x in after) + '书写。'
         else:
-            raise ValueError('only add and accepts affordance changes are allowed')
+            raise ValueError('unsupported affordance change')
         apply_atom(trial, atom)
         atoms.append(atom)
         capabilities.append((eid, capability))

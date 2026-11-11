@@ -116,7 +116,8 @@ def describe(world: World, eid: str, viewer: str | None = None,
                 who = "你" if holder == viewer else refer(world, viewer, holder)
                 parts.append(f"在{who}手里")
             elif world.kind_of(holder) == "object":
-                parts.append(f"在{world.entities[holder].name}里")
+                suffix = "上" if world.get(holder, "surface") is True else "里"
+                parts.append(f"在{world.entities[holder].name}{suffix}")
             elif world.kind_of(holder) == "place":
                 parts.append(f"在{world.entities[holder].name}")
         if world.get(eid, "portable") is False and in_sight(world, viewer, eid):

@@ -1,0 +1,11 @@
+{
+  "reason": "显式接入三张有限单页和固定复写垫，并校正桌凳表面措辞；这是自此生效的条件变更，不追认旧纸张存在、不补过期办理时限。",
+  "changes": [
+    {"op": "add_blank_paper", "entity": "writing_sheet_a"},
+    {"op": "add_blank_paper", "entity": "writing_sheet_b"},
+    {"op": "add_blank_paper", "entity": "writing_sheet_c"},
+    {"op": "add_copy_pad", "entity": "archive_copy_pad"},
+    {"op": "surface", "entity": "archive_wooden_table", "before": null, "after": true},
+    {"op": "surface", "entity": "courtyard_porch_stool", "before": null, "after": true}
+  ]
+}

@@ -155,13 +155,33 @@ objects:
     aliases: [木桌, 木桌桌面, 档案室木桌, 校史档案室的木桌, 档案木桌桌面]
     parent: campus_archive
     prose: 桌面有木纹和划痕
-    state: {portable: false}
+    state: {portable: false, surface: true}
   - id: courtyard_porch_stool
     name: 门廊凳子
     aliases: [门廊的凳子, 旧院门廊凳子, 旧家属院门廊的凳子, 凳子]
     parent: old_courtyard
     prose: 门廊边的一把凳子
-    state: {portable: false}
+    state: {portable: false, surface: true}
+  - id: writing_sheet_a
+    name: 书写单页甲
+    parent: campus_counselor
+    prose: 一张独立单页，边缘平整
+    state: {portable: true, accepts: [ink, graphite]}
+  - id: writing_sheet_b
+    name: 书写单页乙
+    parent: campus_counselor
+    prose: 一张独立单页，边缘平整
+    state: {portable: true, accepts: [ink, graphite]}
+  - id: writing_sheet_c
+    name: 书写单页丙
+    parent: campus_counselor
+    prose: 一张独立单页，边缘平整
+    state: {portable: true, accepts: [ink, graphite]}
+  - id: archive_copy_pad
+    name: 档案复写垫
+    parent: campus_archive
+    prose: 一块固定复写垫，用于垫纸复写，不是复印机
+    state: {portable: false, copies: true}
   - id: evacuation_original
     name: 撤离通知书原件
     parent: chen_mo
