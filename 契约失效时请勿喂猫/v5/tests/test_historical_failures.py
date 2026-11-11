@@ -62,6 +62,12 @@ E41 已写纸张仍被静态散文说成空白、放下原件仍在衣袋（校�
 E42 私人回答被最近六条噪声截掉、从未进实际请求（校园续段） tests.test_perception_delivery.PerceptionDeliveryTests
 E43 call只给text却必须有隐藏target才可用（有限生活首段） tests.test_phone_affordances
 E44 完整人物描述被嵌入地点抢走、可见持物不能指人（有限生活首段） tests.test_visible_person_reference
+E45 异地目击者把柜台放置听成“放在这里”（包裹午夜续段） tests.test_placement_perception
+E46 普通内侧可尝试开门却没有可供性提示（包裹仓内等待） tests.test_placement_perception
+E47 空包装当前位置覆盖围巾及历史交付（包裹续段摘要） tests.test_parcel_custody_summary
+E48 定时等明早被旁观点头、翻纸噪声不断取消（校园首晚） tests.test_selective_wait
+E49 收到定向交付者等整轮、待醒焦点被丢掉（借笔机会审计） tests.test_interaction_scheduler
+E50 普通纸落款误用sign后无可执行提示、私有额度耗尽不可见（校园首晚） tests.test_sign_and_quota_affordances
 
 今天没有守卫、所以不记账的两类（写在报告里，不写成测试，见本包报告"未决"）
 ----------------------------------------------------------------------------
