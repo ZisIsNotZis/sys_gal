@@ -630,6 +630,23 @@ def _speak_hints(ctx: Ctx) -> list[str]:
             "不能靠近时，只能使用当时可用的公开或远程通道，不能把私话隔空送达"]
 
 
+def _immediate_self_retraction(label: str, tail: str) -> bool:
+    """A few explicit immediate corrections, not general Chinese sarcasm/NLI.
+
+    Do not reject unrelated later negation (e.g. not having written a page).
+    Nor guess the replacement identity when a speaker retracts the first one.
+    """
+    if re.search(r"(?:才怪|才不是(?:呢|吧|的)?)$", label):
+        return True
+    tail = re.sub(r"^(?:不过|但是|但|其实)\s*", "", tail.lstrip(), count=1)
+    end = r"(?:$|[，。！？；,.!?;])"
+    return bool(
+        re.match(r"(?:才怪|才不是(?:呢|吧|的)?)" + end, tail)
+        or re.match(r"(?:不|不是|不对|说错了|更正)[，,；;]\s*(?:我?(?:叫|姓|是))", tail)
+        or re.match(r"不是我[，,；;]\s*是?(?:他|她|别人|那个人)" + end, tail)
+        or re.match(r"不是" + re.escape(label) + end, tail))
+
+
 def _self_report(text: Any) -> tuple[str, str] | None:
     """One initial assertion, optionally after one narrowly shaped salutation.
 
@@ -654,6 +671,8 @@ def _self_report(text: Any) -> tuple[str, str] | None:
         return None
     kind = {"叫": "name", "姓": "surname", "是": "description"}[match.group(1)]
     label = match.group(2)
+    if _immediate_self_retraction(label, text[match.end():]):
+        return None
     if any(unicodedata.category(ch).startswith("C") for ch in label) or label.endswith(("吗", "么", "呢", "吧")):
         return None
     if re.match(r"(?:是吗|对吗|对吧|不是吗|真的吗|对不对|是不是)", text[match.end():].lstrip()):

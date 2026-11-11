@@ -65,6 +65,30 @@ class SelfDescriptionAddressTests(unittest.TestCase):
             self.w,self.log=build(self.data),EventLog();self.say(text)
             self.assertEqual(heard_name_claims(self.w,'listener','speaker'),[],text)
 
+    def test_explicit_immediate_retraction_is_not_a_persistent_first_or_second_claim(self):
+        rejected=('我是医生才怪。','老师，我是医生，不过不是我，是他。',
+                  '我是医生，不，是护士。','我叫许宁，不，我叫王强。',
+                  '我叫许宁，才怪。','我叫许宁，才不是呢。',
+                  '我是医生，不过不是医生，是护士。','我姓许，不是，姓王。')
+        for verb in ('speak','announce'):
+            for text in rejected:
+                with self.subTest(verb=verb,text=text):
+                    self.w,self.log=build(self.data),EventLog()
+                    self.say(text,verb=verb)
+                    self.assertEqual(heard_name_claims(self.w,'listener','speaker'),[])
+                    self.assertIsNone(self.w.get('listener','address_book'))
+                    self.assertIn(text,self.w.memory['listener'][-1][1])
+
+    def test_unrelated_negative_statement_keeps_the_description_and_full_actual_source(self):
+        for text in ('我是林瑶，你问的字我没看见。','我是医生，不过不是我写的这页。',
+                     '我是医生，这张纸不是我写的。','我叫许宁，这张纸不是我写的。'):
+            self.w,self.log=build(self.data),EventLog()
+            self.say(text)
+            claim=heard_name_claims(self.w,'listener','speaker')[-1]
+            self.assertEqual(claim['kind'],'name' if text.startswith('我叫') else 'description')
+            self.assertEqual(claim['source'],self.w.memory['listener'][-1][1])
+            self.assertIn(text,claim['source'])
+
     def test_private_same_place_seen_and_announcement_share_full_source_filter(self):
         self.say('我是访客。')
         self.assertTrue(heard_name_claims(self.w,'listener','speaker'))
