@@ -27,8 +27,21 @@ def hidden_by_container(world: World, eid: str) -> bool:
     return any(world.get(anc, "closed") for anc in world.ancestors(eid))
 
 
+def private_access(world: World, viewer: str, eid: str) -> bool:
+    """私有实体及其内部只对数据中声明的那个人可感知；失效声明默认不公开。"""
+    for candidate in [eid, *world.ancestors(eid)]:
+        state = world.state.get(candidate, {})
+        if "private_to" in state:
+            owner = state["private_to"]
+            if not isinstance(owner, str) or owner != viewer:
+                return False
+    return True
+
+
 def in_sight(world: World, viewer: str, eid: str) -> bool:
     """能不能看见：同一处看得见；相邻的里间要门开着才看得进去。"""
+    if not private_access(world, viewer, eid):
+        return False
     vp, ep = world.place_of(viewer), world.place_of(eid)
     if vp is None or ep is None or hidden_by_container(world, eid):
         return False
@@ -40,6 +53,8 @@ def in_sight(world: World, viewer: str, eid: str) -> bool:
 
 def nameable(world: World, viewer: str, eid: str) -> bool:
     """能不能指着它说话：看得见的东西，加上相邻那间的门（门关着也看得见门）。"""
+    if not private_access(world, viewer, eid):
+        return False
     if in_sight(world, viewer, eid):
         return True
     if world.kind_of(eid) == "place":
@@ -54,7 +69,8 @@ def visible(world: World, viewer: str) -> list[str]:
 def known_but_unseen(world: World, viewer: str, ref: str) -> list[str]:
     out = []
     for eid in world.knowledge.get(viewer, []):
-        if eid in world.entities and not nameable(world, viewer, eid):
+        if (eid in world.entities and private_access(world, viewer, eid)
+                and not nameable(world, viewer, eid)):
             ent = world.entities[eid]
             if ref in (ent.name, ent.id) or ref in ent.aliases:
                 out.append(ent.name)
