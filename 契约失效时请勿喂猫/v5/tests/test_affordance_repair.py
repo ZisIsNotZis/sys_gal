@@ -99,6 +99,33 @@ class AffordanceRepairTests(unittest.TestCase):
             self.apply([self.changes[0]])
         self.assertEqual(snapshot(self.run.world, self.run.log), before)
 
+    def test_canonical_graphite_migration_supports_actual_pencil_write(self):
+        configured = copy.deepcopy(self.new)
+        next(row for row in configured['objects'] if row['id'] == 'paper')['state']['accepts'] = ['graphite']
+        self.run.world.set_state('pen', 'implement', 'graphite')
+        before = submit(self.run.world, self.run.log, 'a', 'write',
+                        {'target': 'Paper', 'text': 'not supported yet'})
+        self.assertFalse(before.ok)
+        self.apply([{'op': 'accepts', 'entity': 'paper', 'before': None,
+                     'after': ['graphite']}], configured)
+        after = submit(self.run.world, self.run.log, 'a', 'write',
+                       {'target': 'Paper', 'text': 'actual graphite writing'})
+        self.assertTrue(after.ok, after.reason)
+        self.assertEqual(self.run.world.get('paper', 'marks')[-1]['ink'], 'graphite')
+        self.assertEqual(self.run.world.get('paper', 'marks')[-1]['text'], 'actual graphite writing')
+        original = copy.deepcopy(self.old)
+        next(row for row in original['objects'] if row['id'] == 'pen')['state']['implement'] = 'graphite'
+        self.assertEqual(replay(lambda: build(original), self.run.log).digest(), self.run.world.digest())
+
+    def test_noncanonical_pencil_material_is_rejected_even_when_configured(self):
+        configured = copy.deepcopy(self.new)
+        next(row for row in configured['objects'] if row['id'] == 'paper')['state']['accepts'] = ['pencil']
+        before = snapshot(self.run.world, self.run.log)
+        with self.assertRaises(ValueError):
+            self.apply([{'op': 'accepts', 'entity': 'paper', 'before': None,
+                         'after': ['pencil']}], configured)
+        self.assertEqual(snapshot(self.run.world, self.run.log), before)
+
     def test_spec_reason_and_exact_top_level_are_required(self):
         with tempfile.TemporaryDirectory() as td:
             spec, seed = Path(td)/'repair.json', Path(td)/'seed.yml'

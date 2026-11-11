@@ -53,15 +53,15 @@ def apply_repairs(run, path, seed_path):
                     or (before is not None and not isinstance(before, list))
                     or any(not isinstance(x, str) for x in (before or []))
                     or not isinstance(after, list) or not after
-                    or any(not isinstance(x, str) or x not in ('ink', 'pencil') for x in after)
+                    or any(not isinstance(x, str) or x not in ('ink', 'graphite') for x in after)
                     or len(set(after)) != len(after)
                     or not set(before or []).issubset(after)
                     or set(after) == set(before or [])
                     or after != configured.get(eid, 'accepts')):
-                raise ValueError('accepts must exactly extend current value to configured ink/pencil support')
+                raise ValueError('accepts must exactly extend current value to configured ink/graphite support')
             atom = {'op': 'set', 'e': eid, 'k': 'accepts', 'v': copy.deepcopy(after)}
             capability = '这件物品现在可用' + '、'.join(
-                {'ink': '墨水笔', 'pencil': '铅笔'}[x] for x in after) + '书写。'
+                {'ink': '墨水笔', 'graphite': '铅笔'}[x] for x in after) + '书写。'
         else:
             raise ValueError('only add and accepts affordance changes are allowed')
         apply_atom(trial, atom)
