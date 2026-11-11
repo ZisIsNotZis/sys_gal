@@ -81,6 +81,8 @@ E60 童年解释及回应退出三轮窗口、原私人判断未更新（校园0
 E61 说“我走了”却没有真实离场目的地、持续受站内活动打断（包裹深夜） tests.test_scene_presence；tests.test_presence_repair：自主离返与隔离、不自动移动或等待
 E62 复写回执抄件编号落后一、自动选空容器可能毁其内容（能力启用前代码及Mock复核） tests.test_copy_paper_selection：实际名字、显式纸页、同处物性与拒绝无效果
 E63 收件人放下材料后“已交”被抹掉、信封交稿被漏算（校园次晨摘要复核） tests.test_campus_delivery_summary：历史有字交付与当前去向分离
+E64 退件柜已开且无可见内容，细看/重复开柜仍不说明可见内容（包裹次晨09:57复核） tests.test_visible_container_contents.VisibleContainerContentTests.test_empty_and_private_only_have_identical_visible_absence；test_examine_and_open_refusal_actual_tool_response_without_world_effect
+E65 成功open按实体真名枚举子物，泄露未知人物身份（同根可见性代码复核） tests.test_visible_container_contents.VisibleContainerContentTests.test_successful_open_uses_same_prospective_sight_without_unknown_name_leak
 
 今天没有守卫、所以不记账的两类（写在报告里，不写成测试，见本包报告"未决"）
 ----------------------------------------------------------------------------
