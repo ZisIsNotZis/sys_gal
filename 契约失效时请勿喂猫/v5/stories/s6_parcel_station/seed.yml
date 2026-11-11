@@ -73,7 +73,7 @@ people:
   - id: parcel_customer
     name: 周岚
     parent: parcel_porch
-    prose: 手里的取件纸已经被雨打软，纸角卷起来
+    prose: 衣袖沾了雨，站在棚沿里面避水
     identity: 你来取母亲寄回的旧围巾。母亲手术后怕冷，却把围巾补好寄给你。东西不贵，你在意的是这里的人轮流说已经取走，却没有人能拿出签收。你明天下午还会经过，第三天下班后也能来；你不愿为查一件小东西请整天假。你不认识站里谁可靠。
     knows: [parcel_counter, parcel_store, parcel_porch, station_owner, senior_clerk, new_clerk, delivery_driver, local_neighbor, arrival_slip, complaint_book, missing_parcel]
     state: {hand: customer_hand, offstage_place: parcel_customer_offstage}
