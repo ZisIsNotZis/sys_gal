@@ -43,6 +43,12 @@ people:
       - {about: iou, says: 借条是甲写的，字往右歪}
 
 objects:
+  # 新初始条件：实际的一份饮用水；不追认旧轨迹注释，不建模杯或包装余物。
+  - id: drinking_water
+    parent: room
+    name: 未动的水
+    prose: 一份常温饮用水
+    state: {portable: true, consumable: true}
   - id: drawer
     parent: room
     name: 抽屉

@@ -57,6 +57,19 @@ def apply_repairs(run, path, seed_path):
             capability = {'add': '这件固定公共物件现在可用于放置物品。',
                           'add_blank_paper': '这是一张尚无字迹的独立单页，可自愿取用书写或复写；数量有限，不自动补充。',
                           'add_copy_pad': '这是固定复写垫，可配合本人持有的无字迹纸页复写；不是复印机。'}[op]
+        elif change.get('op') == 'consumable' and set(change) == {'op', 'entity', 'before', 'after'}:
+            from library.consumption import portion_state
+            current = world.state.get(eid, {})
+            state = configured.state.get(eid, {})
+            if (world.kind_of(eid) != 'object' or configured.kind_of(eid) != 'object'
+                    or change['before'] is not None or change['after'] is not True
+                    or not portion_state(current, enabled=False) or not portion_state(state)
+                    or state != {**current, 'consumable': True}
+                    or world.children(eid) or configured.children(eid)
+                    or configured.entities[eid].identity):
+                raise ValueError('consumable only enables an existing exact configured single portion without other state or contents')
+            atom = {'op': 'set', 'e': eid, 'k': 'consumable', 'v': True}
+            capability = '这份食饮现在可由实际直接持有者自愿一次用尽；只建模一份内容，不模拟包装余物，不补货，不追认过去曾吃喝。'
         elif change.get('op') == 'surface' and set(change) == {'op', 'entity', 'before', 'after'}:
             if (world.kind_of(eid) != 'object' or configured.kind_of(eid) != 'object'
                     or world.get(eid, 'portable') is not False or configured.get(eid, 'portable') is not False

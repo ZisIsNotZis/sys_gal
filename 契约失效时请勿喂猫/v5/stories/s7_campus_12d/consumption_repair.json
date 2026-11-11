@@ -1,0 +1,9 @@
+{
+  "reason": "显式让现有四份食饮可自愿一次用尽；只抽象有限内容、不模拟包装余物，不移物、不补货、不追认过去曾吃喝。",
+  "changes": [
+    {"op": "consumable", "entity": "bottled_tea", "before": null, "after": true},
+    {"op": "consumable", "entity": "bottled_water", "before": null, "after": true},
+    {"op": "consumable", "entity": "wrapped_bread", "before": null, "after": true},
+    {"op": "consumable", "entity": "wrapped_biscuits", "before": null, "after": true}
+  ]
+}

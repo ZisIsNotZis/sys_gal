@@ -381,10 +381,11 @@ objects:
           answer: 缺件核查通知记载3月17日09:00前交辅导员办公室。
           source: audit_notice
 
-  - {id: bottled_tea, name: 未开封乌龙茶, parent: tang_xiaolan, prose: 一瓶常温茶，封口圈完整, state: {portable: true}}
-  - {id: bottled_water, name: 未开封白水, parent: tang_xiaolan, prose: 一瓶常温白水，瓶盖未拧开, state: {portable: true}}
-  - {id: wrapped_bread, name: 封装面包, parent: tang_xiaolan, prose: 一份面包，包装封口完整, state: {portable: true}}
-  - {id: wrapped_biscuits, name: 封装饼干, parent: chen_mother, prose: 一包饼干，包装封口完整, state: {portable: true}}
+  # 单份内容的有限资源抽象；用尽后不另外模拟包装余物。
+  - {id: bottled_tea, name: 未开封乌龙茶, parent: tang_xiaolan, prose: 一瓶常温茶，封口圈完整, state: {portable: true, consumable: true}}
+  - {id: bottled_water, name: 未开封白水, parent: tang_xiaolan, prose: 一瓶常温白水，瓶盖未拧开, state: {portable: true, consumable: true}}
+  - {id: wrapped_bread, name: 封装面包, parent: tang_xiaolan, prose: 一份面包，包装封口完整, state: {portable: true, consumable: true}}
+  - {id: wrapped_biscuits, name: 封装饼干, parent: chen_mother, prose: 一包饼干，包装封口完整, state: {portable: true, consumable: true}}
   - {id: ten_yuan_note, name: 十元纸币, parent: chen_mo, prose: 一张面额十元的纸币, state: {portable: true}}
   - {id: five_yuan_note, name: 五元纸币, parent: chen_mo, prose: 一张面额五元的纸币, state: {portable: true}}
   - id: checkout_book
