@@ -38,16 +38,23 @@ class PlacementPerceptionTests(unittest.TestCase):
             self.assertNotIn('这儿',text)
         self.assertEqual(w.place_of('b'),'porch')
 
-    def test_unseen_destination_and_private_destination_never_leak(self):
-        for private in (False,True):
-            w,log=fixture()
-            if private:w.state['box']['private_to']='a'
-            self.assertTrue(submit(w,log,'a','place',{'target':'长包','to':'封存盒'}).ok)
-            text=w.memory['b'][-1][1]
-            self.assertNotIn('封存盒',text)
-            self.assertNotIn('长包',text)
-            self.assertIn('收起',text)
-            self.assertEqual(w.container('parcel'),'box')
+    def test_cross_room_destination_is_refused_and_private_local_destination_never_leaks(self):
+        w,log=fixture()
+        before=w.digest()
+        r=submit(w,log,'a','place',{'target':'长包','to':'封存盒'})
+        self.assertFalse(r.ok)
+        self.assertIn('同处',r.reason)
+        self.assertEqual(w.digest(),before)
+        self.assertEqual(w.memory['b'],[])
+        # A local private box remains usable by its owner, without revealing
+        # that destination to the adjacent observer who sees the actor.
+        w,log=fixture();w.parent['box']='counter';w.state['box']['private_to']='a'
+        self.assertTrue(submit(w,log,'a','place',{'target':'长包','to':'封存盒'}).ok)
+        text=w.memory['b'][-1][1]
+        self.assertNotIn('封存盒',text)
+        self.assertNotIn('长包',text)
+        self.assertIn('收起',text)
+        self.assertEqual(w.container('parcel'),'box')
 
     def test_private_item_generates_no_observer_record(self):
         w,log=fixture();w.state['parcel']['private_to']='a'
@@ -61,10 +68,14 @@ class PlacementPerceptionTests(unittest.TestCase):
         w.parent['a']='store'
         self.assertTrue(submit(w,log,'a','place',{'target':'长包','to':'库房'}).ok)
 
-    def test_destination_visibility_is_rechecked_during_settlement(self):
-        w,log=fixture();w.schedule_effect(1,{'kind':'close','place':'store'})
+    def test_local_container_closure_is_rechecked_during_settlement(self):
+        w,log=fixture();w.parent['box']='counter'
+        w.schedule_effect(1,{'kind':'close_box'})
+        def close_box(world,effect):
+            return [{'op':'set','e':'box','k':'closed','v':True}]
         with patch.dict(REGISTRY,{'place':replace(REGISTRY['place'],cost=2)}):
-            r=submit(w,log,'a','place',{'target':'长包','to':'封存盒'},effects=EFFECTS)
+            r=submit(w,log,'a','place',{'target':'长包','to':'封存盒'},
+                     effects={**EFFECTS,'close_box':close_box})
         self.assertFalse(r.ok)
         self.assertTrue(r.interrupted)
         self.assertEqual(w.container('parcel'),'a')

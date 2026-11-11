@@ -128,22 +128,42 @@ def _take_render(ctx: Ctx) -> list[tuple[str, str]]:
     return out
 
 
-def _place_when(ctx: Ctx) -> str | None:
+def _place_destination_reason(ctx: Ctx, dest: str) -> str | None:
     w = ctx.world
-    if not _holding(w, ctx.actor, ctx.target):
-        return f"{ctx.name(ctx.target)}不在你手里"
-    dest = ctx.args["to"]
     if dest == ctx.target or ctx.target in w.ancestors(dest):
         return "不能把物件放进它自身或它的内部物件；请用眼前放置目的地的完整名称"
     if w.kind_of(dest) == "place":
         if _room(w, ctx.actor) != dest:
-            return f"你不在{ctx.name(dest)}里"
+            return f"你不在{refer(w, ctx.actor, dest)}里"
         return None
     if not in_sight(w, ctx.actor, dest):
         return "你现在看不见放置目的地，不能把东西放进去"
-    if w.get(dest, "closed"):
-        return f"{ctx.name(dest)}封着口，放不进去"
-    return None
+    if w.place_of(dest) != _room(w, ctx.actor):
+        return "放置目的地不与你同处；看得见不等于碰得到，请先按正常路线走近"
+    if w.kind_of(dest) == "person":
+        if not private_access(w, dest, ctx.target):
+            return "这件东西只对指定的人可感知，不能放到未获准的人手里"
+        return None
+    if w.kind_of(dest) == "object":
+        closed = w.state.get(dest, {}).get("closed")
+        if closed is True:
+            return f"{refer(w, ctx.actor, dest)}封着口，放不进去"
+        if w.get(dest, "surface") is True or closed is False:
+            return None
+    return f"{refer(w, ctx.actor, dest)}不是可收纳物品的容器或可放置表面；请另选已登记的目的地"
+
+
+def _place_when(ctx: Ctx) -> str | None:
+    if not _holding(ctx.world, ctx.actor, ctx.target):
+        return f"{ctx.name(ctx.target)}不在你手里"
+    return _place_destination_reason(ctx, ctx.args["to"])
+
+
+def _place_hints(ctx: Ctx) -> list[str]:
+    w = ctx.world
+    choices = [refer(w, ctx.actor, e) for e in visible(w, ctx.actor)
+               if _place_destination_reason(ctx, e) is None]
+    return ["此刻可放置的目的地（请用完整名称）：" + ("、".join(choices) if choices else "没有")]
 
 
 def _place_atoms(ctx: Ctx) -> list[dict[str, Any]]:
@@ -164,6 +184,7 @@ def _place_render(ctx: Ctx) -> list[tuple[str, str]]:
             where = refer(after, p, dest)
             item = refer(w, p, ctx.target)
             phrase = (f"放在了{where}" if w.kind_of(dest) == "place" else
+                      f"放到了{where}手中" if w.kind_of(dest) == "person" else
                       f"放在了{where}上" if w.get(dest, "surface") is True else f"放进了{where}里")
             out.append((p, f"{who}把{item}{phrase}。"))
         else:
@@ -1168,7 +1189,7 @@ _CONCEPTS = [
     Rule("read", STORY, _read_when, _read_atoms, _read_render, cost=1, hints=_read_hints),
     Rule("touch", STORY, _touch_when, _touch_atoms, _touch_render, cost=0),
     Rule("take", STORY, _take_when, _take_atoms, _take_render, cost=1),
-    Rule("place", STORY, _place_when, _place_atoms, _place_render, cost=1,
+    Rule("place", STORY, _place_when, _place_atoms, _place_render, cost=1, hints=_place_hints,
          entity_args=("target", "to")),
     Rule("give", STORY, _give_when, _give_atoms, _give_render, cost=1,
          entity_args=("target", "to")),

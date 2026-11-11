@@ -24,7 +24,12 @@ def fixture():
                                     ("box", "object", "大盒", "a"),
                                     ("small", "object", "小盒", "box"),
                                     ("table", "object", "桌子", "room")):
-        w.add(Entity(eid, kind, name), parent=parent, state={"portable": True})
+        state = {"portable": True}
+        if eid in ("box", "small"):
+            state["closed"] = False
+        if eid == "table":
+            state["surface"] = True
+        w.add(Entity(eid, kind, name), parent=parent, state=state)
     return w
 
 

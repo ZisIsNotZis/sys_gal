@@ -86,6 +86,7 @@ objects:
     parent: shop
     name: 收银抽屉
     prose: 拉出来一半的铁抽屉，里面压着一张旧小票
+    state: {closed: false}
 
   - id: till_cash
     parent: drawer
