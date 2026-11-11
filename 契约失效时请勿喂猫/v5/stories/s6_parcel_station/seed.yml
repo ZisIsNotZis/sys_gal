@@ -15,6 +15,25 @@ places:
     parent: parcel_counter
     name: 雨棚
     prose: 门外两张塑料凳，雨水从棚沿滴下来，站在这里听不清柜台的低声说话
+    state: {scene_boundary: true}
+  - id: station_owner_offstage
+    name: 场景外
+    state: {private_to: station_owner, offstage_for: station_owner}
+  - id: senior_clerk_offstage
+    name: 场景外
+    state: {private_to: senior_clerk, offstage_for: senior_clerk}
+  - id: new_clerk_offstage
+    name: 场景外
+    state: {private_to: new_clerk, offstage_for: new_clerk}
+  - id: delivery_driver_offstage
+    name: 场景外
+    state: {private_to: delivery_driver, offstage_for: delivery_driver}
+  - id: parcel_customer_offstage
+    name: 场景外
+    state: {private_to: parcel_customer, offstage_for: parcel_customer}
+  - id: local_neighbor_offstage
+    name: 场景外
+    state: {private_to: local_neighbor, offstage_for: local_neighbor}
 
 people:
   - id: station_owner
@@ -23,7 +42,7 @@ people:
     prose: 工作服袖口磨白了，算账时总用手掌压住纸
     identity: 你经营这家快递站。林早跟你做了两年，沈晓才来三天。你上个月替林早垫过房租，账还没结；你怕丢件投诉，也怕自己急着找人担责，把肯留下的人赶走。你没亲眼看见这件货最后放在哪里。
     knows: [parcel_counter, parcel_store, parcel_porch, senior_clerk, new_clerk, delivery_driver, parcel_customer, local_neighbor, arrival_slip, complaint_book, store_key, returns_cabinet, compensation_cash]
-    state: {hand: owner_hand, institution: parcel_counter}
+    state: {hand: owner_hand, institution: parcel_counter, offstage_place: station_owner_offstage}
     believes:
       - {about: senior_clerk, says: 林早平常记性好，这次却一直说没碰过那件货；我不知道他怕的是什么}
   - id: senior_clerk
@@ -32,7 +51,7 @@ people:
     prose: 指甲缝里嵌着胶带，见人进门便把凳子往旁边挪
     identity: 你在快递站做了两年，欠陈站长一笔房租。昨天收货时你把一只外包装破了的长包放进退件柜，记不清条码；你当时跟沈晓说那是退件。今天周岚找不到货，你担心自己昨天那句肯定话把新人带偏了。那只包是不是她的，你并不知道。
     knows: [parcel_counter, parcel_store, parcel_porch, station_owner, new_clerk, delivery_driver, parcel_customer, local_neighbor, arrival_slip, complaint_book, returns_cabinet, counter_pen]
-    state: {hand: clerk_hand}
+    state: {hand: clerk_hand, offstage_place: senior_clerk_offstage}
     believes:
       - {about: returns_cabinet, says: 昨天那只长包像退件，没有再核对条码；这只是我当时的判断}
   - id: new_clerk
@@ -41,7 +60,7 @@ people:
     prose: 手套太大了，写字前要把手套摘下来
     identity: 你来快递站第三天。林早替你挡过一次顾客的责骂，你很感激。昨天你听他说长包是退件，就没再扫码。今天周岚来取件时，你以为已经被另一班领走，说了已经取走；你没有看见签收。你想保住工作，也不愿用肯定的口气把错推给别人。
     knows: [parcel_counter, parcel_store, parcel_porch, station_owner, senior_clerk, delivery_driver, parcel_customer, local_neighbor, arrival_slip, complaint_book, counter_pen, returns_cabinet]
-    state: {hand: novice_hand}
+    state: {hand: novice_hand, offstage_place: new_clerk_offstage}
     believes:
       - {about: arrival_slip, says: 系统显示到站不等于有人签收；我还没读过原始回执}
   - id: delivery_driver
@@ -50,14 +69,14 @@ people:
     prose: 鞋面沾着泥，钥匙圈在手指上转了一圈又停下
     identity: 你负责给快递站送货。昨天的货分两批卸，末批有一件外包装开裂的长包。你记得交到了柜台，不记得哪只手接的。你不愿因为含糊的印象赔钱，也不愿眼看新人替别人背账。入站回执是机器留下的批次记录，不是签收证明。
     knows: [parcel_counter, parcel_store, parcel_porch, station_owner, senior_clerk, new_clerk, parcel_customer, local_neighbor, arrival_slip, complaint_book]
-    state: {hand: driver_hand}
+    state: {hand: driver_hand, offstage_place: delivery_driver_offstage}
   - id: parcel_customer
     name: 周岚
     parent: parcel_porch
     prose: 手里的取件纸已经被雨打软，纸角卷起来
     identity: 你来取母亲寄回的旧围巾。母亲手术后怕冷，却把围巾补好寄给你。东西不贵，你在意的是这里的人轮流说已经取走，却没有人能拿出签收。你明天下午还会经过，第三天下班后也能来；你不愿为查一件小东西请整天假。你不认识站里谁可靠。
     knows: [parcel_counter, parcel_store, parcel_porch, station_owner, senior_clerk, new_clerk, delivery_driver, local_neighbor, arrival_slip, complaint_book, missing_parcel]
-    state: {hand: customer_hand}
+    state: {hand: customer_hand, offstage_place: parcel_customer_offstage}
     believes:
       - {about: missing_parcel, says: 通知写着到站，我没有领过；沈晓却说已经被取走，我不知道他依据什么}
   - id: local_neighbor
@@ -66,7 +85,7 @@ people:
     prose: 提着菜袋坐在塑料凳上，鞋尖避着棚沿滴下的水
     identity: 你住在附近，常在雨棚等家人。你听周岚抱怨过找不到一件货，没有看见卸货，也没读过回执。你觉得沈晓年纪小，林早像个熟手；你知道这种印象未必靠得住。你帮人带话时常把没听清的部分省掉。
     knows: [parcel_counter, parcel_porch, station_owner, senior_clerk, new_clerk, delivery_driver, parcel_customer, complaint_book]
-    state: {hand: neighbor_hand}
+    state: {hand: neighbor_hand, offstage_place: local_neighbor_offstage}
 
 objects:
   - id: returns_cabinet
