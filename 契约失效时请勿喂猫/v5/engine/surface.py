@@ -156,6 +156,39 @@ def action_receipts(world: World, log: EventLog, actor: str, limit: int = 32) ->
             for index in selected for atom in candidates[index]]
 
 
+def direct_dialogues(world: World, log: EventLog, actor: str, limit: int = 48) -> list[str]:
+    """Last bounded personally participated directed exchanges, literally received.
+
+    Old logs may use an existing attention declaration plus the current rule
+    trait, never infer a recipient from names or utterance text.
+    """
+    from .rules import REGISTRY
+    rows = []
+    for event in log:
+        if event.kind != "intent" or event.actor is None:
+            continue
+        marked = event.note.get("dialogue")
+        if "dialogue" not in event.note:
+            rule = REGISTRY.get(event.what)
+            marked = rule is not None and rule.direct_dialogue
+        if marked is not True:
+            continue
+        attention = event.note.get("attention", [])
+        if not isinstance(attention, list):
+            continue
+        remembered = {a.get("e") for a in event.atoms if a.get("op") == "remember"
+                      and isinstance(a.get("e"), str)}
+        recipients = {p for p in attention if isinstance(p, str) and p != event.actor and p in remembered}
+        if not recipients or actor not in {event.actor, *recipients}:
+            continue
+        own = [f"{clock_label(a['at'], world.date)} {a['v']}" for a in event.atoms
+               if a.get("op") == "remember" and a.get("e") == actor
+               and isinstance(a.get("v"), str) and type(a.get("at")) is int]
+        if own:
+            rows.append(own)
+    return [text for event_rows in (rows[-limit:] if limit > 0 else []) for text in event_rows]
+
+
 def block(world: World, actor: str, n_recent: int = 6,
           log: EventLog | None = None) -> dict[str, Any]:
     """一次回合开始时的完整上下文，用于记录与审计。"""
@@ -171,6 +204,9 @@ def block(world: World, actor: str, n_recent: int = 6,
         receipts = action_receipts(world, log, actor)
         if receipts:
             ctx["action_receipts"] = receipts
+        dialogue = direct_dialogues(world, log, actor)
+        if dialogue:
+            ctx["direct_dialogue"] = dialogue
     return ctx
 
 
@@ -195,6 +231,9 @@ def render_block(ctx: dict[str, Any]) -> str:
     if ctx.get("action_receipts"):
         lines.append("【本人做过的动作回执（当时结果，不代表当前状态或事项结清）】"
                      + " / ".join(ctx["action_receipts"]))
+    if ctx.get("direct_dialogue"):
+        lines.append("【本人实际参与的定向对话（当时发言，不等于事实或如今立场）】"
+                     + " / ".join(ctx["direct_dialogue"]))
     if ctx["recent"]:
         lines.append("【最近】" + " / ".join(ctx["recent"]))
     return "\n".join(lines)

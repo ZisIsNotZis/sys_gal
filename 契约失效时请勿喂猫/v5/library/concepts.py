@@ -1155,7 +1155,7 @@ _CONCEPTS = [
     Rule("speak", ("s1_last_bus", "s2_borrow_note", "s3_night_market",
                    "s5_wedding", "s7_campus_12d"),
          _speak_when, _speak_atoms, _speak_render, cost=1, entity_args=("to",),
-         hints=_speak_hints),
+         hints=_speak_hints, direct_dialogue=True),
     Rule("impound", ("s3_night_market", "s4_night_shop"),
          _impound_when, _impound_atoms, _impound_render, cost=1, hints=_impound_hints),
     Rule("sign", ("s5_wedding", "s6_parcel_station"),
@@ -1165,10 +1165,10 @@ _CONCEPTS = [
          attention=lambda ctx: _present(ctx.world, ctx.actor)),
     Rule("retell", ("s5_wedding", "s6_parcel_station"),
          _retell_when, _retell_atoms, _retell_render, cost=1, hints=_retell_hints,
-         entity_args=("to",)),
+         entity_args=("to",), direct_dialogue=True),
     Rule("hail", ("s5_wedding", "s6_parcel_station"),
          _hail_when, _hail_atoms, _hail_render, cost=1, entity_args=(),
-         attention=lambda ctx: [resolve_looks(ctx.world, ctx.actor, ctx.args.get("who") or "")]),
+         attention=lambda ctx: [resolve_looks(ctx.world, ctx.actor, ctx.args.get("who") or "")], direct_dialogue=True),
     Rule("count", ("s4_night_shop", "s5_wedding", "s6_parcel_station"),
          _count_when, _count_atoms, _count_render, cost=1),
     Rule("lock", ("s4_night_shop", "s6_parcel_station"),
@@ -1178,9 +1178,9 @@ _CONCEPTS = [
          entity_args=("target", "to", "key")),
     Rule("call", ("s4_night_shop", "s5_wedding", "s6_parcel_station"),
          _call_when, _call_atoms, _call_render, cost=1, entity_args=(), hints=_call_hints,
-         attention=_call_attention),
+         attention=_call_attention, direct_dialogue=True),
     Rule("promise", ("s4_night_shop", "s6_parcel_station"),
-         _promise_when, _promise_atoms, _promise_render, cost=1, entity_args=("to",)),
+         _promise_when, _promise_atoms, _promise_render, cost=1, entity_args=("to",), direct_dialogue=True),
 ]
 
 #: 给模型看的一句话说明。工具表由这里生成，所以每个动词都必须有一句。

@@ -47,6 +47,7 @@ class Rule:
     label: str = ""                              # 给人看的动词名（中文）
     params: tuple[tuple[str, str, bool], ...] = ()   # (名字, 说明, 是否必填)
     attention: Callable[[Ctx], list[str]] | None = None
+    direct_dialogue: bool = False
 
 
 def register(rule: Rule) -> Rule:
@@ -225,6 +226,7 @@ def submit(world: World, log: EventLog, actor: str, verb: str,
                   actor=actor, what=verb, atoms=tuple(atoms),
                   note={"target": raw.get("target"), "digest_after": world.digest(),
                         **({"attention": attention} if attention else {}),
+                        **({"dialogue": True} if rule.direct_dialogue and attention else {}),
                         **({"wake_attention": wake_attention} if wake_attention else {}),
                         **({"started_at": started_at, "finished_at": finish}
                            if effects is not None else {})})
