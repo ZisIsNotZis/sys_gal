@@ -153,21 +153,82 @@ def play(variant="a", seed_path=DEFAULT_SEED):
     return walk(Run(variant, load(seed_path), EventLog()), SCRIPTS[variant])
 
 
+def _person_carrying(world, item):
+    """Physical containment, including an item inside a carried package; not title."""
+    return next((eid for eid in world.ancestors(item) if world.kind_of(eid) == "person"), None)
+
+
+def _name(world, eid):
+    return world.entities[eid].name if eid in world.entities else "无"
+
+
+def _direct_customer_history(log):
+    """Only successful intents with explicit item→customer move atoms count.
+
+    Carrying the whole package never manufactures a direct scarf pickup. These
+    are bounded run-history facts, not signed acceptance or recognition of blame.
+    """
+    arrived = {"missing_parcel": False, "old_scarf": False, "compensation_cash": False}
+    scarf_taken = False
+    for event in log:
+        if event.kind != "intent":
+            continue
+        for atom in event.atoms:
+            if (atom.get("op") == "move" and atom.get("to") == "parcel_customer"
+                    and atom.get("e") in arrived):
+                arrived[atom["e"]] = True
+                if (atom["e"] == "old_scarf" and event.what == "take"
+                        and event.actor == "parcel_customer"):
+                    scarf_taken = True
+    return arrived, scarf_taken
+
+
 def summary(run):
     w = run.world
-    parcel_holder = w.container("missing_parcel")
-    paid_holder = w.container("compensation_cash")
-    received = parcel_holder == "parcel_customer"
-    compensated = paid_holder == "parcel_customer"
-    # 没有按路径名、作者期待、角色说法分配事实或情绪。
-    if received:
-        ending = "长包回到周岚手里；谁该被原谅，登记本没有替她决定"
-    elif compensated:
-        ending = "三百元已交给周岚，长包仍未交还；赔付没有证明是谁弄丢的"
+    parcel_parent = w.container("missing_parcel")
+    scarf_parent = w.container("old_scarf")
+    cash_parent = w.container("compensation_cash")
+    parcel_carrier = _person_carrying(w, "missing_parcel")
+    scarf_carrier = _person_carrying(w, "old_scarf")
+    cash_carrier = _person_carrying(w, "compensation_cash")
+    inside_parcel = "missing_parcel" in w.ancestors("old_scarf")
+    arrived, scarf_taken = _direct_customer_history(run.log)
+    customer = _name(w, "parcel_customer")
+
+    if inside_parcel:
+        scarf_now = "旧围巾仍在长包内，" + (f"当前随{_name(w, scarf_carrier)}"
+                    if scarf_carrier else f"当前存于{_name(w, w.place_of('old_scarf'))}")
+    elif scarf_carrier:
+        scarf_now = (f"旧围巾当前在{_name(w, scarf_parent)}"
+                     + ("手中" if scarf_parent == scarf_carrier else f"内，随{_name(w, scarf_carrier)}"))
     else:
-        ending = "长包未交还，赔付未交付；查件仍悬着"
-    return {"长包所在": w.entities[parcel_holder].name if parcel_holder else "无",
-            "赔付已交付": compensated,
-            "入站回执原文": [r["text"] for r in w.get("arrival_slip", "marks") or []],
-            "查件登记": [r["text"] for r in w.get("complaint_book", "marks") or []],
-            "钟停在哪": clock_label(w.clock, w.date), "结局": ending}
+        scarf_now = f"旧围巾当前所在：{_name(w, scarf_parent)}"
+    parcel_now = (f"长包包装当前随{_name(w, parcel_carrier)}"
+                  if parcel_carrier else f"长包包装当前在{_name(w, parcel_parent)}")
+    parcel_past = (f"本局长包曾直接到{customer}手中" if arrived["missing_parcel"]
+                   else f"本局没有长包直接到{customer}手中的动作记录")
+    cash_now = (f"赔付现金当前随{_name(w, cash_carrier)}"
+                if cash_carrier else f"赔付现金当前在{_name(w, cash_parent)}")
+    cash_past = (f"本局现金曾直接到{customer}手中" if arrived["compensation_cash"]
+                 else f"本局没有现金直接到{customer}手中的动作记录")
+    details = [scarf_now, parcel_now, parcel_past]
+    if arrived["old_scarf"]:
+        details.append(f"本局围巾曾直接到{customer}手中")
+    details += [cash_now, cash_past]
+    ending = "；".join(details)
+    return {
+        "长包所在": _name(w, parcel_parent),
+        "长包包装当前随谁": _name(w, parcel_carrier),
+        "围巾当前所在": _name(w, scarf_parent),
+        "围巾当前随谁": _name(w, scarf_carrier),
+        "围巾当前在长包内": inside_parcel,
+        "长包曾直接到顾客手中": arrived["missing_parcel"],
+        "围巾曾直接到顾客手中": arrived["old_scarf"],
+        "围巾曾由顾客拿取": scarf_taken,
+        "赔付现金当前所在": _name(w, cash_parent),
+        "赔付现金当前随谁": _name(w, cash_carrier),
+        "赔付已交付": arrived["compensation_cash"],
+        "入站回执原文": [r["text"] for r in w.get("arrival_slip", "marks") or []],
+        "查件登记": [r["text"] for r in w.get("complaint_book", "marks") or []],
+        "钟停在哪": clock_label(w.clock, w.date), "结局": ending,
+    }
