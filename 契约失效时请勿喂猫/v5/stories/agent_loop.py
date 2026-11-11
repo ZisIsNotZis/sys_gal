@@ -443,7 +443,8 @@ def write_artifacts(run: AgentRun, out: Path, transcript_title: str, *,
         "transcript.md": transcript(run, transcript_title),
         "context.md": context_view(run),
         "events.jsonl": dump_log(run.log),
-        "run.json": json.dumps(payload, ensure_ascii=False, indent=1),
+        # Compact JSON uses the stdlib C encoder; retain every checkpoint value.
+        "run.json": json.dumps(payload, ensure_ascii=False, separators=(",", ":")),
     }
     # run.json commits last: it is the resumable, authoritative checkpoint.
     for name, text in contents.items():
