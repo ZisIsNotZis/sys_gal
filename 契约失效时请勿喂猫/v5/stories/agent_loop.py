@@ -28,7 +28,7 @@ from engine.rules import drain, advance_to
 from engine.seed import load
 from engine.surface import block
 from library import EFFECTS
-from library.waiting import parse_until, scheduler_enabled
+from library.waiting import is_perception_wait, parse_until, scheduler_enabled
 
 from .common import context_view, transcript
 
@@ -183,7 +183,9 @@ def play(model: str, *, seed_path: Path, order: tuple[str, ...],
                 break
             for waiting_actor, waiting in list(sched["blocked"].items()):
                 perceived = len(world.memory.get(waiting_actor, [])) > waiting["seen_memory_count"]
-                if perceived or world.clock >= waiting["until"]:
+                until = waiting.get("until")
+                deadline = until is not None and world.clock >= until
+                if perceived or deadline:
                     del sched["blocked"][waiting_actor]
                     run.scheduler_log.append({"at": world.clock, "kind": "wake",
                         "actor": waiting_actor, "reason": "new_perception" if perceived else "deadline",
@@ -196,17 +198,22 @@ def play(model: str, *, seed_path: Path, order: tuple[str, ...],
                     actor = candidate
                     break
             if actor is None:
-                boundaries = [w["until"] for w in sched["blocked"].values() if w["until"] > world.clock]
+                boundaries = [w["until"] for w in sched["blocked"].values()
+                              if w.get("until") is not None and w["until"] > world.clock]
                 boundaries += [at for a, at in sched["next_available"].items()
                                if a not in sched["blocked"] and at > world.clock]
-                if until_clock is not None and until_clock > world.clock:
-                    boundaries.append(until_clock)
                 due = world.next_due()
                 if due is not None and due > world.clock:
                     boundaries.append(due)
                 if not boundaries:
-                    run.status = "scheduler_deadlock"
+                    # Voluntary indefinite waiting is a valid quiet state, not
+                    # a story ending or a failure to schedule an available actor.
+                    run.status = ("quiescent" if all(
+                        a in sched["blocked"] and sched["blocked"][a].get("mode") == "perception"
+                        for a in order) else "scheduler_deadlock")
                     break
+                if until_clock is not None and until_clock > world.clock:
+                    boundaries.append(until_clock)
                 before = world.clock
                 advance_to(world, log, min(boundaries))
                 run.scheduler_log.append({"at": world.clock, "kind": "idle_advance",
@@ -279,10 +286,12 @@ def play(model: str, *, seed_path: Path, order: tuple[str, ...],
                                  "request_tools": turn.context["request_tools"]})
             run.cursor += 1
             if time_aware and turn.receipt.ok and turn.decision.verb == "wait" and "until" in turn.decision.args:
-                until = parse_until(turn.decision.args["until"], turn.at, world.date)
-                if until > world.clock:
+                perception = is_perception_wait(turn.decision.args["until"])
+                until = None if perception else parse_until(turn.decision.args["until"], turn.at, world.date)
+                if perception or until > world.clock:
                     run.scheduler["blocked"][actor] = {
-                        "until": until, "seen_memory_count": len(world.memory.get(actor, []))}
+                        "mode": "perception" if perception else "timed", "until": until,
+                        "seen_memory_count": len(world.memory.get(actor, []))}
                     run.scheduler_log.append({"at": world.clock, "kind": "voluntary_wait",
                                               "actor": actor, "until": until})
             if _charge(run, turn.decision.usage):

@@ -7,6 +7,13 @@ import re
 
 scheduler_enabled: ContextVar[bool] = ContextVar('interruptible_wait_scheduler', default=False)
 
+PERCEPTION_WAIT = '有新动静'
+
+
+def is_perception_wait(value: object) -> bool:
+    """这是一种自主等候方式，不是可透露的排程时间，也不是睡眠。"""
+    return isinstance(value, str) and value.strip() == PERCEPTION_WAIT
+
 
 def parse_until(value: str, clock: int, date: str, *, allow_absolute: bool = False) -> int:
     """A relative +N minutes or a timezone-free local ISO date and minute."""

@@ -322,9 +322,11 @@ def _move_render(ctx: Ctx) -> list[tuple[str, str]]:
 def _wait_when(ctx: Ctx) -> str | None:
     if "until" not in ctx.args:
         return None
-    from .waiting import parse_until, scheduler_enabled
+    from .waiting import is_perception_wait, parse_until, scheduler_enabled
     if not scheduler_enabled.get():
         return "本轮运行未启用可打断的长等候；可以不带 until 短等，不能假装已经安排长等候"
+    if is_perception_wait(ctx.args["until"]):
+        return None
     try:
         parse_until(ctx.args["until"], ctx.world.clock, ctx.world.date)
     except ValueError as exc:
@@ -339,7 +341,10 @@ def _wait_atoms(ctx: Ctx) -> list[dict[str, Any]]:
 def _wait_render(ctx: Ctx) -> list[tuple[str, str]]:
     if "until" not in ctx.args:
         return [(ctx.actor, "你等着。")]
-    from .waiting import parse_until
+    from .waiting import is_perception_wait, parse_until
+    if is_perception_wait(ctx.args["until"]):
+        return [(ctx.actor, "你决定留在这里，等到自己实际看到或听到新动静再行动；"
+                           "没有定时唤醒，这不是自动睡眠或离场。")]
     until = parse_until(ctx.args["until"], ctx.world.clock, ctx.world.date)
     return [(ctx.actor, f"你决定等到{clock_label(until, ctx.world.date)}；"
                        "如果有你实际看到或听到的新动静，可以提前重新行动。")]
@@ -1136,7 +1141,7 @@ DOCS = {
     "open": "打开容器或一扇门",
     "knock": "敲某间屋子的门；里面的人会听见",
     "move": "走到另一个地方",
-    "wait": "等一会儿；可选until自主等到世界中的某时，有实际感知的新动静就提前恢复行动；长等候需要运行器支持",
+    "wait": "等一会儿；可选until自主等到某时，或填有新动静只等自己实际的新感知；不会自动睡眠或离场，长等候需要运行器支持",
     "write": "在某张纸上添一笔字（用你手里的笔）",
     "erase": "用橡皮擦掉铅笔写的字，会留下擦痕",
     "copy": "用复写纸把一份纸上的字复写下来（要空白纸）",
@@ -1165,7 +1170,7 @@ LABELS = {"examine": "细看", "read": "读", "touch": "碰", "take": "拿起", 
 
 #: 除目标之外还需要的参数。指称类参数由引擎解析成世界里的东西。
 PARAMS = {
-    "wait": (("until", "可选：等到世界本地日期时间 YYYY-MM-DD HH:MM，或 +分钟数；不是睡眠指令，可被实际感知打断", False),),
+    "wait": (("until", "可选：有新动静（只等本人实际新感知，不定时），或世界本地日期时间 YYYY-MM-DD HH:MM，或 +分钟数；不是睡眠或离场，可被实际感知打断", False),),
     "write": (("text", "要写上去的字", True), ("with", "用哪支笔", False)),
     "speak": (("text", "你要说的话", True), ("to", "只对谁私下说；不说就是当众", False)),
     "place": (("to", "放到哪里", True),),
