@@ -43,8 +43,9 @@ v4 及更早是参考/历史归档，其文档不作为现行要求。
   上下文，只可铺垫、不许剧透。v5 没有它：引擎不替任何角色写剧情，谁知道什么只由感知
   投递决定。
 - **System / 契约失效（the System / contract failure）**：故事里绑定主角的
-  非常规系统，是本作标题的机制。**v4 参考线**写下它的规则与"有界客观澄清"边界
-  （`v4/docs/V4-STORY-MILESTONES.md`，参考而非要求）；v5 要到 S7 才承载它，表述尚未定稿。
+  非常规系统，是本作标题的机制。v5 校园当前用本人私有、有限问法与额度的记录顾问承载，
+  不判断人的心意或揭晓未知执笔人；权威：`docs/7_INTERFACE.md`与`library/adviser.py`。
+  v4 的规则和“有界客观澄清”定义仅作参考。
 
 ## 运行与证据
 
@@ -54,11 +55,13 @@ v4 及更早是参考/历史归档，其文档不作为现行要求。
   `events.jsonl` 可重放记录（权威：`docs/7_INTERFACE.md`）。每次调用必须
   产生唯一工件，绝不覆盖；没有 `context.md` 的一局回答不了"他当时知道什么"，不算证据。
   v4 参考线的形状是 `v4/runs/<runid>.json` 及其紧凑形态 `.jsonl.zst`。
-- **provider**：模型上游（经本地 LiteLLM 代理）。瞬时故障常见，用带退避的重试；
+- **provider**：模型上游。当前授权实验由`ChatProvider.from_env`直连DeepSeek兼容接口，
+  使用`deepseek-flash`与none/low thinking；其他兼容模型仍可经本地LiteLLM代理。瞬时故障常见，用带退避的重试；
   预算有限，失联要有界放行；重试预算耗尽的失败是终局，必须存成失败轨迹。
-- **检查点（checkpoint）**：一局在中途停下来还能因果接着跑的完整快照。v4 参考线的实现是
-  `v4/harness/resume_run.py` 从 `.checkpoint.json` 续跑；v5 的实现在里程碑 M4 的
-  `resume` 工作包里，形状以该模块的文档字符串为准。
+- **检查点（checkpoint）**：一局在中途停下来还能因果接着跑的完整快照。v5由
+  `engine/checkpoint.py`保存世界与事件前缀，`stories/agent_loop.py`恢复演员会话、感知游标与等待状态，
+  集中入口每段使用新目录续跑；损坏包含关系的快照只作失败证据，不准继续调用provider。
+  v4参考线的实现是`v4/harness/resume_run.py`从`.checkpoint.json`续跑。
 - **半天检查点（half-day checkpoint）**：弧线以半天为粒度推进（am=07:00–12:59,
   pm=13:00–22:00）。跑到边界 → 存档 → 过门 → 人工审阅 → 续跑或调种子重跑。v4 参考线
   按 12 天×2 用满这一粒度；v5 的 M4 把它降到一个半日的单支故事（S3《夜市》）。
