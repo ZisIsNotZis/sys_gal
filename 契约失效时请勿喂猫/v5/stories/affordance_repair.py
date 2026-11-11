@@ -1,0 +1,97 @@
+"""Explicit, prospective affordance migration; never repairs past outcomes."""
+import copy
+import hashlib
+import json
+from dataclasses import asdict
+from pathlib import Path
+
+from engine.core import apply_atom
+from engine.events import Event
+from engine.render import refer
+from engine.resolve import in_sight, private_access
+from engine.seed import load
+
+
+def apply_repairs(run, path, seed_path):
+    raw = Path(path).read_bytes()
+    spec = json.loads(raw)
+    if (not isinstance(spec, dict) or set(spec) != {'reason', 'changes'}
+            or not isinstance(spec['reason'], str) or not spec['reason'].strip()
+            or not isinstance(spec['changes'], list) or not spec['changes']):
+        raise ValueError('affordance repair requires reason and nonempty changes')
+    configured = load(seed_path)
+    world = run.world
+    trial = copy.deepcopy(world)
+    atoms, seen, capabilities = [], set(), []
+    for change in spec['changes']:
+        if not isinstance(change, dict):
+            raise ValueError('affordance change must be an object')
+        eid = change.get('entity')
+        if not isinstance(eid, str) or eid in seen or eid not in configured.entities:
+            raise ValueError('unknown or duplicate configured repair entity')
+        seen.add(eid)
+        if change.get('op') == 'add' and set(change) == {'op', 'entity'}:
+            parent = configured.parent.get(eid)
+            if (eid in world.entities or configured.kind_of(eid) != 'object'
+                    or configured.state[eid] != {'portable': False}
+                    or configured.get(eid, 'portable') is not False
+                    or configured.entities[eid].identity
+                    or world.kind_of(parent) != 'place'
+                    or configured.kind_of(parent) != 'place'
+                    or any('private_to' in configured.state[a]
+                           for a in [eid, *configured.ancestors(eid)])
+                    or any('private_to' in world.state[a]
+                           for a in [parent, *world.ancestors(parent)])):
+                raise ValueError('only absent fixed public objects in existing places may be added')
+            atom = {'op': 'create', 'e': asdict(configured.entities[eid]),
+                    'to': parent, 'state': {'portable': False}}
+            capability = '这件固定公共物件现在可作为放置物品的表面。'
+        elif change.get('op') == 'accepts' and set(change) == {'op', 'entity', 'before', 'after'}:
+            before, after = change['before'], change['after']
+            if (world.kind_of(eid) != 'object' or configured.kind_of(eid) != 'object'
+                    or before != world.get(eid, 'accepts')
+                    or (before is not None and not isinstance(before, list))
+                    or any(not isinstance(x, str) for x in (before or []))
+                    or not isinstance(after, list) or not after
+                    or any(not isinstance(x, str) or x not in ('ink', 'pencil') for x in after)
+                    or len(set(after)) != len(after)
+                    or not set(before or []).issubset(after)
+                    or set(after) == set(before or [])
+                    or after != configured.get(eid, 'accepts')):
+                raise ValueError('accepts must exactly extend current value to configured ink/pencil support')
+            atom = {'op': 'set', 'e': eid, 'k': 'accepts', 'v': copy.deepcopy(after)}
+            capability = '这件物品现在可用' + '、'.join(
+                {'ink': '墨水笔', 'pencil': '铅笔'}[x] for x in after) + '书写。'
+        else:
+            raise ValueError('only add and accepts affordance changes are allowed')
+        apply_atom(trial, atom)
+        atoms.append(atom)
+        capabilities.append((eid, capability))
+
+    delivered = []
+    for eid, capability in capabilities:
+        for actor in sorted(a for a in world.entities if world.kind_of(a) == 'person'):
+            if not in_sight(trial, actor, eid) or not private_access(trial, actor, eid):
+                continue
+            text = (f'【物件可供性更正，非人物发言】{refer(trial, actor, eid)}：{capability}'
+                    '自此生效，旧失败不追认；此前的行动、原话与记忆仍保留。')
+            atom = {'op': 'remember', 'e': actor, 'at': world.clock, 'v': text}
+            apply_atom(trial, atom)
+            atoms.append(atom)
+            delivered.append([actor, text])
+    # All validation and atom execution finish on an isolated world first.
+    before_digest = world.digest()
+    for atom in atoms:
+        apply_atom(world, atom)
+    event = Event(run.log.next_id(), world.clock, 'maintenance', None, 'affordance_repair',
+                  tuple(atoms), {'reason': spec['reason'], 'changes': spec['changes'],
+                                 'digest_before': before_digest, 'digest_after': world.digest()})
+    run.log.append(event)
+    run.items.append({'kind': 'maintenance', 'at': world.clock, 'event_id': event.id,
+                      'maintenance_type': 'affordance_repair',
+                      'reason': spec['reason'], 'changes': spec['changes'], 'perceived': delivered})
+    run.provenance.append({'run_id': run.run_id, 'at': world.clock,
+                           'metadata': {'affordance_repair': str(path),
+                                        'affordance_repair_sha256': hashlib.sha256(raw).hexdigest(),
+                                        'affordance_repair_spec': spec}})
+    return event

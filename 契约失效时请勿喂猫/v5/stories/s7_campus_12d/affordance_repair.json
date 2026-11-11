@@ -1,0 +1,9 @@
+{
+  "reason": "将已登记的固定公共桌凳与草稿、信封书写能力显式接入当前世界；仅自此生效，不追认此前失败。",
+  "changes": [
+    {"op": "add", "entity": "archive_wooden_table"},
+    {"op": "add", "entity": "courtyard_porch_stool"},
+    {"op": "accepts", "entity": "draft_article", "before": null, "after": ["ink"]},
+    {"op": "accepts", "entity": "draft_envelope", "before": null, "after": ["ink"]}
+  ]
+}

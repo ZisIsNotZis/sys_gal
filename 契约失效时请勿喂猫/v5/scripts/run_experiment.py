@@ -42,12 +42,16 @@ def main(argv=None):
     parser.add_argument("--resume", type=Path)
     parser.add_argument("--presentation-repair", type=Path,
                         help="explicit recorded prose-only correction, requires --resume")
+    parser.add_argument("--affordance-repair", type=Path,
+                        help="explicit recorded fixed-object/pen-support migration, requires --resume")
     parser.add_argument("--until-clock", type=int, help="observation boundary in seed-relative minutes")
     parser.add_argument("--interaction-priority", action="store_true",
                         help="opt into at most three focused decisions between fair round-robin decisions")
     args = parser.parse_args(argv)
     if args.presentation_repair and not args.resume:
         parser.error("--presentation-repair requires --resume")
+    if args.affordance_repair and not args.resume:
+        parser.error("--affordance-repair requires --resume")
     if args.turns < 1 or args.turns > 1000:
         parser.error("round budget must be between 1 and 1000")
     if not all(c.isalnum() or c in "-_" for c in args.tag):
@@ -79,12 +83,20 @@ def main(argv=None):
                             "time_aware": True, "until_clock": args.until_clock,
                             "interaction_priority": args.interaction_priority,
                             "resume_from": str(args.resume) if args.resume else None}}
+    if args.affordance_repair:
+        repair_bytes = args.affordance_repair.read_bytes()
+        spend['provenance'].update({
+            'affordance_repair': str(args.affordance_repair),
+            'affordance_repair_sha256': hashlib.sha256(repair_bytes).hexdigest(),
+            'affordance_repair_spec': json.loads(repair_bytes)})
     run = module.play_agents("deepseek-flash", turns_each=args.turns, spend=spend,
                              artifact_dir=out, resume_from=args.resume,
                              time_aware=True, until_clock=args.until_clock,
                              interaction_priority=args.interaction_priority,
                              **({"presentation_repair": args.presentation_repair}
-                                if args.presentation_repair else {}))
+                                if args.presentation_repair else {}),
+                             **({"affordance_repair": args.affordance_repair}
+                                if args.affordance_repair else {}))
     for command in ("pack", "check"):
         subprocess.run([sys.executable, "scripts/pack_trajectory.py", command], cwd=ROOT, check=True)
     print(json.dumps({"artifact_dir": str(out), "status": run.status, "speech_style": args.speech_style,

@@ -53,6 +53,15 @@ def transcript(run: Any, title: str) -> str:
     for item in run.items:
         stamp = clock_label(item["at"], run.world.date)
         if item["kind"] == "maintenance":
+            if item.get('maintenance_type') == 'affordance_repair':
+                lines.append(f"`[物件可供性更正]` **{stamp}** · {item['reason']}")
+                for change in item['changes']:
+                    name = names.get(change['entity'], change['entity'])
+                    detail = ('新增已登记的固定公共物件' if change['op'] == 'add'
+                              else f"书写支持由 {change['before']} 变为 {change['after']}")
+                    lines.append(f'> {name}：{detail}。')
+                lines.append('自此生效，旧失败不追认；此处不是角色行动或故事排程。\n')
+                continue
             lines.append(f"`[呈现更正]` **{stamp}** · {item['reason']}")
             for change in item["changes"]:
                 lines.append(f"> {names.get(change['entity'], change['entity'])}："
