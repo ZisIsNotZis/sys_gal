@@ -5,7 +5,7 @@ start_clock: 990
 places:
   - id: parcel_counter
     name: 快递站
-    prose: 窄柜台上摊着登记本，风扇对着一摞取件单吹
+    prose: 窄柜台旁放着查件登记和入站回执
   - id: parcel_store
     parent: parcel_counter
     name: 后仓
@@ -88,6 +88,12 @@ people:
     state: {hand: neighbor_hand, offstage_place: local_neighbor_offstage}
 
 objects:
+  - id: station_counter_surface
+    name: 柜台
+    aliases: [窄柜台, 柜台表面, 柜台台面]
+    parent: parcel_counter
+    prose: 站内供临时放置物件的窄台面
+    state: {portable: false, surface: true}
   - id: returns_cabinet
     name: 退件柜
     parent: parcel_store

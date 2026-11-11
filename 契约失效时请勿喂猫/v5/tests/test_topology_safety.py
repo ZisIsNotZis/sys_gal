@@ -76,6 +76,8 @@ class TopologySafetyTests(unittest.TestCase):
 
     def test_real_parcel_request_cannot_destroy_pen_visibility(self):
         w, log = load(DEFAULT_SEED), EventLog()
+        # Historical missing-counter negative control, not the new seed view.
+        w.remove('station_counter_surface')
         self.assertTrue(submit(w, log, "senior_clerk", "take", {"target": "柜台签字笔"}).ok)
         # There is no registered entity named 柜台. Its sole name-substring
         # match is the pen, not a real countertop destination.

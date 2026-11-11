@@ -33,7 +33,13 @@ class PlacementCapabilityTests(unittest.TestCase):
         return submit(world, log, "a", "place", {"target": "物件", "to": destination})
 
     def test_real_cash_to_fuzzy_counter_cannot_enter_the_pen_or_undo_handoff(self):
-        world, log = load(DEFAULT_SEED), EventLog()
+        # Preserve the observed old seed's missing-counter condition. The new
+        # seed's declared surface is covered by test_parcel_honest_affordances.
+        def historical_world():
+            w = load(DEFAULT_SEED)
+            w.remove('station_counter_surface')
+            return w
+        world, log = historical_world(), EventLog()
         given = submit(world, log, "station_owner", "give", {"target": "赔付现金", "to": "林早"})
         self.assertTrue(given.ok, given.reason)
         prefix = copy.deepcopy(log.to_json())
@@ -48,7 +54,7 @@ class PlacementCapabilityTests(unittest.TestCase):
         self.assertIn("快递站", " ".join(turn.receipt.hints))
         self.assertTrue(submit(world, log, "senior_clerk", "place", {
             "target": "赔付现金", "to": "快递站"}).ok)
-        self.assertEqual(replay(lambda: load(DEFAULT_SEED), log).digest(), world.digest())
+        self.assertEqual(replay(historical_world, log).digest(), world.digest())
 
     def test_place_room_hands_open_boxes_envelope_and_declared_surface_stay_legal(self):
         for destination, parent in (("本屋", "room"), ("乙", "b"),
