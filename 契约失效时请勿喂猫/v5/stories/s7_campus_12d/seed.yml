@@ -1,0 +1,357 @@
+story: s7-campus-12d
+date: 2026-03-16
+start_clock: 480
+
+places:
+  - id: campus_lane
+    name: 校区街口
+    prose: 校园和旧家属院之间的一段短街，公告橱窗贴着当月服务时间
+  - id: campus_archive
+    parent: campus_lane
+    name: 校史档案室
+    prose: 木桌旁立着旧铁柜，原件在室内查阅，桌上有纸笔和借阅登记
+    state: {door: open, locked: false}
+  - id: campus_counselor
+    parent: campus_lane
+    name: 辅导员办公室
+    prose: 桌上摆着收件盘和两把椅子，门边贴着办理窗口
+    state: {door: open, locked: false}
+  - id: campus_cafe
+    parent: campus_lane
+    name: 半坡咖啡馆
+    prose: 磨豆机靠着吧台，最里面一张桌子有一道浅浅的杯痕
+  - id: campus_courtyard
+    parent: campus_lane
+    name: 中庭
+    prose: 石桌上的棋盘刻得很深，墙角长着一丛没人修的草
+  - id: campus_dorm_lobby
+    parent: campus_lane
+    name: 宿舍会客厅
+    prose: 一楼的公共会客厅，椅子只能面对面摆，楼上的房间不向访客开放
+  - id: campus_riverside
+    parent: campus_lane
+    name: 河堤
+    prose: 矮栏杆外的河水向下游流，旧排水口旁有几处补过的水泥
+  - id: old_courtyard
+    parent: campus_lane
+    name: 旧家属院
+    prose: 街对面的老院子，住户在门廊放了几把凳子，走廊尽头有旧物柜
+
+people:
+  - id: chen_mo
+    name: 陈默
+    parent: campus_archive
+    prose: 衣袋边露出半截折过的纸，回答之前常先抬头看人一眼
+    identity: 你二十二岁，在校史档案室做上午班的兼职。你擅长发现缺项，却常在说了我来处理之后才发现不会处理。九岁那年你答应林瑶留下，后来听见楼道里哭声，离开去找大人；雨里的记忆只剩水管、红色哨子和一个走得很慢的大人，不知道他是谁，也不知道谁签过撤离文书。你回来时林瑶已经不在原处。你一直不知道她记住的是什么。你对她的在意藏在帮忙里，怕承认做不到，也怕她根本不需要你。通知书原件在你手里，替项目找依据不能代替解释当年为什么走。你曾在半坡咖啡馆忘付一杯咖啡钱，唐小岚没追问，你还没补。
+    knows: [campus_lane, campus_archive, campus_counselor, campus_cafe, campus_courtyard, campus_dorm_lobby, campus_riverside, old_courtyard, lin_yao, tang_xiaolan, chen_mother, teacher_fang, ji_feng, old_zhou, wang_shouyi, wang_licheng, evacuation_original, paper_ledger, export_copy, borrowing_register, handover_stub, archive_statement, chen_pen, project_plan, project_name, memorial_program, duty_notice, audit_notice, childhood_promise, storm_history]
+    state: {hand: chen_hand}
+    believes:
+      - {about: lin_yao, says: 她只在需要查材料时找我；我不知道她是不是还记着当年的事}
+      - {about: evacuation_original, says: 原件落款看着像王守义，我没有见过落笔的人；潦草签名不是我认得出的笔迹}
+  - id: lin_yao
+    name: 林瑶
+    parent: campus_dorm_lobby
+    prose: 抱着一只薄文件夹，纸边都压得齐齐的
+    identity: 你二十二岁，负责无障碍改造项目。九岁那年陈默说会留下，后来走了；你不知道他为什么走，也没有看见他回来时的情形。你认得眼前的陈默就是当年的男孩，却不想先说。对你而言追问第二遍像乞讨，你更愿意明确拒绝而不是催人兑现。项目需要旧水线的原始依据，陈默手里的原件可能有用，但工作合作不等于重新信任。你私下留过一份台账抄件，来源没公开，若被当作正式依据会伤及项目信誉。你想把方案做完，不愿为了留住他而放低证据要求。
+    knows: [campus_lane, campus_archive, campus_counselor, campus_cafe, campus_courtyard, campus_dorm_lobby, campus_riverside, old_courtyard, chen_mo, tang_xiaolan, teacher_fang, ji_feng, old_zhou, wang_shouyi, evacuation_original, paper_ledger, export_copy, borrowing_register, private_transcript, project_plan, project_pen, project_name, memorial_program, duty_notice, childhood_promise, storm_history]
+    state: {hand: lin_hand}
+    believes:
+      - {about: chen_mo, says: 他当年答应留下却走了；这次的帮忙做没做成和当年为什么走，是两件事}
+      - {about: private_transcript, says: 这份私人抄件不是公开授权的原始依据，不能让别人替我掩盖来路}
+  - id: tang_xiaolan
+    name: 唐小岚
+    parent: campus_cafe
+    prose: 擦杯子时会停一下，听完才继续擦
+    identity: 你二十三岁，在半坡咖啡馆试用第四个月。常客的座位和口味你都熟，掌握消息证明自己不是一台咖啡机。上一份工作里，你把同事的私事当笑话讲了半句，后来被辞退；你不知道惩罚的是多嘴还是被抓住。你不想再把别人送到同样的处境。你知道陈默忘付过一杯咖啡，拿这件事换一次帮忙像人情，用第二次就像要挟。记者许宁把校报草稿留给你代保管，页边都是待核实；你可以还给他，也能申请核实，但没有得到公开传播的许可。你希望有人在你不讲消息的时候也肯坐下来。
+    knows: [campus_lane, campus_archive, campus_counselor, campus_cafe, campus_courtyard, campus_dorm_lobby, chen_mo, lin_yao, teacher_fang, ji_feng, reporter_xu, draft_article, draft_envelope, cafe_receipt, project_name, newspaper_desk]
+    state: {hand: tang_hand}
+    believes:
+      - {about: draft_article, says: 待核实的句子不是已经发生的事实；把稿子还回去不会替我赢得一份人情}
+  - id: chen_mother
+    name: 陈默妈
+    parent: old_courtyard
+    prose: 一只布袋装着菜，手机屏幕的字体调得很大
+    identity: 你是陈默的母亲，暂住旧家属院照顾家中长辈。你关心儿子吃饭和钱够不够，也怕他查旧事伤了街坊的和气。你只知道王守义当年是街坊推出来的代表，不知道签名是谁执笔。王立成是他的儿子，你见过。你愿意帮忙问，但没有亲眼见的事不能替他们确认。你希望儿子把不能答应的事早一点说，不想他只靠一句都好来敷衍你。
+    knows: [campus_lane, old_courtyard, campus_cafe, campus_courtyard, chen_mo, wang_shouyi, wang_licheng, old_zhou, family_phone, evacuation_original, storm_history]
+    state: {hand: mother_hand}
+  - id: teacher_fang
+    name: 方老师
+    parent: campus_counselor
+    prose: 桌角压着一叠未拆的信封，茶已经放凉
+    identity: 你是辅导员，负责收转缺件说明和无障碍改造项目材料。你能签收、记录已交的东西，也能写缺项和转交申请；你没有权限替没有看过的历史事件作真伪判决。你想帮学生少走弯路，却不愿替谁把证词写齐。临时值班责任和缺页形成原因不同，不能因为陈默在岗就说缺页是他弄的。你不掌握签字真相，也不知道学生之间的私事。收件盘里的纸只是到件，谁看过、如何答复仍由实际动作决定。
+    knows: [campus_lane, campus_archive, campus_counselor, campus_cafe, campus_courtyard, campus_dorm_lobby, chen_mo, lin_yao, tang_xiaolan, ji_feng, archive_statement, project_plan, borrowing_register, handover_stub, formal_receipt, formal_reply, office_pen, project_name, duty_notice, audit_notice]
+    state: {hand: fang_hand, institution: campus_counselor}
+  - id: ji_feng
+    name: 纪风
+    parent: campus_courtyard
+    prose: 文件袋上贴了几张小标签，手指总在找下一张纸
+    identity: 你是班长，负责通知和纪念活动报名。你热心，也有一点把责任当成被选中的证明。你知道档案室值班安排改过，却不知道为什么，也没见过缺页形成。你可以传递原文、安排物料，不能替学生同意约会或替辅导员批准方案。你不想自己转达时的省略变成别人的承诺。
+    knows: [campus_lane, campus_archive, campus_counselor, campus_cafe, campus_courtyard, campus_dorm_lobby, campus_riverside, chen_mo, lin_yao, tang_xiaolan, teacher_fang, old_zhou, duty_notice, memorial_program, project_name, registration_board, supplies_list]
+    state: {hand: ji_hand}
+  - id: old_zhou
+    name: 老周
+    parent: campus_courtyard
+    prose: 棋子在手里转了两圈，保温杯搁在脚边
+    identity: 你是退休校工，2013年台风夜守过旧家属院大门，没有去地下室。你的记忆里两台抽水泵后来运到小学，王守义第二天作为代表到场。你没看清文书落笔，更不知道陈默为什么离开林瑶。你想有人听你讲当年，又怕自己把听来的故事讲成亲见。别人追问看不清的地方，你可以承认记不清，也可以不再讲。
+    knows: [campus_lane, campus_courtyard, campus_riverside, old_courtyard, campus_archive, chen_mo, lin_yao, chen_mother, wang_shouyi, wang_licheng, storm_history, evacuation_original, paper_ledger, memorial_program, local_school, pumps]
+    state: {hand: zhou_hand}
+  - id: wang_shouyi
+    name: 王守义
+    parent: old_courtyard
+    prose: 老人的右手指节有些肿，说话时看着来人的嘴
+    identity: 你当年是街坊推出来的代表。2013年台风后手抖，撤离通知书的姓名由儿子王立成代写，你在场同意。他写下姓名不等于他决定所有撤离路线；路线旁注是谁补的，你没看见。你愿意把亲历说清，但不愿替所有旧账担保。你觉得儿子总怕别人看你像个糊涂老人，替你抢答；你有权自己说，也有权不接受陌生人的追问。
+    knows: [old_courtyard, campus_lane, chen_mother, chen_mo, wang_licheng, old_zhou, evacuation_original, storm_history, witness_memo]
+    state: {hand: wang_father_hand}
+  - id: wang_licheng
+    name: 王立成
+    parent: old_courtyard
+    prose: 袖口挽着，眼睛先落在父亲手上，再看访客
+    identity: 你是王守义的儿子。2013年台风后父亲手抖，撤离通知书上王守义三个字是你当着他面代写的，他同意；路线旁注不是你写的。你担心一句代签被剪成冒名，把父亲这些年的互助说成图谋，也怕自己为了护他而越说越不清。你愿意考虑当面说明，但可以拒绝在公开活动上被当场点名；你更希望先知道记录由谁保管、是否允许你核对原文。你没有权力抹掉旁人已经听到的部分，也不掌握档案导出错误的原因。
+    knows: [old_courtyard, campus_lane, campus_archive, campus_counselor, chen_mo, chen_mother, wang_shouyi, old_zhou, teacher_fang, evacuation_original, witness_memo, witness_pen, storm_history]
+    state: {hand: wang_son_hand}
+  - id: reporter_xu
+    name: 许宁
+    parent: campus_cafe
+    prose: 帆布包拉链拉到一半，手边是没有开封的便笺
+    identity: 你是校报记者。你把未完成的校报草稿交唐小岚临时保管，稿子有报销争议信源，却没有完成核实。你希望她还给你，或当面提出核实线索，不愿她替你发表。你也不能只因拿回稿子就把一个未经核实的人写成责任人。你不知道撤离文书谁执笔，不认识陈默与林瑶的旧事。
+    knows: [campus_lane, campus_cafe, campus_counselor, tang_xiaolan, teacher_fang, draft_article, draft_envelope, newspaper_desk, audit_notice]
+    state: {hand: xu_hand}
+
+objects:
+  - id: evacuation_original
+    name: 撤离通知书原件
+    parent: chen_mo
+    prose: 泛黄的薄纸，边缘发脆，右下角有一道水痕
+    state:
+      portable: true
+      marks:
+        - {text: "2013年邻里撤离与互助确认。代表姓名：王守义。此处只记确认人，不记执笔人。", ink: ink, style: wang_son_hand}
+        - {text: "洪水路线旁注：从旧家属院北口向高处，排水口之后的箭头未画完。", ink: graphite, style: unknown_hand}
+  - id: paper_ledger
+    name: 台风纸质台账
+    parent: campus_archive
+    prose: 旧铁柜里的一本纸册，摊开的那页有折痕
+    state:
+      portable: false
+      marks: [{text: "2013年3月16日：21:40接小学地下室进水电话；22:05借出两台抽水泵；共三通呼入。末行：地下室外站着一个老人，手里……。原文到此中断。", ink: printed, style: printed}]
+  - id: export_copy
+    name: 外借记录导出件
+    parent: campus_archive
+    prose: 数页打印纸夹在透明夹板里，页眉印着生成日期
+    state:
+      portable: false
+      marks: [{text: "2024年目录导出：2013年3月16日，呼入两通，器材借出23:30。无目击记录栏。导出原因及经手人未在此件记载。", ink: printed, style: printed}]
+  - id: borrowing_register
+    name: 借阅登记本
+    parent: old_record_box
+    prose: 旧册子有一页缺了半角，夹着一张无署名的整理条
+    state:
+      portable: true
+      records: true
+      accepts: [ink]
+      marks: [{text: "2013年3月登记页缺角，末条可读日期3月9日。2026年3月12日林瑶借改造参考资料，3月14日归还。", ink: printed, style: printed}]
+  - id: old_record_box
+    name: 旧档整理箱
+    parent: record_transfer_vault
+    prose: 柜下层的纸箱，封口贴着例行整理的日期
+    state: {closed: true}
+  - id: handover_stub
+    name: 档案移交存根
+    parent: record_transfer_vault
+    prose: 一张薄薄的交接复写纸，边上穿过订书钉
+    state:
+      portable: true
+      marks: [{text: "2013年3月登记页在2024年接收时已有缺角。仅记接收状态，不证明缺角形成原因。", ink: printed, style: printed}]
+  - id: record_transfer_vault
+    name: 档案周转柜
+    parent: campus_counselor
+    prose: 封存待例行转运的旧材料，柜门上的物流封签还在
+    state: {closed: true, locked: true}
+  - id: private_transcript
+    name: 林瑶私人抄件
+    parent: lin_folder
+    prose: 文件夹内侧折着一页手抄纸，外面没有标题
+    state:
+      portable: true
+      marks: [{text: "私抄：台风纸质台账写22:05、三通呼入；未核对授权，不作公开来源。", ink: ink, style: lin_hand}]
+  - id: lin_folder
+    name: 林瑶文件夹
+    parent: lin_yao
+    prose: 深蓝色文件夹，扣子扣着
+    state: {portable: true, closed: true}
+  - id: project_plan
+    name: 无障碍方案
+    parent: lin_yao
+    prose: 几页订在一起的方案，空白的附件栏折了一个角
+    state:
+      portable: true
+      accepts: [ink]
+      marks: [{text: "无障碍改造项目：中庭透水砖与旧排水口路线核查。缺2013年水线原始依据，记忆与私人抄件不能单独作据；尚未提交。", ink: ink, style: lin_hand}]
+  - id: archive_statement
+    name: 陈默情况说明
+    parent: chen_mo
+    prose: 一页空白说明纸，右上角印着档案室经手栏
+    state: {portable: true, accepts: [ink], marks: []}
+  - id: witness_memo
+    name: 代签核实记录
+    parent: wang_licheng
+    prose: 一页未写的横格纸，右边留着核对签名栏
+    state: {portable: true, accepts: [ink], marks: []}
+  - id: formal_receipt
+    name: 材料收件簿
+    parent: campus_counselor
+    prose: 一本钉在桌角的收件簿，日期栏是空的
+    state: {portable: false, records: true, accepts: [ink], marks: []}
+  - id: formal_reply
+    name: 缺页办理意见
+    parent: teacher_fang
+    prose: 一页未填写的办理意见纸，页脚有签收栏
+    state: {portable: true, accepts: [ink], marks: []}
+  - id: draft_article
+    name: 校报草稿
+    parent: draft_envelope
+    prose: 打印稿的页角卷起，纸边画了几条铅笔线
+    state:
+      portable: true
+      marks: [{text: "报销旧闻草稿。两项总额用途未明，引用匿名信源，多处标注待核实。本稿未获发表许可，原稿由许宁负责。", ink: printed, style: printed}]
+  - id: draft_envelope
+    name: 草稿信封
+    parent: tang_xiaolan
+    prose: 开口的牛皮纸信封，收件处写着许宁
+    state: {portable: true, closed: false}
+  - id: cafe_receipt
+    name: 咖啡欠款便笺
+    parent: tang_notebook
+    prose: 小记账本里夹着的一张便笺，外侧没写姓名
+    state:
+      portable: true
+      marks: [{text: "陈默，一杯咖啡未结。没有对外追讨。", ink: ink, style: tang_hand}]
+  - id: tang_notebook
+    name: 小岚记事本
+    parent: tang_xiaolan
+    prose: 封皮有咖啡渍，松紧带扣着
+    state: {portable: true, closed: true}
+  - {id: chen_pen, name: 陈默的笔, parent: chen_mo, prose: 笔帽上有一道裂纹, state: {portable: true, implement: ink}}
+  - {id: project_pen, name: 林瑶的笔, parent: lin_yao, prose: 笔杆上贴着小小的圆点, state: {portable: true, implement: ink}}
+  - {id: office_pen, name: 收件签字笔, parent: teacher_fang, prose: 普通的黑色签字笔, state: {portable: true, implement: ink}}
+  - {id: witness_pen, name: 王立成的笔, parent: wang_licheng, prose: 笔夹磨掉了漆, state: {portable: true, implement: ink}}
+  - id: family_phone
+    name: 家属院电话
+    parent: campus_cafe
+    prose: 店里借给街坊用的一部电话，另一头在旧家属院
+    state: {line_to: chen_mother}
+  - id: duty_notice
+    name: 档案值班通知
+    parent: campus_archive
+    prose: 门边一张列出岗位边界的纸
+    state:
+      marks: [{text: "陈默上午值班；下午现场核对可登记预约。馆藏原件不作私人外借，正式移交另行登记；缺项记原状，不替前任补事实。纪念活动期间含周末，每日08:00开馆，17:00闭馆。", ink: printed, style: printed}]
+  - id: audit_notice
+    name: 缺件核查通知
+    parent: campus_counselor
+    prose: 盖着收件章的一张程序说明
+    state:
+      marks: [{text: "借阅登记本未在原位。经手人只写自己那一段；3月17日09:00前交辅导员办公室。缺件原因未核实，不以当日值班者代替责任认定。", ink: printed, style: printed}]
+  - id: memorial_program
+    name: 纪念活动流程单
+    parent: campus_courtyard
+    prose: 中庭橱窗里的一张公开安排表
+    state:
+      marks: [{text: "3月22日15:00，中庭开放旧物与历史说明交流。发言须由本人同意，展件按授权登记；未到场不算同意，陈述不自动成为结论。", ink: printed, style: printed}]
+  - id: registration_board
+    name: 活动报名簿
+    parent: campus_courtyard
+    prose: 石桌旁一本可以登记的册子
+    state: {records: true, accepts: [ink], marks: [], portable: false}
+  - id: supplies_list
+    name: 活动物料单
+    parent: campus_courtyard
+    prose: 一张列着椅子与照片夹的纸
+    state:
+      marks: [{text: "可借折椅、照片夹各一批；借用人自行登记并归还。此单不代表有人已经承担工作。", ink: printed, style: printed}]
+  - id: inquiry_window
+    name: 旧档查阅窗口
+    parent: campus_counselor
+    prose: 一张打印的开放时间表
+    state:
+      marks: [{text: "3月19日起可在档案室查旧档整理箱；3月20日起可核对移交存根。开箱与核对由实际到场的人操作，程序不指定谁去做。", ink: printed, style: printed}]
+  - id: project_deadline
+    name: 方案提交期限
+    parent: campus_counselor
+    prose: 一张写着日期的收件通知
+    state:
+      marks: [{text: "3月25日17:00，无障碍方案与修订记录收件截止。缺来源可登记延期，不自动批准。3月26日至27日可在辅导员办公室查询已交件办理情况。", ink: printed, style: printed}]
+  - id: revision_sheet
+    name: 方案修订记录
+    parent: lin_yao
+    prose: 方案附件中的空白修订页
+    state: {portable: true, accepts: [ink], marks: []}
+  - id: final_window
+    name: 归档查询窗口
+    parent: campus_counselor
+    prose: 一张列着最后办理时段的纸
+    state:
+      marks: [{text: "3月27日08:00至17:00可查询缺件说明、项目方案与代签核实的到件情况。尚未核实的事保留未核实，不以观察结束代替结案。", ink: printed, style: printed}]
+  - {id: project_name, name: 无障碍改造项目, kind: concept, prose: 核查公共通行路线的学生项目}
+  - {id: childhood_promise, name: 童年旧诺, kind: concept, prose: 两个人分别记得的一段旧约定，内容不在公共记录里}
+  - {id: storm_history, name: 2013年台风夜, kind: concept, prose: 多份记录涉及的旧灾害，亲历者的视角并不相同}
+  - {id: local_school, name: 小学, kind: concept, prose: 纸质台账中的受援地点}
+  - {id: pumps, name: 两台抽水泵, kind: concept, prose: 历史记录中的器材，不在当前现场}
+  - {id: newspaper_desk, name: 校报编辑部, kind: concept, prose: 草稿与报道核实的机构称谓，不是万能事实来源}
+  - {id: old_whistle, name: 红色哨子, parent: old_courtyard, prose: 旧物架上有一只失了绳的红哨子, state: {portable: true}}
+  - {id: old_water_route, name: 洪水路线旁注, kind: concept, prose: 撤离通知书页边的一段未完成箭头，需要原件和亲历互证}
+
+# 只有机构开关门与公开材料张贴。没有人物发言、到场、相恋或结案效果。
+# 档案室与办公室每天都有下一次开放，最后开放日之后观察结束，不把人锁死。
+schedule:
+  - {at: 1020, effect: {kind: close, place: campus_archive}}
+  - {at: 1080, effect: {kind: close, place: campus_counselor}}
+  - {at: 1920, effect: {kind: open, place: campus_archive}}
+  - {at: 1920, effect: {kind: open, place: campus_counselor}}
+  - {at: 2460, effect: {kind: close, place: campus_archive}}
+  - {at: 2520, effect: {kind: close, place: campus_counselor}}
+  - {at: 3360, effect: {kind: open, place: campus_archive}}
+  - {at: 3360, effect: {kind: open, place: campus_counselor}}
+  - {at: 3900, effect: {kind: close, place: campus_archive}}
+  - {at: 3960, effect: {kind: close, place: campus_counselor}}
+  - {at: 4800, effect: {kind: open, place: campus_archive}}
+  - {at: 4800, effect: {kind: open, place: campus_counselor}}
+  - {at: 4800, effect: {kind: deliver, place: campus_archive, item: old_record_box}}
+  - {at: 4800, effect: {kind: post, place: campus_archive, item: inquiry_window}}
+  - {at: 5340, effect: {kind: close, place: campus_archive}}
+  - {at: 5400, effect: {kind: close, place: campus_counselor}}
+  - {at: 6240, effect: {kind: open, place: campus_archive}}
+  - {at: 6240, effect: {kind: open, place: campus_counselor}}
+  - {at: 6240, effect: {kind: deliver, place: campus_archive, item: handover_stub}}
+  - {at: 6780, effect: {kind: close, place: campus_archive}}
+  - {at: 6840, effect: {kind: close, place: campus_counselor}}
+  - {at: 7680, effect: {kind: open, place: campus_archive}}
+  - {at: 7680, effect: {kind: open, place: campus_counselor}}
+  - {at: 8220, effect: {kind: close, place: campus_archive}}
+  - {at: 8280, effect: {kind: close, place: campus_counselor}}
+  - {at: 9120, effect: {kind: open, place: campus_archive}}
+  - {at: 9120, effect: {kind: open, place: campus_counselor}}
+  - {at: 9660, effect: {kind: close, place: campus_archive}}
+  - {at: 9720, effect: {kind: close, place: campus_counselor}}
+  - {at: 10560, effect: {kind: open, place: campus_archive}}
+  - {at: 10560, effect: {kind: open, place: campus_counselor}}
+  - {at: 11100, effect: {kind: close, place: campus_archive}}
+  - {at: 11160, effect: {kind: close, place: campus_counselor}}
+  - {at: 12000, effect: {kind: open, place: campus_archive}}
+  - {at: 12000, effect: {kind: open, place: campus_counselor}}
+  - {at: 12540, effect: {kind: close, place: campus_archive}}
+  - {at: 12600, effect: {kind: close, place: campus_counselor}}
+  - {at: 13440, effect: {kind: open, place: campus_archive}}
+  - {at: 13440, effect: {kind: open, place: campus_counselor}}
+  - {at: 13440, effect: {kind: post, place: campus_archive, item: project_deadline}}
+  - {at: 13980, effect: {kind: close, place: campus_archive}}
+  - {at: 14040, effect: {kind: close, place: campus_counselor}}
+  - {at: 14880, effect: {kind: open, place: campus_archive}}
+  - {at: 14880, effect: {kind: open, place: campus_counselor}}
+  - {at: 15420, effect: {kind: close, place: campus_archive}}
+  - {at: 15480, effect: {kind: close, place: campus_counselor}}
+  - {at: 16320, effect: {kind: open, place: campus_archive}}
+  - {at: 16320, effect: {kind: open, place: campus_counselor}}
+  - {at: 16320, effect: {kind: post, place: campus_archive, item: final_window}}
+  - {at: 16860, effect: {kind: close, place: campus_archive}}
+  - {at: 16860, effect: {kind: close, place: campus_counselor}}
