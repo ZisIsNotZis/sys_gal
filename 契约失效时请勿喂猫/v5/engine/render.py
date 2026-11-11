@@ -62,6 +62,23 @@ def refer(world: World, viewer: str, eid: str) -> str:
     return "那个人"
 
 
+def observed_person_place(world: World, eid: str, viewer: str) -> str | None:
+    from .resolve import in_sight
+    place = world.place_of(eid)
+    if (world.kind_of(eid) == "person" and in_sight(world, viewer, eid)
+            and place is not None and in_sight(world, viewer, place)):
+        return world.entities[place].name
+    return None
+
+
+def observed_person_hands(world: World, eid: str, viewer: str) -> list[str]:
+    from .resolve import in_sight
+    if world.kind_of(eid) != "person" or not in_sight(world, viewer, eid):
+        return []
+    return [refer(world, viewer, child) for child in world.children(eid)
+            if world.kind_of(child) == "object" and in_sight(world, viewer, child)]
+
+
 def describe(world: World, eid: str, viewer: str | None = None,
              detail: bool = False) -> str:
     """一个东西被感知到的样子：作者写的散文 + 当前状态的可见片段。"""
@@ -81,10 +98,12 @@ def describe(world: World, eid: str, viewer: str | None = None,
     parts = [prose] if prose else []
     parts += visible_fragments(world, eid, detail)
     if viewer is not None and ent.kind == "person":
-        from .resolve import in_sight
-        place = world.place_of(eid)
-        if place is not None and in_sight(world, viewer, place):
-            parts.append(f"在{world.entities[place].name}")
+        place = observed_person_place(world, eid, viewer)
+        if place is not None:
+            parts.append(f"在{place}")
+        held = observed_person_hands(world, eid, viewer)
+        if held:
+            parts.append("手里拿着" + "、".join(held))
     if viewer is not None and ent.kind == "object":
         # Containment is visible positioning, not a claim of legal ownership.
         from .resolve import in_sight

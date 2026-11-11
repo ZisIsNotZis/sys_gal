@@ -6,6 +6,7 @@
 
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass, field
 
 from .core import World
@@ -145,19 +146,127 @@ def _name_score(ent, ref: str) -> int:
     return 0
 
 
-def _score(world: World, viewer: str, eid: str, ref: str) -> int:
-    """Names need prior knowledge or an actually received local name claim."""
+_PERSON_WORDS = ("那个人", "这个人", "有人", "人")
+_HAND_MARK = r"(?:手里|手上|手中)(?:拿着|握着|攥着|持着|持有|拿|握|有)?"
+
+
+def visible_person_score(world: World, viewer: str, eid: str, ref: str) -> int:
+    """A finite composition of current displayed fields, never hidden aliases."""
+    from .render import (describe, effective_prose, observed_person_hands,
+                         observed_person_place, visible_fragments)
+    if world.kind_of(eid) != "person" or not in_sight(world, viewer, eid):
+        return 0
+    text = ref.strip()
+    if not text:
+        return 0
+    if text == describe(world, eid, viewer):
+        return 5  # A full person display outranks place/object names inside it.
+    known = eid == viewer or eid in world.knowledge.get(viewer, [])
     ent = world.entities[eid]
+    names = list((ent.name, ent.id, *ent.aliases)) if known else []
+    names += [label for row in heard_name_claims(world, viewer, eid)
+              for label in claimed_address_forms(row)]
+    if normalize(text) in names:
+        return 3
+    appearance = [effective_prose(world, eid), *visible_fragments(world, eid)]
+    appearance += [part for body in list(appearance)
+                   for part in re.split(r"[，,；;。！？!?：:（）()]+", body) if part]
+    place = observed_person_place(world, eid, viewer)
+    held = observed_person_hands(world, eid, viewer)
+    places = sorted({world.entities[p].name for p in visible(world, viewer)
+                     if world.kind_of(p) == "place"}, key=len, reverse=True)
+
+    def appearance_term(term):
+        return any(term == part or (len(term) >= 2 and term in part) for part in appearance if part)
+
+    def body_term(term):
+        term = term.strip()
+        if term in names or term in _PERSON_WORDS:
+            return True
+        for prefix in ("那个", "这个", "那位", "这位", "一位", "一个", "那名", "这名"):
+            if term.startswith(prefix):
+                term = term[len(prefix):]
+                break
+        for suffix in ("的那个人", "的这个人", "那个人", "这个人"):
+            if term.endswith(suffix):
+                term = term[:-len(suffix)]
+                break
+        term = term.strip("的 ")
+        if not term:
+            return False
+        if term in names or appearance_term(term):
+            return True
+        pieces = [p for p in term.split("的") if p]
+        return bool(pieces) and all(p in _PERSON_WORDS or appearance_term(p) for p in pieces)
+
+    def plain_clause(clause):
+        clause = clause.strip()
+        for location in places:
+            for prefix in ("位于" + location, "在" + location, location):
+                if clause.startswith(prefix):
+                    if place != location:
+                        return False, False, True
+                    rest = clause[len(prefix):].lstrip("的 ")
+                    return (body_term(rest), True, True) if rest else (True, False, True)
+            suffix = "在" + location
+            if clause.endswith(suffix):
+                return (body_term(clause[:-len(suffix)]), True, True) if place == location else (False, False, True)
+        return body_term(clause), True, False
+
+    def held_clause(tail):
+        tail = tail.strip().rstrip("。")
+        if tail in held:
+            return True
+        for prefix in ("一支", "那支", "这支", "一个", "一件", "一张", "一本", "那本", "这本"):
+            if tail.startswith(prefix):
+                tail = tail[len(prefix):]
+                break
+        if tail in held:
+            return True
+        for suffix in ("的那个人", "的这个人", "那个人", "这个人"):
+            if tail.endswith(suffix):
+                return tail[:-len(suffix)].strip("的 ") in held
+        items = [p.strip() for p in re.split(r"[、和]", tail)]
+        return bool(items) and all(p and p in held for p in items)
+
+    clauses = [part.strip() for part in re.split(r"[，,；;（）()]", text.rstrip("。")) if part.strip()]
+    grounded = False
+    structured = len(clauses) > 1
+    for clause in clauses:
+        marker = re.search(_HAND_MARK, clause)
+        if marker:
+            prefix = clause[:marker.start()].strip("的 ")
+            if prefix:
+                ok, person, _ = plain_clause(prefix)
+                if not ok:
+                    return 0
+                grounded |= person
+            if not held_clause(clause[marker.end():]):
+                return 0
+            grounded = structured = True
+        else:
+            ok, person, physical = plain_clause(clause)
+            if not ok:
+                # Keep established fuzzy known-name matching only for a plain reference.
+                return _name_score(ent, normalize(text)) if known and len(clauses) == 1 and not physical else 0
+            grounded |= person
+            structured |= physical
+    return (4 if structured else 1) if grounded else 0
+
+
+def visible_person_candidates(world: World, viewer: str, ref: str) -> list[str]:
+    scored = [(eid, visible_person_score(world, viewer, eid, ref))
+              for eid in visible(world, viewer) if world.kind_of(eid) == "person"]
+    best = max((score for _, score in scored), default=0)
+    return sorted(eid for eid, score in scored if best and score == best)
+
+
+def _score(world: World, viewer: str, eid: str, ref: str) -> int:
+    ent = world.entities[eid]
+    if ent.kind == "person":
+        return visible_person_score(world, viewer, eid, ref)
     from .render import effective_prose
     normalized = normalize(ref)
-    claimed = any(normalized in claimed_address_forms(row) for row in heard_name_claims(world, viewer, eid))
-    if claimed:
-        return 3
-    if ent.kind == "person" and eid != viewer and eid not in world.knowledge.get(viewer, []):
-        if ref in ("那个人", "有人", "这个人"):
-            return 3
-        prose = effective_prose(world, eid)
-        return 1 if len(normalized) >= 2 and normalized in prose else 0
     named = _name_score(ent, normalized)
     if named:
         return named
@@ -170,7 +279,20 @@ def _score(world: World, viewer: str, eid: str, ref: str) -> int:
 
 def resolve(world: World, actor: str, ref: str) -> Resolution:
     """把一个指称解析成实体，只允许用该角色此刻能看见或已知的东西。"""
-    scored = [(e, _score(world, actor, e, ref)) for e in visible(world, actor)]
+    from .render import describe
+    seen = visible(world, actor)
+    object_display = any(world.kind_of(e) != "person" and ref.strip() == describe(world, e, actor)
+                         for e in seen)
+    pieces = [p.strip() for p in re.split(r"[，,；;（）()]", ref) if p.strip()]
+    person_intent = not object_display and (
+        any(word in ref for word in ("那个人", "这个人"))
+        or re.search(r"(?:手里|手上|手中)(?:拿着|握着|攥着|持着|持有|拿|握|有)", ref)
+        or (len(pieces) > 1 and any(visible_person_score(world, actor, e, pieces[0]) >= 4
+                                   for e in seen if world.kind_of(e) == "person")))
+    # An invalid person description must not silently turn into a place/object
+    # merely because one of its words happens to name such an entity.
+    scored = [(e, _score(world, actor, e, ref)) for e in seen
+              if not person_intent or world.kind_of(e) == "person"]
     cands = [e for e, score in scored if score > 0]
     best = max((score for _e, score in scored), default=0)
     known = known_but_unseen(world, actor, ref)

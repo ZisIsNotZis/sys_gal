@@ -13,7 +13,9 @@ from typing import Any
 
 from engine.core import World
 from engine.render import describe, effective_prose, refer
-from engine.resolve import claimed_address_forms, heard_name_claims, hidden_by_container, in_sight, inner_place, private_access, resolve, visible
+from engine.resolve import (claimed_address_forms, heard_name_claims, hidden_by_container,
+                            in_sight, inner_place, private_access, resolve, visible,
+                            visible_person_candidates)
 from engine.rules import Ctx, Rule, register
 from engine.surface import clock_label, judgment_record
 from library.stocktake import stocktake
@@ -829,18 +831,7 @@ def _retell_render(ctx: Ctx) -> list[tuple[str, str]]:
 
 
 def _look_candidates(world: World, actor: str, ref: str) -> list[str]:
-    hits: list[str] = []
-    for eid in visible(world, actor):
-        if world.kind_of(eid) != "person":
-            continue
-        ent = world.entities[eid]
-        known = eid in world.knowledge.get(actor, [])
-        text = effective_prose(world, eid) + (f" {ent.name}" if known else "")
-        labels = [label for row in heard_name_claims(world, actor, eid) for label in claimed_address_forms(row)]
-        aliases = ent.aliases if known else ()
-        if ref in text or ref in labels or any(ref in a for a in aliases):
-            hits.append(eid)
-    return sorted(hits)
+    return visible_person_candidates(world, actor, ref)
 
 
 def resolve_looks(world: World, actor: str, ref: str) -> str | None:
