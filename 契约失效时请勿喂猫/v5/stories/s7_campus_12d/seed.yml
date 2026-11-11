@@ -119,6 +119,18 @@ people:
     state: {hand: xu_hand}
 
 objects:
+  - id: archive_wooden_table
+    name: 档案木桌
+    aliases: [木桌, 木桌桌面, 档案室木桌, 校史档案室的木桌, 档案木桌桌面]
+    parent: campus_archive
+    prose: 桌面有木纹和划痕
+    state: {portable: false}
+  - id: courtyard_porch_stool
+    name: 门廊凳子
+    aliases: [门廊的凳子, 旧院门廊凳子, 旧家属院门廊的凳子, 凳子]
+    parent: old_courtyard
+    prose: 门廊边的一把凳子
+    state: {portable: false}
   - id: evacuation_original
     name: 撤离通知书原件
     parent: chen_mo
@@ -214,12 +226,13 @@ objects:
     prose: 打印稿的页角卷起，纸边画了几条铅笔线
     state:
       portable: true
+      accepts: [ink]
       marks: [{text: "报销旧闻草稿。两项总额用途未明，引用匿名信源，多处标注待核实。本稿未获发表许可，原稿由许宁负责。", ink: printed, style: printed}]
   - id: draft_envelope
     name: 草稿信封
     parent: tang_xiaolan
     prose: 牛皮纸信封，收件处写着许宁
-    state: {portable: true, closed: false}
+    state: {portable: true, closed: false, accepts: [ink]}
   - id: cafe_receipt
     name: 咖啡欠款便笺
     parent: tang_notebook
