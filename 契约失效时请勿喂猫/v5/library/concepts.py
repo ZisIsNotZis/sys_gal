@@ -7,6 +7,7 @@
 from __future__ import annotations
 
 import re
+import copy
 from dataclasses import replace
 from typing import Any
 
@@ -284,15 +285,37 @@ def _move_atoms(ctx: Ctx) -> list[dict[str, Any]]:
 
 
 def _move_render(ctx: Ctx) -> list[tuple[str, str]]:
+    """Describe the actual boundary crossed, using each witness's own sightline.
+
+    Rule rendering precedes atom application. The prospective view changes only
+    a copied containment map, so determining witnesses cannot move the real actor.
+    """
     w = ctx.world
-    out = [(ctx.actor, f"你到了{ctx.name(ctx.target)}。")]
+    source = w.place_of(ctx.actor)
+    destination = ctx.target
+    after = copy.copy(w)
+    after.parent = dict(w.parent)
+    after.parent[ctx.actor] = destination
+    out = [(ctx.actor, f"你到了{ctx.name(destination)}。")]
     for p in _people(w):
         if p == ctx.actor:
             continue
-        if in_sight(w, p, ctx.target):
-            out.append((p, f"{refer(w, p, ctx.actor)}走了进来。"))
-        elif inner_place(w, _room(w, p), _room(w, ctx.actor)) is not None:
-            out.append((p, f"{refer(w, p, ctx.actor)}走了出去。"))
+        before_visible = in_sight(w, p, ctx.actor)
+        after_visible = in_sight(after, p, ctx.actor)
+        if not before_visible and not after_visible:
+            continue
+        label = refer(after if after_visible else w, p, ctx.actor)
+        source_visible = source is not None and in_sight(w, p, source)
+        destination_visible = in_sight(after, p, destination)
+        if before_visible and after_visible and source_visible and destination_visible:
+            text = f"{label}从{w.entities[source].name}走到{w.entities[destination].name}。"
+        elif after_visible and destination_visible:
+            text = f"{label}走到{w.entities[destination].name}，进入你的视野。"
+        elif before_visible and source_visible:
+            text = f"{label}离开{w.entities[source].name}，走出了你的视野。"
+        else:
+            text = f"{label}经过了你的视野。"
+        out.append((p, text))
     return out
 
 

@@ -23,6 +23,15 @@ def register_state_renderer(key: str, glance: Callable[[Any], str] | None,
     STATE_RENDERERS[key] = (glance, detail if detail is not None else glance)
 
 
+# A replayable presentation overlay is optional and is not itself a visible fragment.
+register_state_renderer("presentation_prose", None)
+
+
+def effective_prose(world: World, eid: str) -> str:
+    override = world.get(eid, "presentation_prose")
+    return override if isinstance(override, str) else world.entities[eid].prose
+
+
 def visible_fragments(world: World, eid: str, detail: bool = False) -> list[str]:
     out: list[str] = []
     for key in sorted(world.state.get(eid, {})):
@@ -58,8 +67,20 @@ def describe(world: World, eid: str, viewer: str | None = None,
         if not private_access(world, viewer, eid):
             return "某样东西"
     label = refer(world, viewer, eid) if viewer else ent.name
-    parts = [ent.prose] if ent.prose else []
+    if viewer is not None and ent.kind == "person":
+        from .resolve import in_sight
+        if not in_sight(world, viewer, eid):
+            # A known name is not a current position report, nor permission to
+            # inspect an unseen person's descriptive state.
+            return label
+    prose = effective_prose(world, eid)
+    parts = [prose] if prose else []
     parts += visible_fragments(world, eid, detail)
+    if viewer is not None and ent.kind == "person":
+        from .resolve import in_sight
+        place = world.place_of(eid)
+        if place is not None and in_sight(world, viewer, place):
+            parts.append(f"在{world.entities[place].name}")
     if viewer is not None and ent.kind == "object":
         # Containment is visible positioning, not a claim of legal ownership.
         from .resolve import in_sight
