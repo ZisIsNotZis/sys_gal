@@ -53,6 +53,10 @@ def transcript(run: Any, title: str) -> str:
     for item in run.items:
         stamp = clock_label(item["at"], run.world.date)
         if item["kind"] == "maintenance":
+            if item.get('maintenance_type') == 'presence_repair':
+                lines.append(f"`[场景能力接入]` **{stamp}** · {item['reason']}")
+                lines.append('自主离场与返场能力自此接入；人物位置、持物与旧言行不变，未发生离场、回家、睡眠或等待。\n')
+                continue
             if item.get('maintenance_type') == 'affordance_repair':
                 lines.append(f"`[物件可供性更正]` **{stamp}** · {item['reason']}")
                 for change in item['changes']:

@@ -169,6 +169,7 @@ def play(model: str, *, seed_path: Path, order: tuple[str, ...],
          resume_from: Path | None = None, time_aware: bool = False,
          until_clock: int | None = None, presentation_repair: Path | None = None,
          affordance_repair: Path | None = None,
+         presence_repair: Path | None = None,
          interaction_priority: bool = False, deadline_priority: bool = False) -> AgentRun:
     """Run bounded model turns; a failed request preserves the last causal state.
 
@@ -240,6 +241,11 @@ def play(model: str, *, seed_path: Path, order: tuple[str, ...],
             raise ValueError('affordance repair requires an existing causal checkpoint')
         from .affordance_repair import apply_repairs
         apply_repairs(run, affordance_repair, seed_path)
+    if presence_repair is not None:
+        if resume_from is None:
+            raise ValueError('presence repair requires an existing causal checkpoint')
+        from .presence_repair import apply_repairs
+        apply_repairs(run, presence_repair, seed_path)
     if run.scheduler.get("enabled") and not time_aware:
         raise ValueError("cannot resume a time-aware checkpoint in fixed polling mode")
     if time_aware and not run.scheduler.get("enabled"):

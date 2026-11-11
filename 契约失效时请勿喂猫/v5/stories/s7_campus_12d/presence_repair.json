@@ -1,0 +1,16 @@
+{
+  "reason": "显式接入自主退返场能力；旧道别不追认为移动，人物仍自行决定是否离场。",
+  "boundaries": [{"entity": "campus_lane", "before": null}],
+  "actors": [
+    {"entity": "chen_mo", "before": null},
+    {"entity": "lin_yao", "before": null},
+    {"entity": "tang_xiaolan", "before": null},
+    {"entity": "chen_mother", "before": null},
+    {"entity": "teacher_fang", "before": null},
+    {"entity": "ji_feng", "before": null},
+    {"entity": "old_zhou", "before": null},
+    {"entity": "wang_shouyi", "before": null},
+    {"entity": "wang_licheng", "before": null},
+    {"entity": "reporter_xu", "before": null}
+  ]
+}

@@ -1,0 +1,12 @@
+{
+  "reason": "显式接入自主退返场能力；旧道别不追认为移动，人物仍自行决定是否离场。",
+  "boundaries": [{"entity": "parcel_porch", "before": null}],
+  "actors": [
+    {"entity": "station_owner", "before": null},
+    {"entity": "senior_clerk", "before": null},
+    {"entity": "new_clerk", "before": null},
+    {"entity": "delivery_driver", "before": null},
+    {"entity": "parcel_customer", "before": null},
+    {"entity": "local_neighbor", "before": null}
+  ]
+}

@@ -34,7 +34,7 @@ def _blocked(w, place: str) -> bool:
 def _boundary(w, eid) -> bool:
     return (isinstance(eid, str) and w.kind_of(eid) == "place"
             and w.get(eid, "scene_boundary") is True
-            and "private_to" not in w.state.get(eid, {}))
+            and all("private_to" not in w.state.get(p, {}) for p in [eid, *w.ancestors(eid)]))
 
 
 def _routes(ctx: Ctx) -> dict | None:
