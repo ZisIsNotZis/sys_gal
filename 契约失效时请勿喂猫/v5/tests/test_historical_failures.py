@@ -75,6 +75,12 @@ E54 草稿信封不可写、散文桌凳不可放置（校园深夜） tests.tes
 E55 登记簿17条墨水字迹被渲染成17次“钢笔”（包裹次日step622，2026-11-12） tests.test_mark_material_rendering：材料计数不是实体工具，正文仍须read
 E56 纪风把自己当成另一个去取纸的人、输入只有职业无本人名字（校园次晨） tests.test_self_identity_anchor：只锚定本人，不泄未知他人姓名
 E57 跨夜后开局“明天下午”不断被当作新的一天（包裹次晨） tests.test_self_identity_anchor：保留开局原话但明确其原始日期
+E58 Windows读锁使检查点替换退出、最后已调用回合无完整快照（包裹06:34） tests.test_artifact_recovery：有界重试、完整恢复四件及归属读取失败路径
+E59 自选等待已到期却31分钟未获决定机会（校园07:15约定） tests.test_deadline_priority：显式到期机会、公平与失败不消费
+E60 童年解释及回应退出三轮窗口、原私人判断未更新（校园09:00输入复核） tests.test_direct_dialogue_memory：只投影本人实际定向交谈原文
+E61 说“我走了”却没有真实离场目的地、持续受站内活动打断（包裹深夜） tests.test_scene_presence；tests.test_presence_repair：自主离返与隔离、不自动移动或等待
+E62 复写回执抄件编号落后一、自动选空容器可能毁其内容（能力启用前代码及Mock复核） tests.test_copy_paper_selection：实际名字、显式纸页、同处物性与拒绝无效果
+E63 收件人放下材料后“已交”被抹掉、信封交稿被漏算（校园次晨摘要复核） tests.test_campus_delivery_summary：历史有字交付与当前去向分离
 
 今天没有守卫、所以不记账的两类（写在报告里，不写成测试，见本包报告"未决"）
 ----------------------------------------------------------------------------
