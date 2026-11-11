@@ -46,6 +46,21 @@ class Parser(HTMLParser):
 
 
 class StoryReaderTests(unittest.TestCase):
+    def test_new_lived_actions_have_labels_without_inventing_introduction_dialogue(self):
+        saved = fixture()
+        saved['items'] = [turn('introduce', args={'name': '许宁', 'to': 'b'}),
+                          turn('consume', target='封装饼干'), turn('leave_scene'),
+                          turn('reenter_scene'), turn('speak', args={'text': '你好', 'name': 'UNUSED_NAME_SENTINEL'})]
+        rows = extract(saved, '原始动作')['rows']
+        self.assertIn('自报称呼 · 许宁', rows[0]['body'])
+        self.assertEqual(rows[0]['kind'], '实际动作')
+        self.assertNotIn('我叫许宁', rows[0]['body'])
+        self.assertEqual(rows[0]['results'], ['本人结果'])
+        self.assertIn('用尽单份食饮', rows[1]['label'])
+        self.assertIn('离开场景', rows[2]['label'])
+        self.assertIn('自主返场', rows[3]['label'])
+        self.assertNotIn('UNUSED_NAME_SENTINEL', json.dumps(rows, ensure_ascii=False))
+
     def generate(self, saved, title='《契约失效时请勿喂猫》：次晨九点', bookmarks=None):
         directory = tempfile.TemporaryDirectory()
         self.addCleanup(directory.cleanup)

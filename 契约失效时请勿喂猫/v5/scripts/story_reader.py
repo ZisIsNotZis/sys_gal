@@ -14,7 +14,9 @@ LABELS = {'speak': '说话', 'announce': '高声说', 'retell': '转述', 'call'
           'wait': '等待', 'open': '打开', 'unlock': '开锁', 'knock': '敲门',
           'copy': '复写', 'erase': '擦除', 'touch': '触碰', 'reflect': '私人反思',
           'recall': '个人回忆', 'consult': '私人咨询', 'stocktake': '查看持物',
-          'hail': '招呼', 'recognize': '认字', 'promise': '作出承诺'}
+          'hail': '招呼', 'recognize': '认字', 'promise': '作出承诺',
+          'introduce': '自报称呼', 'consume': '用尽单份食饮',
+          'leave_scene': '离开场景', 'reenter_scene': '自主返场', 'count': '盘点'}
 STATUSES = {'observation_boundary': '到达本段观测边界', 'operator_checkpoint': '人工保存的检查点',
             'provider_failed': '调用中断', 'artifact_failed': '写入失败后的恢复检查点',
             'turn_limit': '本段回合预算用尽', 'spend_ceiling': '用量预算边界',
@@ -53,7 +55,10 @@ def tool_args(item):
         args = json.loads(args) if isinstance(args, str) else args
         if not isinstance(args, dict):
             return {}
-        return {k: v for k in ('text', 'to', 'target', 'source', 'statement', 'until', 'wake_on', 'with')
+        allowed = ('text', 'to', 'target', 'source', 'statement', 'until', 'wake_on', 'with')
+        if item.get('verb') == 'introduce':
+            allowed += ('name',)
+        return {k: v for k in allowed
                 if isinstance((v := args.get(k)), str)}
     except (ValueError, TypeError):
         return {}
@@ -155,6 +160,8 @@ def extract(saved, title):
             else:
                 row['kind'] = '实际动作'
                 row['body'] = label + (' · ' + target if target else '')
+                if verb == 'introduce' and args.get('name'):
+                    row['body'] += ' · ' + args['name'] + '（自选称呼，非身份认证；原始发声见工具结果）'
                 if verb in ('give', 'place') and (text(item.get('to')) or args.get('to')):
                     recipient = text(item.get('to')) or args['to']
                     row['body'] += ' → ' + names.get(recipient, recipient)
