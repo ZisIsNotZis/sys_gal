@@ -267,12 +267,23 @@ class NameBoundaryTests(unittest.TestCase):
         self.assertTrue(submit(self.w,self.log,'listener','hail',{'who':'黑外套','text':'等等。'}).ok)
         self.assert_replay()
 
-    def test_object_ambiguity_keeps_legacy_deterministic_note(self):
+    def test_object_ambiguity_requires_clarification_without_leaking_people(self):
+        before=self.w.digest()
         result=resolve(self.w,'listener','纸条')
-        self.assertTrue(result.ok)
-        self.assertEqual(result.eid,'sheet1')
-        self.assertIn('纸条',result.note)
-        self.assertNotIn('隐秘甲名',result.note)
+        self.assertFalse(result.ok)
+        self.assertFalse(result.eid)
+        self.assertIn('纸条',result.reason)
+        self.assertNotIn('隐秘甲名',' '.join(result.hints))
+        self.assertNotIn('sheet1',' '.join(result.hints))
+        self.assertEqual(self.w.digest(),before)
+        # A visible, unambiguous reference remains actionable; refusal must not
+        # turn into a ban on all objects or disclose an anonymous person's name.
+        data=seed()
+        data['objects'][0]['name']='红色纸条'
+        data['objects'][1]['name']='蓝色纸条'
+        world=build(data)
+        self.assertFalse(resolve(world,'listener','纸条').ok)
+        self.assertEqual(resolve(world,'listener','红色纸条').eid,'sheet1')
 
 
 if __name__=='__main__':unittest.main()

@@ -146,7 +146,8 @@ class SchedulerTests(unittest.TestCase):
                     title='调度探针',turns_each=8,provider=FailsAfterWaiting([wait(),wait()]),
                     artifact_dir=path.parent/'failed',time_aware=True)
         self.assertEqual(failed.status,'provider_failed')
-        checkpoint=json.loads((path.parent/'failed'/'run.json').read_text(encoding='utf-8'))
+        checkpoint_bytes=(path.parent/'failed'/'run.json').read_bytes()
+        checkpoint=json.loads(checkpoint_bytes)
         self.assertIn('b',checkpoint['checkpoint']['scheduler']['blocked'])
         prefix=copy.deepcopy(failed.log.to_json())
         resumed=play('mock',seed_path=path,order=('a','b'),summary=lambda r:{'结局':'探针结束'},
@@ -157,8 +158,7 @@ class SchedulerTests(unittest.TestCase):
         self.assertEqual(resumed.scheduler,baseline.scheduler)
         self.assertEqual(resumed.scheduler_log,baseline.scheduler_log)
         self.assertEqual(resumed.log.to_json()[:len(prefix)],prefix)
-        self.assertEqual((path.parent/'failed'/'run.json').read_text(encoding='utf-8'),
-                         json.dumps(checkpoint,ensure_ascii=False,indent=1))
+        self.assertEqual((path.parent/'failed'/'run.json').read_bytes(),checkpoint_bytes)
 
     def test_legacy_resume_upgrade_keeps_prefix_and_records_runtime_change(self):
         old,path=self.run_case(seed(schedule=[stop(10)]),[Decision('wait',{}),Decision('wait',{})],
