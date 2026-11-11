@@ -9,6 +9,7 @@
 from __future__ import annotations
 
 import argparse
+import ast
 import json
 import re
 import sys
@@ -133,6 +134,49 @@ def evidence_usage() -> dict[str, set[str]]:
     return used
 
 
+def script_verbs(source: str) -> set[str]:
+    """Read literal actions reachable from SCRIPTS, without executing a module.
+
+    get('metadata', {}) is a call, not a two-element action tuple. Helpers and
+    shared opening lists are followed so moving an unknown verb out of the main
+    assignment does not evade the gate.
+    """
+    tree = ast.parse(source)
+    definitions = {}
+    for node in tree.body:
+        if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
+            definitions[node.name] = node
+        elif isinstance(node, ast.Assign):
+            for target in node.targets:
+                if isinstance(target, ast.Name):
+                    definitions[target.id] = node.value
+        elif isinstance(node, ast.AnnAssign) and isinstance(node.target, ast.Name):
+            definitions[node.target.id] = node.value
+    if 'SCRIPTS' not in definitions:
+        raise ValueError('未声明SCRIPTS，不能核验脚本动词')
+    pending, seen, verbs = ['SCRIPTS'], set(), set()
+    while pending:
+        name = pending.pop()
+        if name in seen or name not in definitions:
+            continue
+        seen.add(name)
+        node = definitions[name]
+        if node is None:
+            raise ValueError('SCRIPTS依赖没有可检查的定义')
+        for child in ast.walk(node):
+            if isinstance(child, ast.Name) and isinstance(child.ctx, ast.Load):
+                pending.append(child.id)
+            if not isinstance(child, ast.Tuple):
+                continue
+            elements = child.elts
+            value = (elements[1] if len(elements) == 3 else
+                     elements[0] if len(elements) == 2 else None)
+            if (isinstance(value, ast.Constant) and isinstance(value.value, str)
+                    and isinstance(elements[-1], ast.Dict)):
+                verbs.add(value.value)
+    return verbs
+
+
 def check_scripts(fails: list[str]) -> None:
     for path in seed_files():
         module = path.parent / "scenario.py"
@@ -140,7 +184,12 @@ def check_scripts(fails: list[str]) -> None:
             fails.append(f"{path.parent.name}: 缺少 scenario.py（演员/脚本与验收入口）")
             continue
         source = module.read_text(encoding="utf-8")
-        for verb in re.findall(r'\("([a-z_]+)",\s*\{', source):
+        try:
+            verbs = script_verbs(source)
+        except (SyntaxError, ValueError) as exc:
+            fails.append(f"{path.parent.name}: 脚本无法静态核验：{exc}")
+            continue
+        for verb in sorted(verbs):
             if verb not in REGISTRY:
                 fails.append(f"{path.parent.name}: 脚本用到库里没有的动词「{verb}」")
 

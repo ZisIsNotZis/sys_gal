@@ -61,8 +61,8 @@ class FiniteMaterialTests(unittest.TestCase):
         self.assertFalse(submit(w, self.run.log, 'old_zhou', 'take', {'target':'档案复写垫'}).ok)
         secret = original[0]['text']
         before = copy.deepcopy(w.memory)
-        for i in range(3):
-            self.act('old_zhou', 'copy', target='台风纸质台账')
+        for i, paper in enumerate(('书写单页甲', '书写单页乙', '书写单页丙')):
+            self.act('old_zhou', 'copy', target='台风纸质台账', paper=paper)
             self.assertNotIn(MATERIALS[i], w.entities)
         self.assertEqual(w.get('paper_ledger', 'marks'), original)
         self.assertEqual(w.flags['copy_seq'], 3)
