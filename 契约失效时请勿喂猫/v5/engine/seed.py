@@ -21,6 +21,34 @@ ALLOWED = {
     "objects": {"id", "name", "kind", "parent", "prose", "state", "aliases"},
 }
 
+TOP_LEVEL = {"story", "date", "start_clock", "places", "people", "objects", "schedule"}
+SCHEDULE_FIELDS = {"at", "effect"}
+EFFECT_FIELDS = {"kind", "place", "station", "who", "item", "about"}
+
+
+def validate_shape(seed: dict[str, Any]) -> None:
+    """Reject ignored data before a world or schedule can be partially built."""
+    if not isinstance(seed, dict):
+        raise ValueError("种子必须是一个映射")
+    extra = set(seed) - TOP_LEVEL
+    if extra:
+        raise ValueError(f"种子顶层字段不认识：{sorted(extra)}")
+    ids: set[str] = set()
+    for section in ("places", "people", "objects"):
+        for row in seed.get(section, []):
+            _check_shape(section, row)
+            if row["id"] in ids:
+                raise ValueError(f"实体重复：{row['id']}")
+            ids.add(row["id"])
+    for item in seed.get("schedule", []):
+        if not isinstance(item, dict) or set(item) != SCHEDULE_FIELDS:
+            raise ValueError("排程只允许 at 与 effect，且两者都必须存在")
+        effect = item["effect"]
+        if not isinstance(effect, dict) or "kind" not in effect or set(effect) - EFFECT_FIELDS:
+            raise ValueError("排程效果字段不认识或缺少 kind")
+        if not isinstance(item["at"], int) or isinstance(item["at"], bool):
+            raise ValueError("排程 at 必须是整数分钟")
+
 
 def _check_shape(section: str, row: dict[str, Any]) -> None:
     extra = set(row) - ALLOWED[section]
@@ -32,6 +60,7 @@ def _check_shape(section: str, row: dict[str, Any]) -> None:
 
 
 def build(seed: dict[str, Any]) -> World:
+    validate_shape(seed)
     world = World(start=int(seed.get("start_clock", 0)), date=str(seed.get("date", "")))
     rows: list[dict[str, Any]] = []
     for section in ("places", "people", "objects"):

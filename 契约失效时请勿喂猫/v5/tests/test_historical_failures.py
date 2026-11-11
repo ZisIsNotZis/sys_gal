@@ -34,6 +34,12 @@ E13 重放不一致 / 篡改原子效果抓不住 ....................... tests.
 E14 种子里多一个不认识的字段被静默丢弃 .................... tests.test_m2_borrow_note.SchemaTests.test_an_unknown_seed_field_fails_loudly；tests.test_m3_agent.AntiCheatTests.test_unknown_field_in_a_seed_is_a_hard_error
 E15 敲门后直接进门（没有等待） ............................ tests.test_m1_story.StoryTests.test_knocking_is_followed_by_waiting_not_by_instant_entry
 E16 撞上引擎词汇的实体 id ................................. tests.test_m2_lint.LintTests.test_reserved_entity_ids_are_rejected
+E17 行动后状态冒充决策前因（接手审计） ..................... tests.test_provider_recovery.RecoveryTests.test_item_context_is_the_before_action_block；tests.test_evidence_and_seed_schema.EvidenceTests
+E18 会话按消息截断留下孤儿 tool（接手审计） ................ tests.test_provider_recovery.RecoveryTests.test_history_is_whole_user_assistant_tool_transactions
+E19 provider 失败丢整局、恢复丢会话（接手审计） ............. tests.test_provider_recovery.RecoveryTests.test_failure_preserves_request_and_resumes_same_event_prefix
+E20 排程 actor/say/do 静默忽略（路线图已知缺口） ............ tests.test_evidence_and_seed_schema.StrictScheduleTests.test_no_unknown_field_is_silently_ignored
+E21 Windows 文本夹具自动改换行（首次本机预门） ............. tests.test_m5_pack.PackTests.test_a_packed_run_unpacks_to_the_same_four_files（夹具按字节写入）
+E22 主观判断持久性及私密边界（接手发现无更新接口） ......... tests.test_subjective_continuity.SubjectiveContinuityTests（来源伪造、他人私密、跨日恢复、重放）
 
 今天没有守卫、所以不记账的两类（写在报告里，不写成测试，见本包报告"未决"）
 ----------------------------------------------------------------------------

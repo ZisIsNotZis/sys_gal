@@ -12,11 +12,40 @@
 from __future__ import annotations
 
 import datetime
+import json
 from typing import Any
 
 from .core import World
 from .render import describe, refer
 from .resolve import visible
+
+
+# 心智记录的视图协议；它不是真相，也不会进入别人的感知。
+JUDGMENT_PREFIX = "【主观判断】"
+
+
+def judgment_record(text: str) -> dict[str, str] | None:
+    if not text.startswith(JUDGMENT_PREFIX):
+        return None
+    try:
+        row = json.loads(text[len(JUDGMENT_PREFIX):])
+    except (ValueError, TypeError):
+        return None
+    if (not isinstance(row, dict) or set(row) != {"statement", "source"}
+            or not all(isinstance(v, str) and v for v in row.values())):
+        return None
+    return row
+
+
+def judgments(world: World, actor: str, n: int = 8) -> list[str]:
+    """最近几条私人立场；完整历史仍留在本人的记忆中，可回想。"""
+    rows = []
+    for at, text in world.memory.get(actor, []):
+        row = judgment_record(text)
+        if row:
+            rows.append(f"{clock_label(at, world.date)} {row['statement']}"
+                        f"（当时依据：{row['source']}）")
+    return rows[-n:]
 
 
 def clock_label(minutes: int, date: str = "") -> str:
@@ -50,7 +79,8 @@ def glance(world: World, actor: str) -> dict[str, Any]:
 
 
 def recent(world: World, actor: str, n: int = 6) -> list[str]:
-    rows = world.memory.get(actor, [])
+    rows = [(at, text) for at, text in world.memory.get(actor, [])
+            if not judgment_record(text)]
     return [f"{clock_label(at, world.date)} {text}" for at, text in rows[-n:]]
 
 
@@ -90,11 +120,15 @@ def flashback(world: World, actor: str, about: str | None = None,
 
 def block(world: World, actor: str, n_recent: int = 6) -> dict[str, Any]:
     """一次回合开始时的完整上下文，用于记录与审计。"""
-    return {
+    ctx = {
         "glance": glance(world, actor),
         "recent": recent(world, actor, n_recent),
         "beliefs": beliefs(world, actor),
     }
+    own_judgments = judgments(world, actor)
+    if own_judgments:
+        ctx["judgments"] = own_judgments
+    return ctx
 
 
 def render_block(ctx: dict[str, Any]) -> str:
@@ -107,7 +141,9 @@ def render_block(ctx: dict[str, Any]) -> str:
     if g["hands"]:
         lines.append("【手里】" + "、".join(g["hands"]))
     if ctx["beliefs"]:
-        lines.append("【你知道的】" + "；".join(ctx["beliefs"]))
+        lines.append("【你原本相信的（可能错）】" + "；".join(ctx["beliefs"]))
+    if ctx.get("judgments"):
+        lines.append("【你自己的判断（可能错）】" + " / ".join(ctx["judgments"]))
     if ctx["recent"]:
         lines.append("【最近】" + " / ".join(ctx["recent"]))
     return "\n".join(lines)

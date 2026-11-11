@@ -49,9 +49,9 @@ def authorized_spend(model: str) -> dict:
 
 def play_agents(model: str, turns_each: int = 3, seed_path: Path = DEFAULT_SEED,
                 order: tuple[str, ...] = ORDER,
-                provider=None, spend: dict | None = None) -> AgentRun:
+                provider=None, spend: dict | None = None, **kwargs) -> AgentRun:
     return play(model, seed_path=seed_path, order=order, summary=summary,
-                title=TITLE, turns_each=turns_each, provider=provider, spend=spend)
+                title=TITLE, turns_each=turns_each, provider=provider, spend=spend, **kwargs)
 
 
 def write_artifacts(run: AgentRun, tag: str) -> Path:

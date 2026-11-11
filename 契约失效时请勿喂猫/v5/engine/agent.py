@@ -7,12 +7,14 @@
 from __future__ import annotations
 
 import json
+import copy
+from pathlib import Path
 import os
 import time
 import urllib.error
 import urllib.request
 from dataclasses import dataclass, field
-from typing import Any
+from typing import Any, Callable
 
 from .core import World
 from .events import EventLog
@@ -29,10 +31,12 @@ class Decision:
     latency: float = 0.0
     # 这一回 provider 自己报的用量；没有就留空，不猜。授权按钱算，账按 tokens 记。
     usage: dict[str, int] = field(default_factory=dict)
+    assistant_message: dict[str, Any] = field(default_factory=dict)
 
 
 class ProviderError(RuntimeError):
-    pass
+    """A terminal, bounded upstream failure; request context is attached by agent_turn."""
+    context: dict[str, Any] = {}
 
 
 def _usage(raw: dict[str, Any]) -> dict[str, int]:
@@ -50,6 +54,8 @@ class DecisionParseError(RuntimeError):
     def __init__(self, raw: str):
         super().__init__("工具调用无法解析")
         self.raw = raw
+        self.context: dict[str, Any] = {}
+        self.usage: dict[str, int] = {}
 
 
 @dataclass
@@ -62,16 +68,42 @@ class ChatProvider:
                          or os.environ.get("OPENAI_API_KEY", ""))
     timeout: int = 90
     retries: int = 3
+    reasoning_effort: str | None = None
+    max_tokens: int = 1200
+
+    @classmethod
+    def from_env(cls, model: str) -> "ChatProvider":
+        if model.startswith("deepseek"):
+            key = os.environ.get("DEEPSEEK_API_KEY", "")
+            if not key:
+                auth_path = Path(os.environ.get("V5_AUTH_FILE", str(Path.home() / ".agents" / "auth.json")))
+                try:
+                    key = json.loads(auth_path.read_text(encoding="utf-8"))["deepseek"]["key"]
+                except (OSError, KeyError, TypeError, json.JSONDecodeError) as exc:
+                    raise ProviderError("DeepSeek credential is unavailable") from exc
+            effort = os.environ.get("V5_REASONING_EFFORT", "none")
+            if effort not in ("none", "low"):
+                raise ValueError("V5_REASONING_EFFORT must be none or low")
+            return cls(model=model, base_url=os.environ.get("DEEPSEEK_BASE_URL", "https://api.deepseek.com/v1"),
+                       api_key=key, reasoning_effort=effort,
+                       timeout=int(os.environ.get("V5_PROVIDER_TIMEOUT", "90")),
+                       retries=int(os.environ.get("V5_PROVIDER_RETRIES", "5")),
+                       max_tokens=int(os.environ.get("V5_MAX_TOKENS", "1200")))
+        return cls(model=model)
 
     def decide(self, messages: list[dict[str, Any]], tools: list[dict[str, Any]]) -> Decision:
-        body = json.dumps({
+        payload_body = {
             "model": self.model,
             "messages": messages,
             "tools": tools,
             "tool_choice": "required",
             "temperature": 0.7,
-            "max_tokens": 700,
-        }, ensure_ascii=False).encode("utf-8")
+            "max_tokens": self.max_tokens,
+            "parallel_tool_calls": False,
+        }
+        if self.reasoning_effort is not None:
+            payload_body["reasoning_effort"] = self.reasoning_effort
+        body = json.dumps(payload_body, ensure_ascii=False).encode("utf-8")
         last: Exception | None = None
         for attempt in range(self.retries):
             started = time.time()
@@ -83,25 +115,53 @@ class ChatProvider:
                 with urllib.request.urlopen(request, timeout=self.timeout) as fh:
                     payload = json.loads(fh.read().decode("utf-8"))
                 message = payload["choices"][0]["message"]
-                calls = message.get("tool_calls") or []
-                if not calls:
+                calls = message.get("tool_calls") if isinstance(message, dict) else None
+                # An empty answer is an upstream readiness failure, not an action.
+                if isinstance(message, dict) and (calls is None or calls == []):
                     raise ProviderError("模型没有给出工具调用")
+                raw_call = json.dumps(calls if calls is not None else message, ensure_ascii=False)
+                usage = _usage(payload.get("usage") or {})
+                def invalid():
+                    error = DecisionParseError(raw_call)
+                    error.usage = usage
+                    return error
+                if not isinstance(calls, list) or len(calls) != 1:
+                    raise invalid()
                 call = calls[0]
-                raw_call = json.dumps(call, ensure_ascii=False)
+                if (not isinstance(call, dict) or call.get("type") != "function"
+                        or not isinstance(call.get("id"), str) or not call["id"].strip()
+                        or not isinstance(call.get("function"), dict)):
+                    raise invalid()
+                fn = call["function"]
+                specs = {t["function"]["name"]: t["function"]["parameters"] for t in tools}
+                if (not isinstance(fn.get("name"), str) or fn["name"] not in specs
+                        or not isinstance(fn.get("arguments"), str)):
+                    raise invalid()
                 try:
-                    args = json.loads(call["function"].get("arguments") or "{}")
+                    args = json.loads(fn["arguments"])
                 except json.JSONDecodeError as exc:
-                    raise DecisionParseError(raw_call) from exc
+                    raise invalid() from exc
+                schema = specs[fn["name"]]
+                props = schema.get("properties", {})
+                if (not isinstance(args, dict)
+                        or any(key not in args for key in schema.get("required", []))
+                        or any(key not in props or not isinstance(value, str)
+                               for key, value in args.items())):
+                    raise invalid()
+                raw_call = json.dumps(call, ensure_ascii=False)
                 return Decision(verb=call["function"]["name"], args=args,
                                 raw=raw_call, latency=round(time.time() - started, 2),
-                                usage=_usage(payload.get("usage") or {}))
+                                usage=_usage(payload.get("usage") or {}),
+                                assistant_message=copy.deepcopy(message))
             except DecisionParseError:
                 raise
-            except (urllib.error.URLError, TimeoutError, KeyError, json.JSONDecodeError,
+            except (urllib.error.URLError, TimeoutError, KeyError, IndexError, TypeError, json.JSONDecodeError,
                     ProviderError) as exc:      # noqa: PERF203 - 退避重试是刻意的
+                # Do not persist upstream body text: it may echo credentials or private payloads.
                 last = exc
-                time.sleep(min(2 ** attempt, 8))
-        raise ProviderError(f"provider 调用失败：{last}")
+                if attempt + 1 < self.retries:
+                    time.sleep(min(2 ** attempt, 16))
+        raise ProviderError(f"provider 调用失败：{type(last).__name__}")
 
 
 @dataclass
@@ -133,7 +193,8 @@ class Turn:
 
 
 def agent_turn(world: World, log: EventLog, actor: str, provider: Any,
-               history: dict[str, list[dict[str, Any]]]) -> Turn:
+               history: dict[str, list[dict[str, Any]]],
+               effects: dict[str, Callable] | None = None) -> Turn:
     """一次模型回合：给上下文 → 收一个工具调用 → 交给世界裁。"""
     system = system_prompt(world, actor)
     blk = block(world, actor)
@@ -142,21 +203,31 @@ def agent_turn(world: World, log: EventLog, actor: str, provider: Any,
                 *history.get(actor, []),
                 {"role": "user", "content": context["turn"]}]
     started_at = world.clock
-    decision = provider.decide(messages, tool_specs())
-    receipt = submit(world, log, actor, decision.verb, dict(decision.args))
+    context["request_messages"] = copy.deepcopy(messages)
+    context["request_tools"] = tool_specs()
+    try:
+        decision = provider.decide(messages, context["request_tools"])
+    except (ProviderError, DecisionParseError) as exc:
+        exc.context = context
+        raise
+    receipt = submit(world, log, actor, decision.verb, dict(decision.args), effects=effects)
 
     result = ("；".join(receipt.texts) if receipt.ok
               else ("被打断了：" if receipt.interrupted else "没成：") + receipt.reason
               + ("\n" + "\n".join(receipt.hints) if receipt.hints else ""))
+    assistant = copy.deepcopy(decision.assistant_message) if decision.assistant_message else {
+        "role": "assistant", "content": None,
+        "tool_calls": [{"id": f"call_{len(log)}", "type": "function",
+                        "function": {"name": decision.verb,
+                                     "arguments": json.dumps(decision.args, ensure_ascii=False)}}]}
+    assistant["role"] = "assistant"
+    call_id = assistant["tool_calls"][0]["id"]
     history.setdefault(actor, []).extend([
         {"role": "user", "content": context["turn"]},
-        {"role": "assistant", "content": None,
-         "tool_calls": [{"id": f"call_{len(log)}", "type": "function",
-                         "function": {"name": decision.verb,
-                                      "arguments": json.dumps(decision.args, ensure_ascii=False)}}]},
-        {"role": "tool", "tool_call_id": f"call_{len(log)}", "content": result},
+        assistant,
+        {"role": "tool", "tool_call_id": call_id, "content": result},
     ])
-    # 只保留最近若干轮，避免上下文无限膨胀（M6 才做真正的记忆巩固）
-    history[actor] = history[actor][-8:]
+    # 保留三个完整事务；不能把 assistant/tool 消息切成孤儿。
+    history[actor] = history[actor][-9:]
     return Turn(actor=actor, at=started_at, decision=decision, receipt=receipt,
                 context=context, messages=len(messages))

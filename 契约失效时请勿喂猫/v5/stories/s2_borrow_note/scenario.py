@@ -130,7 +130,8 @@ def play(variant: str = "a", seed_path: Path = DEFAULT_SEED) -> Run:
 def summary(run: Run) -> dict[str, Any]:
     w = run.world
     marks = w.get("iou", "marks") or []
-    said = [r for r in run.receipts if r.ok and r.what == "speak"]
+    # The complete event prefix survives resume; in-memory receipts do not.
+    said = [e for e in run.log if e.kind == "intent" and e.what == "speak"]
     bing_memory = " ".join(text for _at, text in w.memory.get("bing", []))
     jia_memory = " ".join(text for _at, text in w.memory.get("jia", []))
     scripted = {

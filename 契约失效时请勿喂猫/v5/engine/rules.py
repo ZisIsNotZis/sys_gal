@@ -94,6 +94,12 @@ def _still_possible(world: World, rule: "Rule", ctx: Ctx) -> str | None:
         eid = ctx.args.get(name)
         if isinstance(eid, str) and eid not in world.entities:
             return "那样东西已经不在了"
+    # Reachability is checked by argument resolution, not necessarily rule.when
+    # (movement, for example, has no extra rule precondition).
+    checked = dict(ctx.args)
+    bad = _resolve_args(world, ctx.actor, ctx.verb, rule, checked)
+    if bad is not None:
+        return bad.reason
     return rule.when(ctx)
 
 
@@ -190,16 +196,18 @@ def submit(world: World, log: EventLog, actor: str, verb: str,
     atoms: list[dict[str, Any]] = list(rule.atoms(ctx))
     texts: list[str] = []
     for recipient, text in rule.render(ctx):
-        atoms.append({"op": "remember", "e": recipient, "at": world.clock, "v": text})
+        atoms.append({"op": "remember", "e": recipient, "at": finish if effects is not None else world.clock, "v": text})
         if recipient == actor:
             texts.append(text)
     if rule.cost:
-        atoms.append({"op": "clock", "to": world.clock + rule.cost})
+        atoms.append({"op": "clock", "to": finish})
     for atom in atoms:
         apply_atom(world, atom)
     event = Event(id=log.next_id(), at=started_at, kind="intent",
                   actor=actor, what=verb, atoms=tuple(atoms),
-                  note={"target": raw.get("target"), "digest_after": world.digest()})
+                  note={"target": raw.get("target"), "digest_after": world.digest(),
+                        **({"started_at": started_at, "finished_at": finish}
+                           if effects is not None else {})})
     log.append(event)
     return Receipt(True, verb, texts=texts, event=event)
 

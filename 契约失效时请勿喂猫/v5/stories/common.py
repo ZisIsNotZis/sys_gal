@@ -5,6 +5,7 @@
 
 from __future__ import annotations
 
+import json
 from typing import Any
 
 from engine.events import Event, EventLog
@@ -101,14 +102,24 @@ def context_view(run: Any) -> str:
              "每个动作前，这个角色实际拿到的全部上下文。",
              how, ""]
     for item in _turns(run):
-        stamp = clock_label(item["at"], run.world.date)
+        stamp = clock_label(item.get("started_at", item["at"]), run.world.date)
         actor = run.world.entities[item["actor"]].name
         mark = DECIDERS[item["decided_by"]]
         lines += [f"## `[{mark}]` {stamp} {actor}：{VERBS.get(item['verb'], item['verb'])} "
                   f"{item.get('target','')}", ""]
         if item["decided_by"] == "script":
             lines += [f"这一步由脚本指定（第 {item['step']} 步），不是他读了上文之后的决定。", ""]
-        lines += ["```", render_block(item["context"]), "```", ""]
+        # Earlier artifacts contain an after-action snapshot in `context`.
+        # The request's block is authoritative whenever the original is present.
+        prompt = item.get("prompt") or {}
+        before = prompt.get("block", item["context"])
+        lines += ["```", render_block(before), "```", ""]
+        request_messages = item.get("request_messages") or prompt.get("request_messages")
+        request_tools = item.get("request_tools") or prompt.get("request_tools")
+        if request_messages is not None:
+            lines += ["### 实际模型请求（含该角色保留的会话）", "", "```json",
+                      json.dumps({"messages": request_messages, "tools": request_tools},
+                                 ensure_ascii=False, indent=2), "```", ""]
         if item.get("raw"):
             lines.append(f"- 模型的工具调用：`{item['raw']}`")
         if item["ok"]:

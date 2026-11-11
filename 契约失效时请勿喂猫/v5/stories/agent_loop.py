@@ -13,11 +13,14 @@
 from __future__ import annotations
 
 import json
+import os
+import uuid
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Callable
 
-from engine.agent import ChatProvider, DecisionParseError, agent_turn
+from engine.agent import ChatProvider, DecisionParseError, ProviderError, agent_turn
+from engine.checkpoint import snapshot, restore
 from engine.core import World
 from engine.events import EventLog, dump_log
 from engine.rules import drain
@@ -41,6 +44,15 @@ class AgentRun:
     # 这一次运行的授权与账：谁批的、哪个模型、上限多少、最后花了多少 tokens、折多少钱。
     # 空着就是没有授权，也就是脚本局或 MockProvider 局——那种局面不该有钱的账。
     spend: dict[str, Any] = field(default_factory=dict)
+    history: dict[str, list[dict[str, Any]]] = field(default_factory=dict)
+    cursor: int = 0
+    status: str = "running"
+    failure: dict[str, Any] = field(default_factory=dict)
+    run_id: str = field(default_factory=lambda: uuid.uuid4().hex)
+    model: str = ""
+    order: tuple[str, ...] = ()
+    turns_each: int = 0
+    seed_path: str = ""
 
 
 def _charge(run: AgentRun, usage: dict[str, int]) -> bool:
@@ -70,79 +82,162 @@ def _charge(run: AgentRun, usage: dict[str, int]) -> bool:
 def play(model: str, *, seed_path: Path, order: tuple[str, ...],
          summary: Callable[[Any], dict[str, Any]], title: str,
          turns_each: int = 4, provider: Any | None = None,
-         spend: dict[str, Any] | None = None) -> AgentRun:
-    world = load(seed_path)
-    log = EventLog()
-    run = AgentRun(variant=f"agent-{model}", world=world, log=log, title=title,
-                   spend=dict(spend or {}))
-    llm = provider or ChatProvider(model=model)
-    history: dict[str, list[dict[str, Any]]] = {}
+         spend: dict[str, Any] | None = None, artifact_dir: Path | None = None,
+         resume_from: Path | None = None) -> AgentRun:
+    """Run bounded model turns; a failed request preserves the last causal state.
 
-    for round_no in range(turns_each):
-        if run.spend.get("stopped_by"):
+    artifact_dir is a new, exclusive run directory. With it, every completed turn
+    is checkpointed inside run.json. resume_from creates a NEW run that retains
+    the original world, event prefix, complete session transactions and cursor.
+    """
+    if not order or turns_each < 0:
+        raise ValueError("nonempty actor order and nonnegative turns_each required")
+    if resume_from is not None:
+        saved = json.loads(Path(resume_from).read_text(encoding="utf-8"))
+        cp = saved["checkpoint"]
+        if tuple(cp["order"]) != order or cp["model"] != model:
+            raise ValueError("resume model/order differ from checkpoint")
+        world, log = restore(cp["state"])
+        run = AgentRun(variant=f"agent-{model}", world=world, log=log, title=title,
+                       items=saved["items"], spend=dict(saved.get("spend", {})),
+                       history=cp["history"], cursor=cp["cursor"],
+                       messages=saved.get("sessions", []))
+        run.spend.pop("stopped_by", None)
+        run.failure = {"resumed_from": str(resume_from)}
+    else:
+        world = load(seed_path)
+        log = EventLog()
+        run = AgentRun(variant=f"agent-{model}", world=world, log=log, title=title,
+                       spend=dict(spend or {}))
+    run.model, run.order, run.turns_each = model, order, turns_each
+    run.seed_path = str(seed_path)
+    llm = provider
+    startup_error = None
+    if llm is None:
+        try:
+            llm = ChatProvider.from_env(model)
+        except ProviderError as exc:
+            startup_error = exc
+            class Unavailable:
+                def decide(self, messages, tools):
+                    raise startup_error
+            llm = Unavailable()
+    history = run.history
+    run.summary = summary(run)
+    if artifact_dir is not None:
+        write_artifacts(run, artifact_dir, title)
+    total = turns_each * len(order)
+    while run.cursor < total:
+        actor = order[run.cursor % len(order)]
+        for event in drain(world, log, EFFECTS):
+            run.items.append({"kind": "world", "at": event.at, "what": event.what,
+                              "perceived": [(a["e"], a["v"]) for a in event.atoms
+                                            if a.get("op") == "remember"]})
+        if world.flags.get("stopped"):
+            run.status = "world_endpoint"
             break
-        for actor in order:
-            if run.spend.get("stopped_by"):
+        step = run.cursor + 1
+        try:
+            event_start = len(log)
+            turn = agent_turn(world, log, actor, llm, history, effects=EFFECTS)
+        except (DecisionParseError, ProviderError) as exc:
+            context = getattr(exc, "context", {})
+            terminal = isinstance(exc, ProviderError)
+            reason = "provider 调用失败，重试预算耗尽" if terminal else "模型的工具调用无法解析"
+            run.items.append({
+                "kind": "turn", "at": world.clock, "actor": actor, "verb": "-",
+                "target": "", "to": "", "ok": False, "texts": [], "reason": reason,
+                "hints": [], "note": {}, "context": context.get("block", block(world, actor)),
+                "context_used": True, "decided_by": "agent", "step": step,
+                "raw": getattr(exc, "raw", ""), "latency": 0.0,
+                "prompt": context, "usage": getattr(exc, "usage", {}),
+                "request_messages": context.get("request_messages", []),
+                "request_tools": context.get("request_tools", []),
+            })
+            _charge(run, getattr(exc, "usage", {}))
+            if terminal:
+                run.status = "provider_failed"
+                run.failure = {"actor": actor, "step": step, "reason": str(exc)}
+                run.spend["stopped_by"] = "provider_failure"
                 break
-            for event in drain(world, log, EFFECTS):
-                run.items.append({"kind": "world", "at": event.at, "what": event.what,
-                                  "perceived": [(a["e"], a["v"]) for a in event.atoms
-                                                if a.get("op") == "remember"]})
-            step = round_no * len(order) + order.index(actor) + 1
-            try:
-                turn = agent_turn(world, log, actor, llm, history)
-            except DecisionParseError as exc:
-                run.items.append({
-                    "kind": "turn", "at": world.clock, "actor": actor, "verb": "-",
-                    "target": "", "to": "", "ok": False,
-                    "texts": [], "reason": "模型的工具调用无法解析", "hints": [],
-                    "note": {}, "context": block(world, actor), "context_used": True,
-                    "decided_by": "agent", "step": step,
-                    "raw": exc.raw, "latency": 0.0, "prompt": {}, "usage": {},
-                })
-                continue
+            run.cursor += 1
+        else:
+            # submit may have advanced through scheduled effects while the action
+            # was in flight. Preserve their event order before recording settlement.
+            for event in list(log)[event_start:]:
+                if event.kind == "world":
+                    run.items.append({"kind": "world", "at": event.at, "what": event.what,
+                                      "event_id": event.id,
+                                      "perceived": [(a["e"], a["v"]) for a in event.atoms
+                                                    if a.get("op") == "remember"]})
             run.receipts.append(turn.receipt)
             target = turn.receipt.event.note.get("target") if turn.receipt.event else None
             run.items.append({
-                "kind": "turn", "at": turn.at, "actor": actor,
-                "verb": turn.decision.verb,
+                "kind": "turn", "at": world.clock, "started_at": turn.at,
+                "finished_at": world.clock, "interrupted": turn.receipt.interrupted,
+                "actor": actor, "verb": turn.decision.verb,
                 "target": world.entities[target].name if target in world.entities
                           else str(turn.decision.args.get("target", "")),
                 "to": str(turn.decision.args.get("to", "")),
                 "ok": turn.receipt.ok, "texts": list(turn.receipt.texts),
                 "reason": turn.receipt.reason, "hints": list(turn.receipt.hints),
-                "note": turn.receipt.note,
-                "context": block(world, actor), "context_used": True,
-                "decided_by": "agent", "step": step,
-                "raw": turn.decision.raw,
-                "latency": turn.decision.latency,
-                "usage": dict(turn.decision.usage),
-                "prompt": turn.context,
+                "note": turn.receipt.note, "context": turn.context["block"],
+                "context_used": True, "decided_by": "agent", "step": step,
+                "raw": turn.decision.raw, "latency": turn.decision.latency,
+                "usage": dict(turn.decision.usage), "prompt": turn.context,
+                "request_messages": turn.context["request_messages"],
+                "request_tools": turn.context["request_tools"],
             })
             run.messages.append({"actor": actor, "at": turn.at,
-                                 "system": turn.context["system"],
-                                 "turn": turn.context["turn"],
-                                 "messages": turn.messages})
+                                 "request_messages": turn.context["request_messages"],
+                                 "request_tools": turn.context["request_tools"]})
+            run.cursor += 1
             if _charge(run, turn.decision.usage):
+                run.status = "spend_ceiling"
                 run.spend["stopped_by"] = "spend_ceiling"
+        run.summary = summary(run)
+        if artifact_dir is not None:
+            write_artifacts(run, artifact_dir, title, refresh=True)
+        if run.spend.get("stopped_by"):
+            break
+    if run.status == "running":
+        run.status = "turn_limit"
     run.summary = summary(run)
+    if artifact_dir is not None:
+        write_artifacts(run, artifact_dir, title, refresh=True)
     return run
 
 
-def write_artifacts(run: AgentRun, out: Path, transcript_title: str) -> Path:
-    """四个文件：故事视图、上下文审计、可重放账本、摘要（授权与账在摘要里）。
-
-    目录已由调用方算好（唯一）；`run.json` 的 `spend` 是这次运行自己的账，
-    授权、模型、上限与真实花掉的 tokens 都在里面。
-    """
-    out.mkdir(parents=True, exist_ok=False)
-    (out / "transcript.md").write_text(transcript(run, transcript_title), encoding="utf-8")
-    (out / "context.md").write_text(context_view(run), encoding="utf-8")
-    (out / "events.jsonl").write_text(dump_log(run.log), encoding="utf-8")
-    (out / "run.json").write_text(json.dumps({
-        "summary": run.summary,
-        "spend": run.spend,
-        "items": run.items,
-        "digest": run.world.digest(),
-    }, ensure_ascii=False, indent=1), encoding="utf-8")
+def write_artifacts(run: AgentRun, out: Path, transcript_title: str, *,
+                    refresh: bool = False) -> Path:
+    """Four audit artifacts; only their owning run may refresh a live directory."""
+    if not refresh:
+        out.mkdir(parents=True, exist_ok=False)
+    else:
+        prior = json.loads((out / "run.json").read_text(encoding="utf-8"))
+        if prior.get("run_id") != run.run_id:
+            raise FileExistsError("artifact directory belongs to another run")
+    payload = {
+        "run_id": run.run_id, "status": run.status, "failure": run.failure,
+        "summary": run.summary, "spend": run.spend, "items": run.items,
+        "digest": run.world.digest(), "sessions": run.messages,
+        "checkpoint": {"state": snapshot(run.world, run.log),
+                       "history": run.history, "cursor": run.cursor,
+                       "model": run.model, "order": list(run.order),
+                       "turns_each": run.turns_each, "seed_path": run.seed_path},
+    }
+    contents = {
+        "transcript.md": transcript(run, transcript_title),
+        "context.md": context_view(run),
+        "events.jsonl": dump_log(run.log),
+        "run.json": json.dumps(payload, ensure_ascii=False, indent=1),
+    }
+    # run.json commits last: it is the resumable, authoritative checkpoint.
+    for name, text in contents.items():
+        tmp = out / ("." + name + "." + uuid.uuid4().hex + ".tmp")
+        try:
+            tmp.write_text(text, encoding="utf-8")
+            os.replace(tmp, out / name)
+        finally:
+            tmp.unlink(missing_ok=True)
     return out

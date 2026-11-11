@@ -65,11 +65,11 @@ class PackTests(unittest.TestCase):
         self.bundle_home = self.stories / "s9_probe" / "runs"
         self.bundle_home.mkdir(parents=True)
         for name, text in BUNDLE.items():
-            (self.bundle_home / name).write_text(text, encoding="utf-8")
+            (self.bundle_home / name).write_bytes(text.encode("utf-8"))
         self.agent_home = self.bundle_home / "agent-20260101T000000-4242-mock"
         self.agent_home.mkdir()
         for name, text in AGENT.items():
-            (self.agent_home / name).write_text(text, encoding="utf-8")
+            (self.agent_home / name).write_bytes(text.encode("utf-8"))
 
     def tearDown(self):
         self.tmp.cleanup()

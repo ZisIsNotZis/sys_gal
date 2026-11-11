@@ -61,8 +61,14 @@ def check_imperatives(seed: dict[str, Any], story: str) -> list[str]:
 
 
 def check_destiny(seed: dict[str, Any], story: str) -> list[str]:
-    world = build(seed)
     problems = []
+    try:
+        world = build(seed)
+        known = set(world.entities)
+    except (ValueError, KeyError, TypeError) as exc:
+        problems.append(f"{story}: 种子不能加载：{exc}")
+        known = {row.get("id") for section in ("places", "people", "objects")
+                 for row in seed.get(section, [])}
     for item in seed.get("schedule", []) or []:
         effect = item["effect"]
         kind = effect.get("kind")
@@ -71,7 +77,7 @@ def check_destiny(seed: dict[str, Any], story: str) -> list[str]:
         if effect.get("actor") or effect.get("say") or effect.get("do"):
             problems.append(f"{story}: 排程里有人在替角色做决定：{effect}")
         place = effect.get("place")
-        if place is not None and place not in world.entities:
+        if place is not None and place not in known:
             problems.append(f"{story}: 排程指向不存在的地点「{place}」")
     return problems
 

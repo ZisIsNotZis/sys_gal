@@ -21,7 +21,7 @@ import yaml  # noqa: E402
 import library  # noqa: E402,F401
 from engine.render import STATE_RENDERERS, pairing_report  # noqa: E402
 from engine.rules import REGISTRY  # noqa: E402
-from engine.seed import entity_names, state_keys  # noqa: E402
+from engine.seed import entity_names, state_keys, validate_shape  # noqa: E402
 
 IMPERATIVE = ("让", "应当", "应该", "必须", "记得", "务必")
 
@@ -42,6 +42,11 @@ def check_seed_shape(fails: list[str], warns: list[str]) -> None:
     for path in seed_files():
         seed = yaml.safe_load(path.read_text(encoding="utf-8"))
         story = path.parent.name
+        try:
+            validate_shape(seed)
+        except (ValueError, KeyError, TypeError) as exc:
+            fails.append(f"{story}: {exc}")
+            continue
         for section in ("places", "people", "objects"):
             for row in seed.get(section, []):
                 if row["id"] in RESERVED:
