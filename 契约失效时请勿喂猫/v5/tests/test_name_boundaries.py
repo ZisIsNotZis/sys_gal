@@ -225,6 +225,48 @@ class NameBoundaryTests(unittest.TestCase):
         self.assertEqual(w.get('listener','address_book'),self.w.get('listener','address_book'))
         self.assertEqual(replay(lambda:build(self.data),log).digest(),w.digest())
 
+    def test_unknown_hidden_name_or_code_alias_cannot_locate_a_body(self):
+        self.data=seed()
+        person=next(p for p in self.data['people'] if p['id']=='speaker')
+        person['prose']='灰夹克，袖口卷着'
+        person['aliases']=['隐藏姓名','内部暗号','灰夹克']
+        self.w=build(self.data);self.log=EventLog()
+        for hidden in ('隐藏姓名','内部暗号'):
+            with self.subTest(hidden=hidden):
+                before=self.w.digest()
+                result=submit(self.w,self.log,'listener','hail',{'who':hidden,'text':'等等。'})
+                self.assertFalse(result.ok)
+                self.assertEqual(self.w.digest(),before)
+        visible=submit(self.w,self.log,'listener','hail',{'who':'灰夹克','text':'等等。'})
+        self.assertTrue(visible.ok,visible.reason)
+        self.assertNotIn('speaker',self.w.knowledge['listener'])
+        self.assert_replay()
+
+    def test_known_alias_and_actually_heard_name_claim_are_still_usable_for_hail(self):
+        self.data=seed(known=True)
+        next(p for p in self.data['people'] if p['id']=='speaker')['aliases']=['既有称呼']
+        self.w=build(self.data);self.log=EventLog()
+        self.assertTrue(submit(self.w,self.log,'listener','hail',{'who':'既有称呼','text':'等等。'}).ok)
+        self.assert_replay()
+        self.data=seed();self.w=build(self.data);self.log=EventLog()
+        self.assertTrue(self.introduce('我叫许宁，校报的。').ok)
+        self.assertTrue(submit(self.w,self.log,'listener','hail',{'who':'许宁','text':'等等。'}).ok)
+        self.assertNotIn('speaker',self.w.knowledge['listener'])
+        self.assert_replay()
+
+    def test_unknown_old_visual_alias_does_not_override_current_presentation(self):
+        self.data=seed()
+        person=next(p for p in self.data['people'] if p['id']=='speaker')
+        person['aliases']=['灰夹克']
+        person['state']={'presentation_prose':'穿黑外套的人'}
+        self.w=build(self.data);self.log=EventLog()
+        before=self.w.digest()
+        old=submit(self.w,self.log,'listener','hail',{'who':'灰夹克','text':'等等。'})
+        self.assertFalse(old.ok)
+        self.assertEqual(self.w.digest(),before)
+        self.assertTrue(submit(self.w,self.log,'listener','hail',{'who':'黑外套','text':'等等。'}).ok)
+        self.assert_replay()
+
     def test_object_ambiguity_keeps_legacy_deterministic_note(self):
         result=resolve(self.w,'listener','纸条')
         self.assertTrue(result.ok)

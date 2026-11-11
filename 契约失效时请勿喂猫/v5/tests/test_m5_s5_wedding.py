@@ -178,9 +178,9 @@ class AnonymousReferenceTests(unittest.TestCase):
         self.assertFalse(by_id.ok)
         # 衣着叫得动
         by_looks = submit(world, log, "bride", "hail",
-                          {"who": "穿灰夹克的男人", "text": "你就是陈明？"})
+                          {"who": "灰夹克", "text": "你就是陈明？"})
         self.assertTrue(by_looks.ok, by_looks.reason)
-        self.assertEqual(resolve_looks(world, "bride", "穿灰夹克的男人"), STRANGER_ID)
+        self.assertEqual(resolve_looks(world, "bride", "灰夹克"), STRANGER_ID)
         self.assertIsNone(resolve_looks(world, "bride", "stranger"))
 
     def test_private_self_report_only_binds_a_claimed_label_for_the_actual_listener(self):
@@ -200,7 +200,7 @@ class AnonymousReferenceTests(unittest.TestCase):
         world = load(DEFAULT_SEED)
         before = list(world.knowledge["bride"])
         result = submit(world, EventLog(), "bride", "hail",
-                        {"who": "穿灰夹克的男人", "text": "你就是陈明？"})
+                        {"who": "灰夹克", "text": "你就是陈明？"})
         self.assertTrue(result.ok)
         self.assertEqual(world.knowledge["bride"], before)
         self.assertFalse(resolve(world, "bride", EXTRA_NAME).ok)

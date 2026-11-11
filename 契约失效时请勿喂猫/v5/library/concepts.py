@@ -837,7 +837,7 @@ def _look_candidates(world: World, actor: str, ref: str) -> list[str]:
         known = eid in world.knowledge.get(actor, [])
         text = effective_prose(world, eid) + (f" {ent.name}" if known else "")
         labels = [label for row in heard_name_claims(world, actor, eid) for label in claimed_address_forms(row)]
-        aliases = [a for a in ent.aliases if known or a not in (ent.name, ent.id)]
+        aliases = ent.aliases if known else ()
         if ref in text or ref in labels or any(ref in a for a in aliases):
             hits.append(eid)
     return sorted(hits)
