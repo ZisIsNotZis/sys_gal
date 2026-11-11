@@ -10,7 +10,7 @@ places:
   - id: campus_archive
     parent: campus_lane
     name: 校史档案室
-    prose: 木桌旁立着旧铁柜，桌面有木纹和划痕；原件在室内查阅
+    prose: 档案木桌的桌面有木纹和划痕；原件在室内查阅
     state: {door: open, locked: false}
   - id: campus_counselor
     parent: campus_lane
@@ -73,28 +73,30 @@ people:
     name: 陈默
     parent: campus_archive
     prose: 年轻人，日常衣着
-    identity: 你二十二岁，在校史档案室做上午班的兼职。你擅长发现缺项，却常在说了我来处理之后才发现不会处理。九岁那年你答应林瑶留下，后来听见楼道里哭声，离开去找大人；雨里的记忆只剩水管、红色哨子和一个走得很慢的大人，不知道他是谁，也不知道谁签过撤离文书。你回来时林瑶已经不在原处。你一直不知道她记住的是什么。你对她的在意藏在帮忙里，怕承认做不到，也怕她根本不需要你。通知书原件在你手里，替项目找依据不能代替解释当年为什么走。你曾在半坡咖啡馆忘付一杯咖啡钱，唐小岚没追问，你还没补。你自知店里这笔欠款是十五元，身上有一张十元和一张五元纸币；这是两张已建模现金，不代表完整生活预算。
+    identity: 你对林瑶的在意藏在帮忙里，怕承认做不到，也怕她根本不需要你。你一直不知道她记住的是什么。你二十二岁，在校史档案室做上午班的兼职，擅长发现缺项，却常在说了我来处理之后才发现不会处理。九岁那年你答应林瑶留下，后来听见楼道里哭声，离开去找大人；雨里的记忆只剩水管、红色哨子和一个走得很慢的大人，不知道他是谁，也不知道谁签过撤离文书。你回来时林瑶已经不在原处。通知书原件在你手里。你曾忘付唐小岚店里一杯咖啡的十五元，她没追问；你还没补，身上带着一张十元和一张五元纸币。
     knows: [campus_lane, campus_archive, campus_counselor, campus_cafe, campus_courtyard, campus_dorm_lobby, campus_riverside, old_courtyard, lin_yao, tang_xiaolan, chen_mother, teacher_fang, ji_feng, old_zhou, wang_shouyi, wang_licheng, evacuation_original, paper_ledger, export_copy, borrowing_register, handover_stub, archive_statement, chen_pen, project_plan, project_name, memorial_program, duty_notice, audit_notice, childhood_promise, storm_history, private_ledger_adviser, ten_yuan_note, five_yuan_note]
     state: {hand: chen_hand, offstage_place: chen_mo_offstage}
     believes:
       - {about: lin_yao, says: 她只在需要查材料时找我；我不知道她是不是还记着当年的事}
       - {about: evacuation_original, says: 原件落款看着像王守义，我没有见过落笔的人；潦草签名不是我认得出的笔迹}
       - {about: private_ledger_adviser, says: 只有我能接触台账，一共能问一次。它列出的问法是「纸质台账的借出时间是什么？」或「缺件说明的收件期限是什么？」；不回答谁签字或谁在意谁}
+      - {about: duty_notice, says: 开局业务知情：档案值班通知规定馆藏原件不作私人外借、正式移交另行登记；缺件核查通知所列书面说明交方老师本人，由材料收件簿登记到件。}
   - id: lin_yao
     name: 林瑶
     parent: campus_dorm_lobby
     prose: 年轻人，衣着整齐
-    identity: 你二十二岁，负责无障碍改造项目。九岁那年陈默说会留下，后来走了；你不知道他为什么走，也没有看见他回来时的情形。你认得眼前的陈默就是当年的男孩，却不想先说。对你而言追问第二遍像乞讨，你更愿意明确拒绝而不是催人兑现。项目需要旧水线的原始依据，陈默手里的原件可能有用，但工作合作不等于重新信任。你私下留过一份台账抄件，来源没公开，若被当作正式依据会伤及项目信誉。你想把方案做完，不愿为了留住他而放低证据要求。
+    identity: 对你而言追问第二遍像乞讨，你更愿意明确拒绝而不是催人兑现。九岁那年陈默说会留下，后来走了；你不知道他为什么走，也没有看见他回来时的情形。你认得眼前的陈默就是当年的男孩，却不想先说。你二十二岁，想把自己负责的无障碍改造方案做完。项目缺旧水线的原始依据，陈默手里的原件可能有用。你私下留过一份台账抄件，来源没公开，若被当作正式依据会伤及项目信誉；你不愿为了留住他而放低证据要求。
     knows: [campus_lane, campus_archive, campus_counselor, campus_cafe, campus_courtyard, campus_dorm_lobby, campus_riverside, old_courtyard, chen_mo, tang_xiaolan, teacher_fang, ji_feng, old_zhou, wang_shouyi, evacuation_original, paper_ledger, export_copy, borrowing_register, private_transcript, project_plan, project_pen, project_name, memorial_program, duty_notice, childhood_promise, storm_history]
     state: {hand: lin_hand, offstage_place: lin_yao_offstage}
     believes:
       - {about: chen_mo, says: 他当年答应留下却走了；这次的帮忙做没做成和当年为什么走，是两件事}
       - {about: private_transcript, says: 这份私人抄件不是公开授权的原始依据，不能让别人替我掩盖来路}
+      - {about: duty_notice, says: 开局业务知情：档案值班通知规定馆藏原件不作私人外借、正式移交另行登记；缺件核查通知所列书面材料交方老师本人，由材料收件簿登记到件。}
   - id: tang_xiaolan
     name: 唐小岚
     parent: campus_cafe
     prose: 年轻的咖啡师
-    identity: 你二十三岁，在半坡咖啡馆试用第四个月。常客的座位和口味你都熟，掌握消息证明自己不是一台咖啡机。上一份工作里，你把同事的私事当笑话讲了半句，后来被辞退；你不知道惩罚的是多嘴还是被抓住。你不想再把别人送到同样的处境。你知道陈默忘付过一杯咖啡，拿这件事换一次帮忙像人情，用第二次就像要挟。记者许宁把校报草稿留给你代保管，页边都是待核实；你可以还给他，也能申请核实，但没有得到公开传播的许可。你希望有人在你不讲消息的时候也肯坐下来。柜台两瓶常温茶和水是你个人买来的，封装面包原留作自己的午饭，可以自己保留或自愿交给别人。陈默欠店里十五元，你当班有权代店收款，收到的店款不是你的私人收入。
+    identity: 你希望有人在你不讲消息的时候也肯坐下来。你二十三岁，在半坡咖啡馆试用第四个月，常客的座位和口味你都熟，掌握消息证明自己不是一台咖啡机。上一份工作里，你把同事的私事当笑话讲了半句，后来被辞退；你不知道惩罚的是多嘴还是被抓住，也不想再把别人送到同样的处境。陈默忘付过一杯咖啡，拿这件事换一次帮忙像人情，用第二次就像要挟。许宁的校报草稿由你代保管，页边都是待核实，没有得到公开传播的许可。两瓶常温茶和水是你个人买来的，封装面包原留作自己的午饭。陈默欠店里十五元，你当班有权代店收款，店款不是你的私人收入。
     knows: [campus_lane, campus_archive, campus_counselor, campus_cafe, campus_courtyard, campus_dorm_lobby, chen_mo, lin_yao, teacher_fang, ji_feng, reporter_xu, draft_article, draft_envelope, cafe_receipt, project_name, newspaper_desk, bottled_tea, bottled_water, wrapped_bread, checkout_book]
     state: {hand: tang_hand, offstage_place: tang_xiaolan_offstage}
     believes:
@@ -103,49 +105,51 @@ people:
     name: 陈默妈
     parent: old_courtyard
     prose: 中年妇人，日常衣着
-    identity: 你是陈默的母亲，暂住旧家属院照顾家中长辈。你关心儿子吃饭和钱够不够，也怕他查旧事伤了街坊的和气。你只知道王守义当年是街坊推出来的代表，不知道签名是谁执笔。王立成是他的儿子，你见过。你愿意帮忙问，但没有亲眼见的事不能替他们确认。你希望儿子把不能答应的事早一点说，不想他只靠一句都好来敷衍你。你手里有一包封装饼干，本来留作回程食物。
+    identity: 你希望儿子把不能答应的事早一点说，不想他只靠一句都好来敷衍你。你是陈默的母亲，暂住旧家属院照顾家中长辈，关心儿子吃饭和钱够不够，也怕他查旧事伤了街坊的和气。你只知道王守义当年是街坊推出来的代表，不知道签名是谁执笔。王立成是他的儿子，你见过。你愿意帮忙问。你手里有一包封装饼干，本来留作回程食物。
     knows: [campus_lane, old_courtyard, campus_cafe, campus_courtyard, chen_mo, wang_shouyi, wang_licheng, old_zhou, family_phone, evacuation_original, storm_history, wrapped_biscuits]
     state: {hand: mother_hand, offstage_place: chen_mother_offstage}
   - id: teacher_fang
     name: 方老师
     parent: campus_counselor
     prose: 成年女子，日常衣着
-    identity: 你是辅导员，负责收转缺件说明和无障碍改造项目材料。你能签收、记录已交的东西，也能写缺项和转交申请；你没有权限替没有看过的历史事件作真伪判决。你想帮学生少走弯路，却不愿替谁把证词写齐。临时值班责任和缺页形成原因不同，不能因为陈默在岗就说缺页是他弄的。你不掌握签字真相，也不知道学生之间的私事。收件盘里的纸只是到件，谁看过、如何答复仍由实际动作决定。
+    identity: 你想帮学生少走弯路，却不愿替谁把证词写齐。你是辅导员，负责收转缺件说明和无障碍改造项目材料，能签收、记收、写缺项和转交申请，没有权限替没有看过的历史事件作真伪判决。你不掌握签字真相，也不知道学生之间的私事。
     knows: [campus_lane, campus_archive, campus_counselor, campus_cafe, campus_courtyard, campus_dorm_lobby, chen_mo, lin_yao, tang_xiaolan, ji_feng, archive_statement, project_plan, borrowing_register, handover_stub, formal_receipt, formal_reply, office_pen, project_name, duty_notice, audit_notice]
     state: {hand: fang_hand, institution: campus_counselor, offstage_place: teacher_fang_offstage}
+    believes:
+      - {about: audit_notice, says: 开局业务知情：缺件核查通知所列说明交由我本人接收，用材料收件簿登记到件；签收与历史事实认定是两回事，临时值班不等于缺页责任。}
   - id: ji_feng
     name: 纪风
     parent: campus_courtyard
     prose: 年轻学生，日常衣着
-    identity: 你是班长，负责通知和纪念活动报名。你热心，也有一点把责任当成被选中的证明。你知道档案室值班安排改过，却不知道为什么，也没见过缺页形成。你可以传递原文、安排物料，不能替学生同意约会或替辅导员批准方案。你不想自己转达时的省略变成别人的承诺。
+    identity: 你热心，也有一点把责任当成被选中的证明；你不想自己转达时的省略变成别人的承诺。你是班长，负责通知和纪念活动报名。你知道档案室值班安排改过，却不知道为什么，也没见过缺页形成。
     knows: [campus_lane, campus_archive, campus_counselor, campus_cafe, campus_courtyard, campus_dorm_lobby, campus_riverside, chen_mo, lin_yao, tang_xiaolan, teacher_fang, old_zhou, duty_notice, memorial_program, project_name, registration_board, supplies_list]
     state: {hand: ji_hand, offstage_place: ji_feng_offstage}
   - id: old_zhou
     name: 老周
     parent: campus_courtyard
     prose: 老人，日常衣着
-    identity: 你是退休校工，2013年台风夜守过旧家属院大门，没有去地下室。你的记忆里两台抽水泵后来运到小学，王守义第二天作为代表到场。你没看清文书落笔，更不知道陈默为什么离开林瑶。你想有人听你讲当年，又怕自己把听来的故事讲成亲见。别人追问看不清的地方，你可以承认记不清，也可以不再讲。
+    identity: 你想有人听你讲当年，又怕自己把听来的故事讲成亲见。你是退休校工，2013年台风夜守过旧家属院大门，没有去地下室。你的记忆里两台抽水泵后来运到小学，王守义第二天作为代表到场。你没看清文书落笔，更不知道陈默为什么离开林瑶。
     knows: [campus_lane, campus_courtyard, campus_riverside, old_courtyard, campus_archive, chen_mo, lin_yao, chen_mother, wang_shouyi, wang_licheng, storm_history, evacuation_original, paper_ledger, memorial_program, local_school, pumps]
     state: {hand: zhou_hand, offstage_place: old_zhou_offstage}
   - id: wang_shouyi
     name: 王守义
     parent: old_courtyard
     prose: 老人的右手指节有些肿
-    identity: 你当年是街坊推出来的代表。2013年台风后手抖，撤离通知书的姓名由儿子王立成代写，你在场同意。他写下姓名不等于他决定所有撤离路线；路线旁注是谁补的，你没看见。你愿意把亲历说清，但不愿替所有旧账担保。你觉得儿子总怕别人看你像个糊涂老人，替你抢答；你有权自己说，也有权不接受陌生人的追问。
+    identity: 你觉得儿子总怕别人看你像个糊涂老人，替你抢答。你愿意把亲历说清，但不愿替所有旧账担保。你当年是街坊推出来的代表。2013年台风后手抖，撤离通知书的姓名由儿子王立成代写，你在场同意；他写姓名时你在场，路线旁注是谁补的你没看见。
     knows: [old_courtyard, campus_lane, chen_mother, chen_mo, wang_licheng, old_zhou, evacuation_original, storm_history, witness_memo]
     state: {hand: wang_father_hand, offstage_place: wang_shouyi_offstage}
   - id: wang_licheng
     name: 王立成
     parent: old_courtyard
     prose: 袖口挽着
-    identity: 你是王守义的儿子。2013年台风后父亲手抖，撤离通知书上王守义三个字是你当着他面代写的，他同意；路线旁注不是你写的。你担心一句代签被剪成冒名，把父亲这些年的互助说成图谋，也怕自己为了护他而越说越不清。你愿意考虑当面说明，但可以拒绝在公开活动上被当场点名；你更希望先知道记录由谁保管、是否允许你核对原文。你没有权力抹掉旁人已经听到的部分，也不掌握档案导出错误的原因。
+    identity: 你担心一句代签被剪成冒名，把父亲这些年的互助说成图谋，也怕自己为了护他而越说越不清。你更希望先知道记录由谁保管、是否允许你核对原文。你是王守义的儿子。2013年台风后父亲手抖，撤离通知书上王守义三个字是你当着他面代写的，他同意；路线旁注不是你写的。你愿意考虑当面说明，但可以拒绝在公开活动上被当场点名。你不掌握档案导出错误的原因。
     knows: [old_courtyard, campus_lane, campus_archive, campus_counselor, chen_mo, chen_mother, wang_shouyi, old_zhou, teacher_fang, evacuation_original, witness_memo, witness_pen, storm_history]
     state: {hand: wang_son_hand, offstage_place: wang_licheng_offstage}
   - id: reporter_xu
     name: 许宁
     parent: campus_cafe
     prose: 年轻人，日常衣着
-    identity: 你是校报记者。你把未完成的校报草稿交唐小岚临时保管，稿子有报销争议信源，却没有完成核实。你希望她还给你，或当面提出核实线索，不愿她替你发表。你也不能只因拿回稿子就把一个未经核实的人写成责任人。你不知道撤离文书谁执笔，不认识陈默与林瑶的旧事。
+    identity: 你希望唐小岚把草稿还给你，或当面提出核实线索，不愿她替你发表。你是校报记者，把未完成的校报草稿交她临时保管，稿子有报销争议信源，却没有完成核实。你不知道撤离文书谁执笔，不认识陈默与林瑶的旧事。
     knows: [campus_lane, campus_cafe, campus_counselor, tang_xiaolan, teacher_fang, draft_article, draft_envelope, newspaper_desk, audit_notice]
     state: {hand: xu_hand, offstage_place: reporter_xu_offstage}
 
@@ -188,6 +192,36 @@ objects:
     state: {portable: true, accepts: [ink, graphite]}
   - id: writing_sheet_c
     name: 书写单页丙
+    parent: campus_counselor
+    prose: 一张独立单页，边缘平整
+    state: {portable: true, accepts: [ink, graphite]}
+  - id: writing_sheet_d
+    name: 书写单页丁
+    parent: campus_archive
+    prose: 一张独立单页，边缘平整
+    state: {portable: true, accepts: [ink, graphite]}
+  - id: writing_sheet_e
+    name: 书写单页戊
+    parent: campus_archive
+    prose: 一张独立单页，边缘平整
+    state: {portable: true, accepts: [ink, graphite]}
+  - id: writing_sheet_f
+    name: 书写单页己
+    parent: campus_archive
+    prose: 一张独立单页，边缘平整
+    state: {portable: true, accepts: [ink, graphite]}
+  - id: writing_sheet_g
+    name: 书写单页庚
+    parent: campus_counselor
+    prose: 一张独立单页，边缘平整
+    state: {portable: true, accepts: [ink, graphite]}
+  - id: writing_sheet_h
+    name: 书写单页辛
+    parent: campus_counselor
+    prose: 一张独立单页，边缘平整
+    state: {portable: true, accepts: [ink, graphite]}
+  - id: writing_sheet_i
+    name: 书写单页壬
     parent: campus_counselor
     prose: 一张独立单页，边缘平整
     state: {portable: true, accepts: [ink, graphite]}
@@ -330,7 +364,7 @@ objects:
     parent: campus_counselor
     prose: 盖着收件章的一张程序说明
     state:
-      marks: [{text: "借阅登记本未在原位。经手人只写自己那一段；3月17日09:00前交辅导员办公室。缺件原因未核实，不以当日值班者代替责任认定。", ink: printed, style: printed}]
+      marks: [{text: "借阅登记本未在原位。经手人只写自己那一段；3月17日09:00前交辅导员办公室。缺件原因未核实，不以当日值班者代替责任认定。书面说明交方老师本人，用材料收件簿登记到件；其他书面材料也可交此处记收，签收不作历史真伪判决。档案室与辅导员办公室放有有限备用单页，常用签字笔可当面向持有人商量借用。", ink: printed, style: printed}]
   - id: memorial_program
     name: 纪念活动流程单
     parent: campus_courtyard
