@@ -54,7 +54,8 @@ def system_prompt(world: World, actor: str) -> str:
     place = world.entities[here].name if here else "某处"
     verbs = "、".join(f"{REGISTRY[v].label or v}（{v}）" for v in sorted(REGISTRY))
     return (
-        f"{ent.identity or ent.prose}\n\n"
+        f"【开局经历与当时处境】{ent.identity or ent.prose}\n"
+        "这段背景不是当前持有、已完成动作或后来获知情况的更新；此刻状态以动态感知为准。\n\n"
         f"你现在在{place}。你只知道你看见过、听见过、或者本来就相信的事："
         "纸上的字要读才知道写了什么，别人的东西要拿才知道是什么，"
         "不知道的就是不知道，世界不会替你补。\n\n"

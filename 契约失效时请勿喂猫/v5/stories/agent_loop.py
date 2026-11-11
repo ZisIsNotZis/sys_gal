@@ -47,6 +47,7 @@ class AgentRun:
     # 空着就是没有授权，也就是脚本局或 MockProvider 局——那种局面不该有钱的账。
     spend: dict[str, Any] = field(default_factory=dict)
     history: dict[str, list[dict[str, Any]]] = field(default_factory=dict)
+    perception_cursors: dict[str, int] = field(default_factory=dict)
     cursor: int = 0
     status: str = "running"
     failure: dict[str, Any] = field(default_factory=dict)
@@ -110,6 +111,7 @@ def play(model: str, *, seed_path: Path, order: tuple[str, ...],
         run = AgentRun(variant=f"agent-{model}", world=world, log=log, title=title,
                        items=saved["items"], spend=dict(saved.get("spend", {})),
                        history=cp["history"], cursor=cp["cursor"],
+                       perception_cursors=copy.deepcopy(cp.get("perception_cursors", {})),
                        messages=saved.get("sessions", []),
                        scheduler=saved.get("checkpoint", {}).get("scheduler", {}),
                        scheduler_log=saved.get("scheduler_log", []),
@@ -121,6 +123,15 @@ def play(model: str, *, seed_path: Path, order: tuple[str, ...],
         log = EventLog()
         run = AgentRun(variant=f"agent-{model}", world=world, log=log, title=title,
                        spend=dict(spend or {}))
+    missing_cursors = [actor for actor in order if actor not in run.perception_cursors]
+    for actor in missing_cursors:
+        run.perception_cursors[actor] = 0
+    if resume_from is not None and missing_cursors:
+        run.scheduler_log.append({"at": world.clock, "kind": "legacy_perception_backfill",
+                                  "actors": missing_cursors, "from_memory_index": 0})
+    for actor, cursor in run.perception_cursors.items():
+        if type(cursor) is not int or not 0 <= cursor <= len(world.memory.get(actor, [])):
+            raise ValueError("invalid saved perception cursor")
     if presentation_repair is not None:
         if resume_from is None:
             raise ValueError("presentation repair requires an existing causal checkpoint")
@@ -226,11 +237,13 @@ def play(model: str, *, seed_path: Path, order: tuple[str, ...],
             actor = order[run.cursor % len(order)]
         started_at = world.clock
         step = run.cursor + 1
+        memory_count_before = len(world.memory.get(actor, []))
+        n_recent = max(6, memory_count_before - run.perception_cursors[actor])
         try:
             event_start = len(log)
             capability = scheduler_enabled.set(time_aware)
             try:
-                turn = agent_turn(world, log, actor, llm, history, effects=EFFECTS)
+                turn = agent_turn(world, log, actor, llm, history, effects=EFFECTS, n_recent=n_recent)
             finally:
                 scheduler_enabled.reset(capability)
         except (DecisionParseError, ProviderError) as exc:
@@ -253,8 +266,14 @@ def play(model: str, *, seed_path: Path, order: tuple[str, ...],
                 run.failure = {"actor": actor, "step": step, "reason": str(exc)}
                 run.spend["stopped_by"] = "provider_failure"
                 break
+            # A parse rejection still contains a model response to this request;
+            # a provider failure above does not prove the input was exposed.
+            run.perception_cursors[actor] = memory_count_before
             run.cursor += 1
         else:
+            # Mark only the pre-request prefix. The action's own new receipt and
+            # any in-flight world deliveries remain unread for the next request.
+            run.perception_cursors[actor] = memory_count_before
             # submit may have advanced through scheduled effects while the action
             # was in flight. Preserve their event order before recording settlement.
             for event in list(log)[event_start:]:
@@ -343,6 +362,7 @@ def write_artifacts(run: AgentRun, out: Path, transcript_title: str, *,
         "scheduler_log": run.scheduler_log, "provenance": run.provenance,
         "checkpoint": {"state": snapshot(run.world, run.log),
                        "history": run.history, "cursor": run.cursor,
+                       "perception_cursors": run.perception_cursors,
                        "model": run.model, "order": list(run.order),
                        "turns_each": run.turns_each, "seed_path": run.seed_path,
                        "scheduler": run.scheduler, "until_clock": run.until_clock},

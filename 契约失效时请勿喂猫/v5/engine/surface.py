@@ -136,7 +136,7 @@ def render_block(ctx: dict[str, Any]) -> str:
     g = ctx["glance"]
     lines = [f"【此刻】{g['time']} · {g['place']}"]
     if g["self"]:
-        lines.append(f"【你】{g['self']}")
+        lines.append(f"【开局经历与当时处境】{g['self']}")
     if g["here"]:
         lines.append("【眼前】" + "；".join(g["here"]))
     if g["hands"]:

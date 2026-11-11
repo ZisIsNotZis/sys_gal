@@ -18,8 +18,8 @@ from typing import Any, Callable
 
 from .core import World
 from .events import EventLog
-from .prompt import system_prompt, tool_specs, turn_message
-from .surface import block
+from .prompt import system_prompt, tool_specs
+from .surface import block, render_block
 from .rules import Receipt, submit
 
 
@@ -244,11 +244,11 @@ def _remember_transaction(history: dict[str, list[dict[str, Any]]], actor: str,
 
 def agent_turn(world: World, log: EventLog, actor: str, provider: Any,
                history: dict[str, list[dict[str, Any]]],
-               effects: dict[str, Callable] | None = None) -> Turn:
+               effects: dict[str, Callable] | None = None, n_recent: int = 6) -> Turn:
     """一次模型回合：给上下文 → 收一个工具调用 → 交给世界裁。"""
     system = system_prompt(world, actor)
-    blk = block(world, actor)
-    context = {"system": system, "turn": turn_message(world, actor), "block": blk}
+    blk = block(world, actor, n_recent)
+    context = {"system": system, "turn": render_block(blk), "block": blk}
     messages = [{"role": "system", "content": system},
                 *history.get(actor, []),
                 {"role": "user", "content": context["turn"]}]
