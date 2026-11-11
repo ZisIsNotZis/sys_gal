@@ -231,7 +231,7 @@ objects:
     name: 咖啡渍记事本
     parent: tang_xiaolan
     prose: 封皮有咖啡渍，带着松紧带
-    state: {portable: true, closed: true}
+    state: {portable: true, closed: true, accepts: [ink], marks: []}
   - {id: chen_pen, name: 裂帽签字笔, parent: chen_mo, prose: 笔帽上有一道裂纹, state: {portable: true, implement: ink}}
   - {id: project_pen, name: 圆点签字笔, parent: lin_yao, prose: 笔杆上贴着小小的圆点, state: {portable: true, implement: ink}}
   - {id: office_pen, name: 收件签字笔, parent: teacher_fang, prose: 普通的黑色签字笔, state: {portable: true, implement: ink}}

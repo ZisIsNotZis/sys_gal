@@ -23,6 +23,21 @@ from stories.s7_campus_12d.scenario import (
 
 
 class CampusSeedTests(unittest.TestCase):
+    def test_lent_notebook_can_actually_receive_the_borrowers_own_writing(self):
+        w, log = load(DEFAULT_SEED), EventLog()
+        for place in ("校区街口", "半坡咖啡馆"):
+            self.assertTrue(submit(w, log, "lin_yao", "move", {"target": place}).ok)
+        self.assertTrue(submit(w, log, "tang_xiaolan", "open", {"target": "咖啡渍记事本"}).ok)
+        self.assertTrue(submit(w, log, "tang_xiaolan", "give", {
+            "target": "咖啡渍记事本", "to": "林瑶"}).ok)
+        text = "这页只记我自己今天实际查过的材料。"
+        self.assertTrue(submit(w, log, "lin_yao", "write", {
+            "target": "咖啡渍记事本", "text": text}).ok)
+        self.assertEqual(w.container("tang_notebook"), "lin_yao")
+        self.assertEqual(w.get("tang_notebook", "marks")[-1]["text"], text)
+        self.assertNotIn(text, " ".join(glance(w, "tang_xiaolan")["here"]))
+        self.assertEqual(replay(lambda: load(DEFAULT_SEED), log).digest(), w.digest())
+
     def test_written_paper_glance_never_repeats_initial_blank_or_exposes_content(self):
         for actor, eid in (("chen_mo", "archive_statement"), ("wang_licheng", "witness_memo"),
                            ("lin_yao", "revision_sheet"), ("teacher_fang", "formal_reply"),

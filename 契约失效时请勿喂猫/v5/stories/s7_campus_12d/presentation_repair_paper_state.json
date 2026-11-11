@@ -1,0 +1,75 @@
+{
+  "reason": "修正会被合法书写、开闭与转移推翻的初始状态描述；正文、归属与旧感知均原样保留",
+  "changes": [
+    {
+      "entity": "paper_ledger",
+      "before": "旧铁柜里的一本纸册，摊开的那页有折痕",
+      "after": "一本纸册，纸页有折痕"
+    },
+    {
+      "entity": "lin_folder",
+      "before": "深蓝色文件夹，扣子扣着",
+      "after": "深蓝色文件夹"
+    },
+    {
+      "entity": "project_plan",
+      "before": "几页订在一起的方案，空白的附件栏折了一个角",
+      "after": "几页订在一起的方案，附件页折了一个角"
+    },
+    {
+      "entity": "archive_statement",
+      "before": "一页空白说明纸，右上角印着档案室经手栏",
+      "after": "一页说明纸，右上角印着档案室经手栏"
+    },
+    {
+      "entity": "witness_memo",
+      "before": "一页空白横格纸，没有正文或要求签字的文字；纸上没有委托或送件人的记载",
+      "after": "一页横格纸"
+    },
+    {
+      "entity": "formal_receipt",
+      "before": "一本钉在桌角的收件簿，日期栏是空的",
+      "after": "一本钉在桌角的收件簿，预印着日期与材料栏目"
+    },
+    {
+      "entity": "formal_reply",
+      "before": "一页未填写的办理意见纸，页脚有签收栏",
+      "after": "一页办理意见纸，页脚预印签收栏"
+    },
+    {
+      "entity": "draft_envelope",
+      "before": "开口的牛皮纸信封，收件处写着许宁",
+      "after": "牛皮纸信封，收件处写着许宁"
+    },
+    {
+      "entity": "tang_notebook",
+      "before": "封皮有咖啡渍，松紧带扣着",
+      "after": "封皮有咖啡渍，带着松紧带"
+    },
+    {
+      "entity": "revision_sheet",
+      "before": "方案附件中的空白修订页",
+      "after": "一页方案附件纸，预印修订栏目"
+    },
+    {
+      "entity": "old_whistle",
+      "before": "旧物架上有一只失了绳的红哨子",
+      "after": "一只失了绳的红哨子"
+    },
+    {
+      "entity": "old_record_box",
+      "before": "柜下层的纸箱，封口贴着例行整理的日期",
+      "after": "纸箱，外侧贴着例行整理的日期"
+    },
+    {
+      "entity": "private_transcript",
+      "before": "文件夹内侧折着一页手抄纸，外面没有标题",
+      "after": "一页折叠的手抄纸"
+    },
+    {
+      "entity": "cafe_receipt",
+      "before": "小记账本里夹着的一张便笺，外侧没写姓名",
+      "after": "一张便笺，纸边有装订痕迹"
+    }
+  ]
+}

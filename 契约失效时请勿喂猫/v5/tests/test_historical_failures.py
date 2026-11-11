@@ -58,6 +58,8 @@ E37 喊衣着认证真名、听到自报名却无法称呼（命名审计） ...
 E38 物件所有格标签提前透露陌生持有人姓名（校园审计） ..... tests.test_s7_campus.CampusSeedTests
 E39 私人判断的真实连续引文被整段格式门卡住（校园续段） ... tests.test_reflection_fragments.ReflectionFragmentTests
 E40 同名自称把两个匿名说话者合成唯一来源（集成反例） ..... tests.test_claim_reflection_boundary.ClaimedSpeakerReflectionTests
+E41 已写纸张仍被静态散文说成空白、放下原件仍在衣袋（校园续段） tests.test_s7_campus.CampusSeedTests
+E42 私人回答被最近六条噪声截掉、从未进实际请求（校园续段） tests.test_perception_delivery.PerceptionDeliveryTests
 
 今天没有守卫、所以不记账的两类（写在报告里，不写成测试，见本包报告"未决"）
 ----------------------------------------------------------------------------
