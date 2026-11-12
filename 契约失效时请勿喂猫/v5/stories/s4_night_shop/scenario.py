@@ -125,7 +125,9 @@ _NIGHT_ROUND: list[tuple[str, str, dict[str, Any]]] = [
 #: 次日 08:00 交班：钥匙交回，记录上再落一行。
 _CLOSING: list[tuple[str, str, dict[str, Any]]] = [
     ("outgoing", "move", {"target": "店内"}),
+    ("incoming", "move", {"target": "后仓"}),
     ("incoming", "take", {"target": "笔"}),
+    ("incoming", "move", {"target": "店内"}),
     ("incoming", "shift", {"target": "交接记录", "to": "交班者", "key": "办公室钥匙"}),
 ]
 
