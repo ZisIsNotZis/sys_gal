@@ -102,10 +102,14 @@ class PublicFixtureMigrationTests(unittest.TestCase):
         self.assertEqual(snapshot_world(restored), snapshot_world(self.run.world))
 
     def test_missing_or_changed_origin_or_incomplete_current_world_rejects_atomically(self):
-        for mode in ('missing', 'hash', 'world', 'seq', 'event_digest'):
+        for mode in ('missing', 'hash', 'yaml', 'world', 'seq', 'event_digest'):
             self.setUp()
             if mode == 'missing': self.run.provenance = []
             elif mode == 'hash': self.run.provenance[0]['metadata']['configured_seed_sha256'] = '0'*64
+            elif mode == 'yaml':
+                meta = self.run.provenance[0]['metadata']
+                meta['configured_seed_text'] = 'places: ['
+                meta['configured_seed_sha256'] = hashlib.sha256(meta['configured_seed_text'].encode()).hexdigest()
             elif mode == 'world': self.run.world.clock += 1
             elif mode == 'seq': self.run.world.seq += 1
             else:

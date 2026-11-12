@@ -1,0 +1,7 @@
+{
+  "reason": "显式补全原场景散文已提名的固定空旧物柜和公告橱窗；公告仅摘录既有公开值班通知。原失败、人物经历与原话全部保留，不新增线索、知识或人物动作。",
+  "changes": [
+    {"op": "add_empty_container", "entity": "courtyard_old_cupboard"},
+    {"op": "add_public_excerpt", "entity": "lane_notice_display", "source": "duty_notice"}
+  ]
+}

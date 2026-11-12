@@ -98,6 +98,7 @@ E77 显式with可借用未拿到手的笔（离线物性复核） tests.test_hel
 E78 脚本动作跨排程迟结算，或日志已有world而故事items遗漏 tests.test_scripted_action_intervals、test_other_script_intervals：到站原时刻、关门中断、早段context与实际结算时刻分开；test_night_shop_pen_return及test_m1_story验证真实往返而不靠跨处交付
 E79 任意祖先误作相邻，透过中间闭门读深处文字并一步跳入（离线三层复核） tests.test_adjacent_boundaries：只直接父子相邻，最近门与走近阅读仍可行，两步移动、隐私、CP及事件重放；与门物理守卫共同保护
 E80 none/required已付文字被重抽并丢原响应/usage，非重试HTTP也误称预算耗尽 tests.test_paid_readiness、test_evidence_diagnostic：已收无工具仍terminal但只请求一次，完整私有响应与已知费用存失败四件，未知不猜；HTTP拒绝/协议失败/真正耗尽分开，low原parse继续语义保留
+E81 布景续跑补全不能用新种子冒充旧初值或灌入更正元话 tests.test_public_fixture_migration：最早seed_text/hash、逐事件digest与完整旧快照先验证；仅创建原散文提名的固定空柜/已有公开原文摘录，无remember/knows/唤醒；来源私密、伪文字、额外内容、重复/复活、坏YAML及篡改全包零提交
 
 今天没有守卫、所以不记账的两类（写在报告里，不写成测试，见本包报告"未决"）
 ----------------------------------------------------------------------------

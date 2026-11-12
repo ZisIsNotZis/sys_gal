@@ -35,7 +35,7 @@ def _verified_origin(run):
         data = yaml.safe_load(text)
         origin = build(data)
         rebuilt = replay(lambda: build(data), run.log)
-    except (ValueError, KeyError, TypeError, AssertionError) as exc:
+    except (ValueError, KeyError, TypeError, AssertionError, yaml.YAMLError) as exc:
         raise ValueError('recorded origin seed does not replay the existing event prefix') from exc
     if snapshot_world(rebuilt) != snapshot_world(run.world):
         raise ValueError('origin replay differs from the complete current checkpoint world')
