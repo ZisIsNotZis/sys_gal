@@ -765,9 +765,10 @@ def _speak_render(ctx: Ctx) -> list[tuple[str, str]]:
 
 # ---------- M4：制度角色（收）
 
-def _records_in_sight(w: World, actor: str) -> str | None:
-    for e in visible(w, actor):
-        if w.get(e, "records"):
+def _records_in_reach(ctx: Ctx) -> str | None:
+    w = ctx.world
+    for e in visible(w, ctx.actor):
+        if w.get(e, "records") and not w.get(e, "closed") and _contact_reason(ctx, e) is None:
             return e
     return None
 
@@ -776,12 +777,14 @@ def _impound_when(ctx: Ctx) -> str | None:
     w = ctx.world
     if not w.get(ctx.actor, "institution"):
         return "你在制度里没有这个身份，收不了东西"
+    if reason := _contact_reason(ctx, ctx.target):
+        return reason
     if not w.get(ctx.target, "portable"):
         return f"{ctx.name(ctx.target)}收不走"
     if _holding(w, ctx.actor, ctx.target):
         return f"{ctx.name(ctx.target)}已经在你手里"
-    if _records_in_sight(w, ctx.actor) is None:
-        return "这里没有能登记的本子"
+    if _records_in_reach(ctx) is None:
+        return "这里没有能登记的本子（须与你同处、可接触且开着）"
     if _implement_in_hand(w, ctx.actor) is None:
         return "你手里没有能写字的笔"
     return None
@@ -790,7 +793,8 @@ def _impound_when(ctx: Ctx) -> str | None:
 def _impound_hints(ctx: Ctx) -> list[str]:
     w = ctx.world
     tools = [w.entities[c].name for c in w.children(ctx.actor) if w.get(c, "implement")]
-    books = [w.entities[e].name for e in visible(w, ctx.actor) if w.get(e, "records")]
+    books = [w.entities[e].name for e in visible(w, ctx.actor)
+             if w.get(e, "records") and not w.get(e, "closed") and _contact_reason(ctx, e) is None]
     return [f"手上能登记的笔：{'、'.join(tools) if tools else '没有'}",
             f"眼前的登记本：{'、'.join(books) if books else '没有'}"]
 
@@ -798,7 +802,7 @@ def _impound_hints(ctx: Ctx) -> list[str]:
 def _impound_atoms(ctx: Ctx) -> list[dict[str, Any]]:
     """收走一件东西，并在登记本上留下恰好一行。"""
     w = ctx.world
-    book = _records_in_sight(w, ctx.actor)
+    book = _records_in_reach(ctx)
     tool = _implement_in_hand(w, ctx.actor)
     src = w.container(ctx.target)
     where = w.entities[src].name if src in w.entities else "不明"
@@ -1092,20 +1096,28 @@ def _lock_render(ctx: Ctx) -> list[tuple[str, str]]:
 
 def _handover_when(ctx: Ctx) -> str | None:
     w = ctx.world
+    if reason := _contact_reason(ctx, ctx.target):
+        return reason
     if not w.get(ctx.target, "records"):
         return f"{ctx.name(ctx.target)}不是能落笔的记录"
     to = ctx.args["to"]
     if w.kind_of(to) != "person":
         return f"{ctx.name(to)}不能接班"
+    if reason := _contact_reason(ctx, to):
+        return reason
     if not in_sight(w, ctx.actor, to):
         return f"你看不见{ctx.name(to)}"
     if not w.get(ctx.target, "accepts"):
         return f"{ctx.name(ctx.target)}留不下字"
+    if w.get(ctx.target, "closed"):
+        return f"{ctx.name(ctx.target)}封着口"
     if _implement_in_hand(w, ctx.actor) is None:
         return "你手里没有能写字的笔"
     key = ctx.args.get("key")
     if key is not None and not _holding(w, ctx.actor, key):
         return f"{ctx.name(key)}不在你手里"
+    if key is not None and not private_access(w, to, key):
+        return "这件钥匙只对指定的人可感知，不能交给未获准的接班人"
     return None
 
 
