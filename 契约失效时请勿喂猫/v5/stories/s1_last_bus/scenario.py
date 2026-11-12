@@ -42,7 +42,9 @@ SCRIPTS: dict[str, list[tuple[str, str, dict[str, Any]]]] = {
         ("jia", "knock", {"target": "驾驶室"}),
         ("jia", "wait", {}),
         ("jia", "open", {"target": "驾驶室"}),
+        ("jia", "move", {"target": "驾驶室"}),
         ("jia", "give", {"target": "包", "to": "司机"}),
+        ("jia", "move", {"target": "车厢"}),
         ("jia", "move", {"target": "车外"}),
     ],
     # B：打开它，把药盒带走

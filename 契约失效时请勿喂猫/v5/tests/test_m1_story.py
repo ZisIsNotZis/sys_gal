@@ -30,8 +30,15 @@ class StoryTests(unittest.TestCase):
             self.assertTrue(run.world.flags.get("stopped"), variant)
             self.assertGreaterEqual(len(run.receipts), 12, variant)
 
-    def test_variant_a_takes_seventeen_actions(self):
-        self.assertEqual(len(self.runs["a"].receipts), 17)
+    def test_variant_a_walks_to_the_driver_before_the_successful_handoff(self):
+        turns = [i for i in self.runs['a'].items if i['kind'] == 'turn']
+        handoff = next(i for i in turns if i['verb'] == 'give' and i['ok'])
+        self.assertEqual(handoff['context']['glance']['place'], '驾驶室')
+        index = turns.index(handoff)
+        self.assertEqual((turns[index - 1]['verb'], turns[index - 1]['target']), ('move', '驾驶室'))
+        self.assertEqual((turns[index + 1]['verb'], turns[index + 1]['target']), ('move', '车厢'))
+        self.assertEqual(self.runs['a'].world.place_of('jia'), 'outside')
+        self.assertLess(turns[-1].get('finished_at', turns[-1]['at'] + 2), 1373)
 
     def test_the_mid_story_refusal_is_natural_and_actionable(self):
         run = self.runs["a"]
