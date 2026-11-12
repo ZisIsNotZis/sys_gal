@@ -133,6 +133,24 @@ class StoryReaderTests(unittest.TestCase):
         self.assertEqual(rows[0]['label'], '陈默 → 林瑶')
         self.assertNotIn('WRONG_TOOL', json.dumps(rows))
 
+    def test_resource_extension_is_visible_to_the_reader_without_becoming_character_knowledge(self):
+        saved = fixture()
+        saved['items'] = [
+            {'kind': 'maintenance', 'maintenance_type': 'affordance_repair', 'at': 500,
+             'reason': '新增六份食材和两台设备，旧承诺保留', 'perceived': [],
+             'changes': [{'op': 'add_preparation_supply', 'entity': 'INTERNAL_RESOURCE_ID'}],
+             'reasoning_content': 'HIDDEN_REASONING_SENTINEL'},
+            turn('prepare', args={'target': '红袋冲调粥', 'with': '热水机'}, target='红袋冲调粥')]
+        rows = extract(saved, '资源条件')['rows']
+        self.assertEqual(rows[0]['kind'], '实验条件扩展')
+        self.assertIn('新增六份食材和两台设备', rows[0]['body'])
+        self.assertIn('非人物知识', rows[0]['body'])
+        self.assertIn('没有角色收到感知', rows[0]['body'])
+        self.assertEqual(rows[1]['label'], '陈默 · 准备单份食饮')
+        self.assertEqual(rows[1]['tool']['with'], '热水机')
+        self.assertNotIn('INTERNAL_RESOURCE_ID', json.dumps(rows))
+        self.assertNotIn('HIDDEN_REASONING_SENTINEL', json.dumps(rows))
+
     def test_world_without_perception_cannot_invent_details_and_repeat_is_switchable(self):
         saved = fixture()
         saved['items'] = [{'kind': 'world', 'at': 500, 'what': 'UNSEEN_SECRET_EFFECT', 'perceived': []},

@@ -15,7 +15,7 @@ LABELS = {'speak': '说话', 'announce': '高声说', 'retell': '转述', 'call'
           'copy': '复写', 'erase': '擦除', 'touch': '触碰', 'reflect': '私人反思',
           'recall': '个人回忆', 'consult': '私人咨询', 'stocktake': '查看持物',
           'hail': '招呼', 'recognize': '认字', 'promise': '作出承诺',
-          'introduce': '自报称呼', 'consume': '用尽单份食饮',
+          'introduce': '自报称呼', 'consume': '用尽单份食饮', 'prepare': '准备单份食饮',
           'leave_scene': '离开场景', 'reenter_scene': '自主返场', 'count': '盘点'}
 STATUSES = {'observation_boundary': '到达本段观测边界', 'operator_checkpoint': '人工保存的检查点',
             'provider_failed': '调用中断', 'artifact_failed': '写入失败后的恢复检查点',
@@ -124,6 +124,15 @@ def extract(saved, title):
                         row['actors'].append(name)
                         lines.append(name + '收到：' + delivery[1])
             row['body'] = '\n'.join(lines) if lines else '没有角色收到感知；此页不补写未感知的细节。'
+            if (kind == 'maintenance' and item.get('maintenance_type') == 'affordance_repair'
+                    and isinstance(item.get('changes'), list)
+                    and any(isinstance(change, dict) and change.get('op') == 'add_preparation_supply'
+                            for change in item['changes'])):
+                row['kind'] = '实验条件扩展'
+                row['label'] = '有限生活资源接入'
+                row['body'] = ('【实验条件，非人物知识】' + text(item.get('reason'))
+                               + '\n资源从此刻加入；旧做饭、买饭或交付承诺不追认，人物仍须自行取用、准备和交付。'
+                               + '\n' + row['body'])
         else:
             actor = names.get(item.get('actor'), '未具名角色')
             row['actors'] = [actor]
