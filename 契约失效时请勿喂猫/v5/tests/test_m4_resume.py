@@ -31,7 +31,7 @@ def run_steps(world, log, steps):
     """按脚本走 `steps` 步；世界事件先于动作发生，和 scenario.play 同一顺序。"""
     for actor, verb, args in steps:
         drain(world, log, EFFECTS)
-        submit(world, log, actor, verb, dict(args))
+        submit(world, log, actor, verb, dict(args), effects=EFFECTS)
     return world, log
 
 
@@ -119,7 +119,7 @@ class CheckpointTests(unittest.TestCase):
         cut = 0
         for index, step in enumerate(steps, start=1):
             drain(world, log, EFFECTS)
-            submit(world, log, step[0], step[1], dict(step[2]))
+            submit(world, log, step[0], step[1], dict(step[2]), effects=EFFECTS)
             cut = index
             if world.clock >= boundary:
                 break

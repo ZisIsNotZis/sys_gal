@@ -43,7 +43,7 @@ def walk(world, log, steps):
         if verb == NIGHT:
             advance_idle(world, log, EFFECTS)
             continue
-        submit(world, log, actor, verb, dict(args))
+        submit(world, log, actor, verb, dict(args), effects=EFFECTS)
     return world, log
 
 
