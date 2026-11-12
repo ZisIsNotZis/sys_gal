@@ -52,6 +52,17 @@ def _room(world: World, eid: str) -> str | None:
     return world.place_of(eid)
 
 
+def _contact_reason(ctx: Ctx, eid: str) -> str | None:
+    """Visibility permits observation; physical operations require co-location."""
+    w = ctx.world
+    if not in_sight(w, ctx.actor, eid):
+        return "你现在看不见操作目标，不能碰到它"
+    here = _room(w, ctx.actor)
+    if here is None or w.place_of(eid) != here:
+        return "操作目标不与你同处；看得见不等于碰得到，请先按正常路线走近"
+    return None
+
+
 # ---------- 十个动词
 
 def _examine_when(ctx: Ctx) -> str | None:
@@ -98,7 +109,7 @@ def _read_render(ctx: Ctx) -> list[tuple[str, str]]:
 
 
 def _touch_when(ctx: Ctx) -> str | None:
-    return None
+    return _contact_reason(ctx, ctx.target)
 
 
 def _touch_atoms(ctx: Ctx) -> list[dict[str, Any]]:
@@ -111,6 +122,8 @@ def _touch_render(ctx: Ctx) -> list[tuple[str, str]]:
 
 def _take_when(ctx: Ctx) -> str | None:
     w = ctx.world
+    if reason := _contact_reason(ctx, ctx.target):
+        return reason
     if not w.get(ctx.target, "portable"):
         return f"{ctx.name(ctx.target)}拿不走"
     if _holding(w, ctx.actor, ctx.target):
@@ -198,6 +211,8 @@ def _give_when(ctx: Ctx) -> str | None:
     if not _holding(w, ctx.actor, ctx.target):
         return f"{ctx.name(ctx.target)}不在你手里"
     to = ctx.args["to"]
+    if reason := _contact_reason(ctx, to):
+        return reason
     if w.kind_of(to) != "person":
         return f"{ctx.name(to)}不能接东西"
     if not private_access(w, to, ctx.target):
@@ -234,6 +249,8 @@ def _open_when(ctx: Ctx) -> str | None:
         if not inside and inner_place(w, _room(w, ctx.actor), ctx.target) is None:
             return f"你够不到{ctx.name(ctx.target)}的门"
         return None
+    if reason := _contact_reason(ctx, ctx.target):
+        return reason
     if w.get(ctx.target, "locked"):
         return f"{ctx.name(ctx.target)}锁着"
     if not w.get(ctx.target, "closed"):
@@ -414,6 +431,8 @@ def _implement_in_hand(w: World, actor: str) -> str | None:
 
 def _write_when(ctx: Ctx) -> str | None:
     w = ctx.world
+    if reason := _contact_reason(ctx, ctx.target):
+        return reason
     if not ctx.args.get("text"):
         return "你没想好要写什么"
     tool = ctx.args.get("with") or _implement_in_hand(w, ctx.actor)
@@ -454,6 +473,8 @@ def _write_render(ctx: Ctx) -> list[tuple[str, str]]:
 
 def _erase_when(ctx: Ctx) -> str | None:
     w = ctx.world
+    if reason := _contact_reason(ctx, ctx.target):
+        return reason
     marks = w.get(ctx.target, "marks") or []
     if not any(m.get("ink") == "graphite" for m in marks):
         return f"{ctx.name(ctx.target)}上没有能用橡皮擦掉的字"
@@ -552,6 +573,9 @@ def _copy_name(n: int) -> str:
 
 def _unlock_when(ctx: Ctx) -> str | None:
     w = ctx.world
+    if w.kind_of(ctx.target) != "place":
+        if reason := _contact_reason(ctx, ctx.target):
+            return reason
     if not w.get(ctx.target, "locked"):
         return f"{ctx.name(ctx.target)}没有锁着"
     if not any(w.get(c, "opens") == ctx.target for c in w.children(ctx.actor)):
@@ -809,6 +833,8 @@ def _present(world: World, actor: str) -> list[str]:
 def _sign_when(ctx: Ctx) -> str | None:
     """记录权威：只有能登记的本子上的字算数，嘴上说的不进本子。"""
     w = ctx.world
+    if reason := _contact_reason(ctx, ctx.target):
+        return reason
     if not ctx.args.get("text"):
         return "你没想好要记什么"
     if not w.get(ctx.target, "records"):
@@ -1035,6 +1061,9 @@ def _count_render(ctx: Ctx) -> list[tuple[str, str]]:
 
 def _lock_when(ctx: Ctx) -> str | None:
     w = ctx.world
+    if w.kind_of(ctx.target) != "place":
+        if reason := _contact_reason(ctx, ctx.target):
+            return reason
     if w.get(ctx.target, "locked"):
         return f"{ctx.name(ctx.target)}已经锁着"
     if not any(w.get(c, "opens") == ctx.target for c in w.children(ctx.actor)):
