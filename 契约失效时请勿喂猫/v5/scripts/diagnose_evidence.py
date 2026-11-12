@@ -15,7 +15,8 @@ import uuid
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 from engine.agent import ChatProvider, DecisionParseError, ProviderError
-from stories.artifact_io import read_snapshot_bytes, replace_with_retry
+from stories.artifact_io import read_snapshot_bytes
+from stories.agent_loop import _write_bundle, ArtifactWriteError
 from stories.common import _audit_messages
 
 QUESTION = (
@@ -37,6 +38,11 @@ def sha(data):
     return hashlib.sha256(data).hexdigest()
 
 
+def validate_options(options):
+    if options.get('model') != 'deepseek-flash' or options.get('reasoning_effort') not in ('none', 'low'):
+        raise ValueError('diagnostic requires deepseek-flash with explicit none/low effort')
+
+
 def prepare(source, step):
     raw = read_snapshot_bytes(source)
     run = json.loads(raw)
@@ -56,6 +62,7 @@ def prepare(source, step):
     if not any(t.get('function', {}).get('name') == 'speak' for t in tools):
         raise ValueError('original request has no speak tool')
     options = copy.deepcopy(prompt['provider_parameters'])
+    validate_options(options)
     return {'source_path': str(Path(source).resolve()), 'source_sha256': sha(raw),
             'source_run_id': run['run_id'], 'source_step': step,
             'source_request_sha256': sha(encoded({'messages': messages, 'tools': tools,
@@ -64,10 +71,10 @@ def prepare(source, step):
             'messages': messages + [{'role': 'user', 'content': QUESTION}]}
 
 
-def save(home, payload):
+def contents(payload):
     # A fresh exclusive directory owns these files. Full private messages remain
     # only in run.json; human-readable context redacts private reasoning.
-    context = ('# 场外证据定位诊断\n\n不推进世界，不是故事续段。\n\n'
+    context = ('# 场外证据定位诊断\n\n不推进世界，不是故事续段。\n\n状态：' + payload['status'] + '\n\n'
                + BOUNDARY + '\n\n```json\n'
                + json.dumps(_audit_messages(payload['request_messages']), ensure_ascii=False, indent=2)
                + '\n```\n\n## 原工具表与参数\n```json\n'
@@ -79,11 +86,53 @@ def save(home, payload):
                   + '状态：' + payload['status'] + '\n\n' + BOUNDARY + '\n\n'
                   + json.dumps({k: v for k, v in payload.get('result', {}).items()
                                 if k != 'assistant_message'}, ensure_ascii=False, indent=2) + '\n')
-    for name, data in [('run.json', encoded(payload)), ('events.jsonl', b''),
-                       ('context.md', context.encode('utf-8')), ('transcript.md', transcript.encode('utf-8'))]:
-        temporary = home / ('.' + name + '.' + uuid.uuid4().hex + '.tmp')
-        temporary.write_bytes(data)
-        replace_with_retry(temporary, home / name)
+    if payload.get('failure'):
+        boundary = '\n\n## 写盘失败边界\n' + json.dumps(payload['failure'], ensure_ascii=False, indent=2) + '\n'
+        context += boundary
+        transcript += boundary
+    commit_boundary = ('\n\n四件的提交状态以run.json为准；若它仍为preregistered，'
+                       '本视图可能是写盘中断边界，不能当作已封存的诊断结果。\n')
+    context += commit_boundary
+    transcript += commit_boundary
+    return {'context.md': context, 'transcript.md': transcript,
+            'events.jsonl': '', 'run.json': encoded(payload).decode('utf-8')}
+
+
+def save(home, payload):
+    # The shared writer commits run.json last. A completed checkpoint therefore
+    # cannot precede its human-readable views. Original interrupted bundles are
+    # retained as boundaries, never silently rewritten into healthy artifacts.
+    # Preserve the complete private payload before replacing any view. Even if
+    # both the source bundle and recovery writer fail, the paid response is not
+    # reduced to whichever markdown temporary happened to fail first.
+    pending = home / ('.run.json.' + uuid.uuid4().hex + '.pending.tmp')
+    pending.write_bytes(encoded(payload))
+    try:
+        _write_bundle(home, contents(payload))
+    except OSError as exc:
+        recovery = home.with_name(home.name + '-recovery-' + uuid.uuid4().hex)
+        retained = pending.resolve()
+        retained_sha = sha(retained.read_bytes())
+        payload['failure'] = {'kind': 'artifact_write', 'error_type': type(exc).__name__,
+                              'source_dir': str(home.resolve()), 'recovery_dir': str(recovery.resolve()),
+                              'previous_status': payload['status'],
+                              'retained_tmp': str(retained) if retained else None,
+                              'retained_tmp_sha256': retained_sha,
+                              'failed_fragment_tmp': str(Path(exc.artifact_tmp).resolve())
+                                  if hasattr(exc, 'artifact_tmp') else None}
+        payload['status'] = 'artifact_failed'
+        recovery_note = 'complete recovery'
+        try:
+            recovery.mkdir(exist_ok=False)
+            _write_bundle(recovery, contents(payload))
+        except OSError as recovery_error:
+            # One recovery attempt only. Keep every complete/partial/temp file;
+            # never claim an incomplete recovery is a usable checkpoint.
+            recovery_note = 'incomplete recovery (' + type(recovery_error).__name__ + ')'
+        raise ArtifactWriteError('Diagnostic artifact write failed; ' + recovery_note + ': ' + str(recovery),
+                                 recovery_dir=recovery, retained_tmp=retained,
+                                 retained_sha256=retained_sha) from exc
+    pending.unlink()
 
 
 def diagnose(source, step, home, provider_factory, code_commit='unknown'):
@@ -112,16 +161,24 @@ def diagnose(source, step, home, provider_factory, code_commit='unknown'):
                              'usage': decision.usage, 'latency': decision.latency,
                              'assistant_message': decision.assistant_message, 'executed': False}
         payload['status'] = ('diagnostic_completed' if decision.verb == 'speak'
-                             and set(decision.args) == {'text'} else 'diagnostic_protocol_failed')
+                             and set(decision.args) == {'text'}
+                             and isinstance(decision.args['text'], str)
+                             and decision.args['text'].strip() else 'diagnostic_protocol_failed')
     except DecisionParseError as exc:
         payload['status'] = 'diagnostic_parse_failed'
         payload['result'] = {'raw': exc.raw, 'usage': exc.usage,
                              'assistant_message': exc.assistant_message, 'reason': exc.reason,
                              'executed': False}
-    except ProviderError:
+    except ProviderError as exc:
         # Exception bodies/credential-bearing provider repr never enter artifacts.
         payload['status'] = 'provider_failed'
-        payload['result'] = {'error_type': 'ProviderError', 'executed': False}
+        cause = exc.__cause__ or exc.__context__
+        payload['result'] = {'error_type': 'ProviderError',
+                             'cause_type': type(cause).__name__ if cause is not None else None,
+                             'usage_unknown': True, 'executed': False}
+        if 'provider' in locals():
+            payload['result']['transport'] = {'retries': getattr(provider, 'retries', None),
+                                               'timeout': getattr(provider, 'timeout', None)}
     except Exception as exc:
         payload['status'] = 'diagnostic_failed'
         payload['result'] = {'error_type': type(exc).__name__, 'executed': False}
@@ -131,6 +188,7 @@ def diagnose(source, step, home, provider_factory, code_commit='unknown'):
 
 
 def provider_from_options(options):
+    validate_options(options)  # reject before credentials or any provider factory
     provider = ChatProvider.from_env(options['model'])
     provider.reasoning_effort = options.get('reasoning_effort')
     provider.max_tokens = options['max_tokens']
@@ -155,9 +213,18 @@ def main(argv=None):
     name = f'agent-{time.strftime("%Y%m%dT%H%M%S")}-{os.getpid()}-{uuid.uuid4().hex[:8]}-outside-evidence-diagnostic'
     commit = subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=ROOT, text=True).strip()
     home = ROOT / 'stories' / story / 'runs' / name
-    payload = diagnose(source, args.step, home, provider_from_options, commit)
+    recovery = None
+    try:
+        payload = diagnose(source, args.step, home, provider_from_options, commit)
+    except ArtifactWriteError as exc:
+        recovery = exc.recovery_dir
+        payload = {'status': 'artifact_failed'}
+        print(str(exc), file=sys.stderr, flush=True)
     from scripts.pack_trajectory import pack_unit, units, check
-    pack_unit(units()[(story, name)])
+    found = units()
+    for directory in (recovery, home):
+        if directory is not None and (story, directory.name) in found:
+            pack_unit(found[(story, directory.name)])
     problems = check()
     if problems:
         raise RuntimeError('artifact check failed')
