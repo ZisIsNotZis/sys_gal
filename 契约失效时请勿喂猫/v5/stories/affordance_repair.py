@@ -4,12 +4,55 @@ import hashlib
 import json
 from dataclasses import asdict
 from pathlib import Path
+import yaml
 
+from engine.checkpoint import snapshot_world
 from engine.core import apply_atom
-from engine.events import Event
+from engine.events import Event, replay
 from engine.render import refer
 from engine.resolve import in_sight, private_access
-from engine.seed import load
+from engine.seed import build, load
+
+
+QUIET_FIXED_OPS = {'add_empty_container', 'add_public_excerpt'}
+
+
+def _verified_origin(run):
+    """Use the earliest recorded initial seed, never the new template seed."""
+    meta = next((row.get('metadata', {}) for row in run.provenance
+                 if isinstance(row, dict) and isinstance(row.get('metadata'), dict)
+                 and ('configured_seed_text' in row['metadata']
+                      or 'configured_seed_sha256' in row['metadata'])), None)
+    if meta is None or not isinstance(meta.get('configured_seed_text'), str):
+        raise ValueError('fixed-object migration requires the earliest recorded origin seed text')
+    text = meta['configured_seed_text']
+    sha = hashlib.sha256(text.encode('utf-8')).hexdigest()
+    if sha != meta.get('configured_seed_sha256'):
+        raise ValueError('origin seed hash differs from its recorded text')
+    if [e.id for e in run.log] != list(range(1, len(run.log) + 1)):
+        raise ValueError('origin event prefix is not contiguous')
+    try:
+        data = yaml.safe_load(text)
+        origin = build(data)
+        rebuilt = replay(lambda: build(data), run.log)
+    except (ValueError, KeyError, TypeError, AssertionError) as exc:
+        raise ValueError('recorded origin seed does not replay the existing event prefix') from exc
+    if snapshot_world(rebuilt) != snapshot_world(run.world):
+        raise ValueError('origin replay differs from the complete current checkpoint world')
+    return origin, {'origin_seed_sha256': sha, 'verified_event_count': len(run.log),
+                    'verified_world_digest': rebuilt.digest()}
+
+
+def _public_printed_texts(world, eid):
+    if (world.kind_of(eid) != 'object'
+            or world.kind_of(world.container(eid)) != 'place'
+            or any('private_to' in world.state[e] or world.get(e, 'closed')
+                   or world.get(e, 'door') == 'closed'
+                   for e in [eid, *world.ancestors(eid)])):
+        return []
+    return [m['text'] for m in world.get(eid, 'marks') or []
+            if isinstance(m, dict) and isinstance(m.get('text'), str)
+            and m.get('ink') == 'printed' and m.get('style') == 'printed']
 
 
 def apply_repairs(run, path, seed_path):
@@ -21,8 +64,11 @@ def apply_repairs(run, path, seed_path):
         raise ValueError('affordance repair requires reason and nonempty changes')
     configured = load(seed_path)
     world = run.world
+    origin, verification = (None, None)
+    if any(isinstance(c, dict) and c.get('op') in QUIET_FIXED_OPS for c in spec['changes']):
+        origin, verification = _verified_origin(run)
     trial = copy.deepcopy(world)
-    atoms, seen, capabilities = [], set(), []
+    atoms, seen, capabilities, excerpt_sources = [], set(), [], []
     for change in spec['changes']:
         if not isinstance(change, dict):
             raise ValueError('affordance change must be an object')
@@ -30,7 +76,46 @@ def apply_repairs(run, path, seed_path):
         if not isinstance(eid, str) or eid in seen or eid not in configured.entities:
             raise ValueError('unknown or duplicate configured repair entity')
         seen.add(eid)
-        if change.get('op') in ('add', 'add_blank_paper', 'add_copy_pad') and set(change) == {'op', 'entity'}:
+        if change.get('op') in QUIET_FIXED_OPS:
+            op = change['op']
+            expected = {'op', 'entity', 'source'} if op == 'add_public_excerpt' else {'op', 'entity'}
+            parent, state = configured.parent.get(eid), configured.state[eid]
+            entity = configured.entities[eid]
+            created_before = any(a.get('op') == 'create' and isinstance(a.get('e'), dict)
+                                 and a['e'].get('id') == eid for e in run.log for a in e.atoms)
+            if (set(change) != expected or eid in world.entities or eid in origin.entities or created_before
+                    or configured.kind_of(eid) != 'object' or state.get('portable') is not False
+                    or configured.children(eid) or entity.identity
+                    or world.kind_of(parent) != 'place' or origin.kind_of(parent) != 'place'
+                    or configured.kind_of(parent) != 'place'
+                    or any('private_to' in configured.state[e] for e in [eid, *configured.ancestors(eid)])
+                    or any('private_to' in world.state[e] for e in [parent, *world.ancestors(parent)])
+                    or any('private_to' in origin.state[e] for e in [parent, *origin.ancestors(parent)])
+                    or entity.name not in origin.entities[parent].prose):
+                raise ValueError('fixed-object migration requires an absent declared object promised in an existing public origin place')
+            if op == 'add_empty_container':
+                if state != {'portable': False, 'closed': True} or state.get('closed') is not True:
+                    raise ValueError('empty fixed container must have only portable false and closed true, without contents')
+            else:
+                marks = state.get('marks')
+                if (set(state) != {'portable', 'marks'} or not isinstance(marks, list) or len(marks) != 1
+                        or not isinstance(marks[0], dict) or set(marks[0]) != {'text', 'ink', 'style'}
+                        or marks[0].get('ink') != 'printed' or marks[0].get('style') != 'printed'
+                        or not isinstance(marks[0].get('text'), str) or not marks[0]['text'].strip()):
+                    raise ValueError('public excerpt must be one fixed printed mark without other capabilities')
+                source = change.get('source')
+                if not isinstance(source, str):
+                    raise ValueError('public excerpt requires an existing public source entity')
+                shared = (set(_public_printed_texts(world, source))
+                          & set(_public_printed_texts(configured, source))
+                          & set(_public_printed_texts(origin, source)))
+                supporting = next((s for s in sorted(shared) if marks[0]['text'] in s), None)
+                if supporting is None:
+                    raise ValueError('excerpt must occur verbatim in the same existing public printed source')
+                excerpt_sources.append({'entity': eid, 'source': source, 'original': supporting})
+            atom = {'op': 'create', 'e': asdict(entity), 'to': parent, 'state': copy.deepcopy(state)}
+            capability = None  # No meta speech, memory injection, or forced wake.
+        elif change.get('op') in ('add', 'add_blank_paper', 'add_copy_pad') and set(change) == {'op', 'entity'}:
             parent = configured.parent.get(eid)
             state = configured.state[eid]
             op = change['op']
@@ -102,7 +187,8 @@ def apply_repairs(run, path, seed_path):
             raise ValueError('unsupported affordance change')
         apply_atom(trial, atom)
         atoms.append(atom)
-        capabilities.append((eid, capability))
+        if capability is not None:
+            capabilities.append((eid, capability))
 
     delivered = []
     for eid, capability in capabilities:
@@ -121,13 +207,19 @@ def apply_repairs(run, path, seed_path):
         apply_atom(world, atom)
     event = Event(run.log.next_id(), world.clock, 'maintenance', None, 'affordance_repair',
                   tuple(atoms), {'reason': spec['reason'], 'changes': spec['changes'],
+                                 **({'origin_verification': verification, 'excerpt_sources': excerpt_sources}
+                                    if verification is not None else {}),
                                  'digest_before': before_digest, 'digest_after': world.digest()})
     run.log.append(event)
     run.items.append({'kind': 'maintenance', 'at': world.clock, 'event_id': event.id,
                       'maintenance_type': 'affordance_repair',
+                      **({'origin_verification': verification} if verification is not None else {}),
                       'reason': spec['reason'], 'changes': spec['changes'], 'perceived': delivered})
     run.provenance.append({'run_id': run.run_id, 'at': world.clock,
                            'metadata': {'affordance_repair': str(path),
                                         'affordance_repair_sha256': hashlib.sha256(raw).hexdigest(),
+                                        **({'origin_verification': verification,
+                                            'fixed_template_seed_sha256': hashlib.sha256(Path(seed_path).read_bytes()).hexdigest()}
+                                           if verification is not None else {}),
                                         'affordance_repair_spec': spec}})
     return event
