@@ -63,6 +63,17 @@ def _contact_reason(ctx: Ctx, eid: str) -> str | None:
     return None
 
 
+def _door_contact_reason(ctx: Ctx) -> str | None:
+    """A doorway is reachable from its own room or its immediate outer place."""
+    w = ctx.world
+    here = _room(w, ctx.actor)
+    if not private_access(w, ctx.actor, ctx.target):
+        return "你不能接触这扇门"
+    if here is None or (here != ctx.target and w.container(ctx.target) != here):
+        return "你不在这扇门的内侧或直接相邻的外侧，请先按正常路线走到门口"
+    return None
+
+
 # ---------- 十个动词
 
 def _examine_when(ctx: Ctx) -> str | None:
@@ -239,6 +250,8 @@ def _give_render(ctx: Ctx) -> list[tuple[str, str]]:
 def _open_when(ctx: Ctx) -> str | None:
     w = ctx.world
     if w.kind_of(ctx.target) == "place":
+        if reason := _door_contact_reason(ctx):
+            return reason
         if w.get(ctx.target, "door") != "closed":
             return f"{ctx.name(ctx.target)}的门本来就开着"
         inside = _room(w, ctx.actor) == ctx.target
@@ -246,8 +259,6 @@ def _open_when(ctx: Ctx) -> str | None:
             return f"{ctx.name(ctx.target)}内侧也被封住，不能推开"
         if not inside and w.get(ctx.target, "locked"):
             return f"{ctx.name(ctx.target)}锁着"
-        if not inside and inner_place(w, _room(w, ctx.actor), ctx.target) is None:
-            return f"你够不到{ctx.name(ctx.target)}的门"
         return None
     if reason := _contact_reason(ctx, ctx.target):
         return reason
@@ -310,9 +321,8 @@ def _knock_when(ctx: Ctx) -> str | None:
         return f"{ctx.name(ctx.target)}没有门可敲"
     if w.get(ctx.target, "door") != "closed":
         return f"{ctx.name(ctx.target)}的门开着"
-    if (_room(w, ctx.actor) != ctx.target
-            and inner_place(w, _room(w, ctx.actor), ctx.target) is None):
-        return f"你够不到{ctx.name(ctx.target)}的门"
+    if reason := _door_contact_reason(ctx):
+        return reason
     return None
 
 
@@ -578,6 +588,8 @@ def _unlock_when(ctx: Ctx) -> str | None:
     if w.kind_of(ctx.target) != "place":
         if reason := _contact_reason(ctx, ctx.target):
             return reason
+    elif reason := _door_contact_reason(ctx):
+        return reason
     if not w.get(ctx.target, "locked"):
         return f"{ctx.name(ctx.target)}没有锁着"
     if not any(w.get(c, "opens") == ctx.target for c in w.children(ctx.actor)):
@@ -1070,6 +1082,8 @@ def _lock_when(ctx: Ctx) -> str | None:
     if w.kind_of(ctx.target) != "place":
         if reason := _contact_reason(ctx, ctx.target):
             return reason
+    elif reason := _door_contact_reason(ctx):
+        return reason
     if w.get(ctx.target, "locked"):
         return f"{ctx.name(ctx.target)}已经锁着"
     if not any(w.get(c, "opens") == ctx.target for c in w.children(ctx.actor)):
