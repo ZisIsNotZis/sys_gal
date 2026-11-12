@@ -150,6 +150,20 @@ people:
     state: {hand: xu_hand, offstage_place: reporter_xu_offstage}
 
 objects:
+  - id: lane_notice_display
+    name: 公告橱窗
+    aliases: [街口公告橱窗, 校区街口的公告橱窗]
+    parent: campus_lane
+    prose: 街边固定的公告橱窗，贴着档案室开放时间
+    state:
+      portable: false
+      marks: [{text: "纪念活动期间含周末，每日08:00开馆，17:00闭馆。", ink: printed, style: printed}]
+  - id: courtyard_old_cupboard
+    name: 旧物柜
+    aliases: [走廊尽头的旧物柜, 走廊尽头那个旧物柜, 旧家属院旧物柜]
+    parent: old_courtyard
+    prose: 走廊尽头一只固定的旧柜子
+    state: {portable: false, closed: true}
   - id: archive_wooden_table
     name: 档案木桌
     aliases: [木桌, 木桌桌面, 档案室木桌, 校史档案室的木桌, 档案木桌桌面]
