@@ -187,8 +187,11 @@ class PresenceRepairTests(unittest.TestCase):
             gates.assert_not_called()
         result = SimpleNamespace(status='round_limit', summary={'结局':'观察'}, spend={})
         module = SimpleNamespace(DEFAULT_SEED=configured, play_agents=mock.Mock(return_value=result))
+        prefix = self.home/'old.json'
+        prefix.write_text(json.dumps({'checkpoint': {'cursor': 0, 'order': ['a', 'b'],
+                                                     'scheduler': {'turns_by_actor': {'a': 0, 'b': 0}}}}), encoding='utf8')
         with mock.patch.object(run_experiment, 'gates'), mock.patch.object(run_experiment.importlib, 'import_module', return_value=module), mock.patch.object(run_experiment.subprocess, 'run', return_value=SimpleNamespace(stdout='commit')), contextlib.redirect_stdout(io.StringIO()):
-            self.assertEqual(run_experiment.main(['s6_parcel_station', '--resume', 'old.json', '--presence-repair', str(spec)]), 0)
+            self.assertEqual(run_experiment.main(['s6_parcel_station', '--resume', str(prefix), '--presence-repair', str(spec)]), 0)
         kwargs = module.play_agents.call_args.kwargs
         self.assertEqual(kwargs['presence_repair'], spec)
         self.assertEqual(kwargs['spend']['provenance']['presence_repair_spec'], self.spec)
