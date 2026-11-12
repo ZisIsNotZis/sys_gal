@@ -15,7 +15,7 @@ from engine.core import apply_atom
 from engine.rules import submit
 from engine.seed import build
 from engine.surface import block
-from stories.agent_loop import AgentRun
+from stories.agent_loop import AgentRun, write_artifacts
 from stories.affordance_repair import apply_repairs
 
 
@@ -100,6 +100,30 @@ class PublicFixtureMigrationTests(unittest.TestCase):
         self.assertEqual(replay(lambda: build(self.old), self.run.log).digest(), self.run.world.digest())
         restored, _ = restore(snapshot(self.run.world, self.run.log))
         self.assertEqual(snapshot_world(restored), snapshot_world(self.run.world))
+
+    def test_new_fixture_operations_write_and_pack_complete_startup_evidence(self):
+        from scripts import pack_trajectory as packing
+        self.apply()
+        self.run.summary = {'结局': '仅接入已述公共布景，尚无人物新动作'}
+        memories = copy.deepcopy(self.run.world.memory)
+        with tempfile.TemporaryDirectory() as td:
+            home = Path(td) / 'agent-fixture-startup'
+            write_artifacts(self.run, home, '既述公共布景接入')
+            self.assertEqual({p.name for p in home.iterdir()},
+                             {'run.json', 'context.md', 'transcript.md', 'events.jsonl'})
+            saved = json.loads((home / 'run.json').read_text(encoding='utf-8'))
+            restored, _ = restore(saved['checkpoint']['state'])
+            self.assertEqual(snapshot_world(restored), snapshot_world(self.run.world))
+            self.assertEqual(self.run.world.memory, memories)
+            self.assertEqual(saved['items'][-1]['perceived'], [])
+            unit = packing.Unit('s7_campus_12d', home.name, home,
+                                tuple(sorted(home.iterdir())),
+                                'stories/s7_campus_12d/runs/' + home.name)
+            target, _, _ = packing.pack_unit(unit, packs_root=Path(td) / 'packs')
+            self.assertEqual(packing.pack_problems(target), [])
+            self.assertEqual(packing.compare(unit.tag, unit, target), [])
+            _, unpacked = packing.unpacked(target)
+            self.assertEqual(unpacked, {p.name: p.read_bytes() for p in home.iterdir()})
 
     def test_missing_or_changed_origin_or_incomplete_current_world_rejects_atomically(self):
         for mode in ('missing', 'hash', 'yaml', 'world', 'seq', 'event_digest'):

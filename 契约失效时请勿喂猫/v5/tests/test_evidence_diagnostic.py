@@ -14,6 +14,9 @@ from stories import agent_loop
 
 class EvidenceDiagnosticTests(unittest.TestCase):
     def setUp(self):
+        stdout = patch('sys.stdout', new_callable=io.StringIO)
+        stdout.start()
+        self.addCleanup(stdout.stop)
         self.tmp = tempfile.TemporaryDirectory()
         self.addCleanup(self.tmp.cleanup)
         self.root = Path(self.tmp.name)

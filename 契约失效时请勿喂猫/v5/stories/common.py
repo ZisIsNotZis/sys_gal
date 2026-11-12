@@ -64,6 +64,8 @@ def transcript(run: Any, title: str) -> str:
                     detail = ({'add': '新增已登记的固定公共物件',
                                'add_blank_paper': '新增一张有限独立空白单页',
                                'add_copy_pad': '新增固定复写垫（不是复印机）',
+                               'add_empty_container': '补全原场景已提名的固定空闭柜，未新增柜中内容',
+                               'add_public_excerpt': '补全既有公开印刷原文的固定摘录，人物仍须自行读字',
                                'surface': '显式标明承放表面，未移动物品',
                                'consumable': '现有单份食饮可自愿用尽；未移动、补货或追认旧消费'}.get(change['op'])
                               or f"书写支持由 {change['before']} 变为 {change['after']}")
