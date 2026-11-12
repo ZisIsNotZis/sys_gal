@@ -1,0 +1,8 @@
+{
+  "reason": "登记原场景散文已经提名的收件盘、吧台和磨豆机，解决不可指称的布景；只有明确承放表面可放物，不追认此前失败，不新增磨豆或交易能力。",
+  "changes": [
+    {"op": "add_public_fixture", "entity": "office_incoming_tray"},
+    {"op": "add_public_fixture", "entity": "cafe_counter"},
+    {"op": "add_public_fixture", "entity": "cafe_grinder"}
+  ]
+}

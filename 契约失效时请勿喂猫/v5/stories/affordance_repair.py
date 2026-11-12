@@ -14,7 +14,7 @@ from engine.resolve import in_sight, private_access
 from engine.seed import build, load
 
 
-QUIET_FIXED_OPS = {'add_empty_container', 'add_public_excerpt'}
+QUIET_FIXED_OPS = {'add_empty_container', 'add_public_excerpt', 'add_public_fixture'}
 RESOURCE_OP = 'add_preparation_supply'
 
 
@@ -117,6 +117,10 @@ def apply_repairs(run, path, seed_path):
             if op == 'add_empty_container':
                 if state != {'portable': False, 'closed': True} or state.get('closed') is not True:
                     raise ValueError('empty fixed container must have only portable false and closed true, without contents')
+            elif op == 'add_public_fixture':
+                if not (state == {'portable': False}
+                        or state == {'portable': False, 'surface': True} and state.get('surface') is True):
+                    raise ValueError('public fixture may only be fixed scenery or a fixed supporting surface')
             else:
                 marks = state.get('marks')
                 if (set(state) != {'portable', 'marks'} or not isinstance(marks, list) or len(marks) != 1

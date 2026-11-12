@@ -154,6 +154,9 @@ people:
     state: {hand: xu_hand, offstage_place: reporter_xu_offstage}
 
 objects:
+  - {id: office_incoming_tray, name: 收件盘, parent: campus_counselor, prose: 桌上的承放盘, state: {portable: false, surface: true}}
+  - {id: cafe_counter, name: 吧台, parent: campus_cafe, prose: 靠近磨豆机的承放台面, state: {portable: false, surface: true}}
+  - {id: cafe_grinder, name: 磨豆机, parent: campus_cafe, prose: 靠着吧台的固定物件, state: {portable: false}}
   - id: lane_notice_display
     name: 公告橱窗
     aliases: [街口公告橱窗, 校区街口的公告橱窗]

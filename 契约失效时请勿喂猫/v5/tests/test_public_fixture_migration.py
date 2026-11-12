@@ -49,6 +49,66 @@ def record_origin(run, data):
 
 
 class PublicFixtureMigrationTests(unittest.TestCase):
+    def fixed_scenery(self):
+        self.old, self.configured = seeds()
+        for data in (self.old, self.configured):
+            data['places'][0]['prose'] += '一旁有收件盘和磨豆机。'
+            data['objects'].append({'id': 'paper', 'name': '单页', 'parent': 'a',
+                                    'state': {'portable': True}})
+        self.configured['objects'] += [
+            {'id': 'tray', 'name': '收件盘', 'parent': 'room',
+             'state': {'portable': False, 'surface': True}},
+            {'id': 'grinder', 'name': '磨豆机', 'parent': 'room', 'state': {'portable': False}}]
+        self.run = AgentRun('scenery', build(self.old), EventLog())
+        record_origin(self.run, self.old)
+        return [{'op': 'add_public_fixture', 'entity': 'tray'},
+                {'op': 'add_public_fixture', 'entity': 'grinder'}]
+
+    def test_promised_surface_and_bare_fixture_become_resolvable_without_new_uses_or_beliefs(self):
+        changes = self.fixed_scenery()
+        w, log = self.run.world, self.run.log
+        refused = submit(w, log, 'a', 'place', {'target': '单页', 'to': '收件盘'})
+        self.assertFalse(refused.ok)
+        before = copy.deepcopy((w.memory, w.knowledge, w.beliefs))
+        event = self.apply(changes=changes)
+        self.assertEqual((w.memory, w.knowledge, w.beliefs), before)
+        self.assertEqual([a['op'] for a in event.atoms], ['create', 'create'])
+        self.assertEqual(log.events[0], refused.event)
+        self.assertTrue(submit(w, log, 'a', 'place', {'target': '单页', 'to': '收件盘'}).ok)
+        self.assertEqual(w.container('paper'), 'tray')
+        self.assertTrue(submit(w, log, 'a', 'examine', {'target': '磨豆机'}).ok)
+        self.assertTrue(submit(w, log, 'a', 'take', {'target': '单页'}).ok)
+        self.assertFalse(submit(w, log, 'a', 'place', {'target': '单页', 'to': '磨豆机'}).ok)
+        self.assertEqual(w.container('paper'), 'a')
+        self.assertEqual(replay(lambda: build(self.old), log).digest(), w.digest())
+
+    def test_public_fixture_cannot_smuggle_capabilities_contents_or_unpromised_names(self):
+        for variant in ('tool', 'marks', 'portable', 'integer', 'name', 'private'):
+            changes = self.fixed_scenery()
+            tray = self.configured['objects'][-2]
+            if variant == 'tool': tray['state']['implement'] = 'ink'
+            elif variant == 'marks': tray['state']['marks'] = []
+            elif variant == 'portable': tray['state']['portable'] = True
+            elif variant == 'integer': tray['state']['surface'] = 1
+            elif variant == 'name': tray['name'] = '另一个未曾提名的东西'
+            else: tray['state']['private_to'] = 'a'
+            with self.subTest(variant=variant):
+                self.unchanged_rejection(lambda: self.apply(changes=changes))
+
+    def test_fixed_scenery_startup_writes_four_complete_files_and_remains_replayable(self):
+        self.apply(changes=self.fixed_scenery())
+        self.run.summary = {'结局': '原布景刚登记，尚无新增人物行动'}
+        with tempfile.TemporaryDirectory() as td:
+            home = Path(td)/'agent-scenery-startup'
+            write_artifacts(self.run, home, '原布景登记')
+            self.assertEqual({p.name for p in home.iterdir()},
+                             {'run.json', 'context.md', 'transcript.md', 'events.jsonl'})
+            self.assertIn('登记原场景已提名的固定物件', (home/'transcript.md').read_text(encoding='utf-8'))
+            saved = json.loads((home/'run.json').read_text(encoding='utf-8'))
+            restored, log = restore(saved['checkpoint']['state'])
+            self.assertEqual(snapshot_world(restored), snapshot_world(self.run.world))
+            self.assertEqual(replay(lambda: build(self.old), log).digest(), restored.digest())
+
     def setUp(self):
         self.old, self.configured = seeds()
         self.run = AgentRun('test', build(self.old), EventLog())
