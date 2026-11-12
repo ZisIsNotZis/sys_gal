@@ -6,6 +6,8 @@
 
 from __future__ import annotations
 
+import http.client
+
 import json
 import copy
 from pathlib import Path
@@ -196,7 +198,8 @@ class ChatProvider:
                     raise ProviderError(f"provider 拒绝请求：HTTP {exc.code}") from exc
                 if attempt + 1 < self.retries:
                     time.sleep(min(2 ** attempt, 16))
-            except (urllib.error.URLError, TimeoutError, KeyError, IndexError, TypeError, json.JSONDecodeError,
+            except (urllib.error.URLError, http.client.HTTPException, ConnectionError,
+                    TimeoutError, KeyError, IndexError, TypeError, json.JSONDecodeError,
                     ProviderError) as exc:      # noqa: PERF203 - 退避重试是刻意的
                 # Do not persist upstream body text: it may echo credentials or private payloads.
                 last = exc
