@@ -31,10 +31,29 @@ def gates():
         subprocess.run([sys.executable, *command], cwd=ROOT, check=True)
 
 
+def minimum_resume_turns(path: Path) -> int:
+    """Mirror both cumulative budget stops before gates or condition migration."""
+    try:
+        cp = json.loads(path.read_text(encoding='utf-8'))['checkpoint']
+        cursor, order = cp['cursor'], cp['order']
+        scheduler = cp.get('scheduler', {})
+        if not isinstance(scheduler, dict):
+            raise ValueError('invalid checkpoint scheduler')
+        counts = scheduler.get('turns_by_actor', {})
+        if (type(cursor) is not int or cursor < 0 or not isinstance(order, (list, tuple))
+                or not order or not isinstance(counts, dict)
+                or any(type(n) is not int or n < 0 for n in counts.values())):
+            raise ValueError('invalid checkpoint budget fields')
+        return max(cursor // len(order) + 1, max(counts.values(), default=0) + 1)
+    except (OSError, ValueError, KeyError, TypeError) as exc:
+        raise ValueError('无法读取检查点累计回合预算；请核对原检查点') from exc
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("story", choices=[p.parent.name for p in (ROOT / "stories").glob("*/agent_run.py")])
-    parser.add_argument("--turns", type=int, default=12, help="total rounds per actor, including resumed prefix")
+    parser.add_argument("--turns", type=int, default=12,
+                        help="每位演员的累计行动上限，含续跑前缀；任一演员达到即全局停止，不是新增回合数")
     parser.add_argument("--thinking", choices=("none", "low"), default="none")
     parser.add_argument("--speech-style", choices=("baseline", "everyday"), default="baseline",
                         help="optional speech-form condition; does not alter identity or world facts")
@@ -64,6 +83,14 @@ def main(argv=None):
         parser.error("round budget must be between 1 and 1000")
     if not all(c.isalnum() or c in "-_" for c in args.tag):
         parser.error("tag must contain only letters, digits, hyphen or underscore")
+    if args.resume:
+        try:
+            floor = minimum_resume_turns(args.resume)
+        except ValueError as exc:
+            parser.error(str(exc))
+        if args.turns < floor:
+            parser.error(f'--turns 是每位演员累计上限，续跑至少需要 {floor}；'
+                         '本次未运行门禁、调用模型或接入资源')
     gates()
     module = importlib.import_module(f"stories.{args.story}.agent_run")
     os.environ["V5_REASONING_EFFORT"] = args.thinking

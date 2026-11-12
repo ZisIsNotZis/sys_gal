@@ -104,6 +104,7 @@ E83 饼干用尽后动态手持为空却整段省略，开局持有描述仍反�
 E84 咖啡师说两碗好了、儿子声称买回，世界却没有任何制作或食物交付（次日12:22—17:45） tests.test_preparation：明确登记的有限单份食材须直接持有、同处匹配设备、实际花时准备，才可交付及consume；口头声称不转化，设备中断不产生半成品成功，隐私/数量/文书/重复准备守卫；两支真实种子均可操作
 E85 为弥补生活能力而覆盖旧初值、补出过去承诺的饭，会把实验条件变化冒充因果续篇 tests.test_preparation_supply_migration：从最早种子完整重放验证旧CP，仅以显式新资源条件追加已登记的有限原料/固定设备；旧言行、失败、持物及会话不动，禁止私物/金钱/文书/复活；启动四件、CP和打包逐字节可核
 E86 收件盘/吧台/磨豆机只活在场景散文，人物反复放件或查看失败（次日2009—2449等回合） tests.test_public_fixture_migration.test_promised_surface_and_bare_fixture_become_resolvable_without_new_uses_or_beliefs、test_public_fixture_cannot_smuggle_capabilities_contents_or_unpromised_names、test_fixed_scenery_startup_writes_four_complete_files_and_remains_replayable：仅登记原公共地点已提名的固定物件与显式承放面，无私物/文书/额外工具用途/知识注入，旧失败及全前缀可重放
+E87 把续跑累计每演员上限当新增总回合预算，昂贵门禁后仅接入资源便立即停住（生活资源接入18:01） tests.test_resume_budget_preflight：启动前同时检查总游标和最高演员计数，明确最低累计上限；不足时原CP字节不动，不跑门禁、不调模型、不做迁移，拒绝坏字段而非猜预算
 
 今天没有守卫、所以不记账的两类（写在报告里，不写成测试，见本包报告"未决"）
 ----------------------------------------------------------------------------
