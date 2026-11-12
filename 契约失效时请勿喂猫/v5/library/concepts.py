@@ -438,6 +438,8 @@ def _write_when(ctx: Ctx) -> str | None:
     tool = ctx.args.get("with") or _implement_in_hand(w, ctx.actor)
     if tool is None:
         return "你手里没有能写字的东西"
+    if not _holding(w, ctx.actor, tool):
+        return "指定的书写工具不在你手里；请先实际拿到手，再用它写字"
     ink = w.get(tool, "implement")
     if ink not in (w.get(ctx.target, "accepts") or []):
         return f"{ctx.name(ctx.target)}留不下{ink}这种痕迹"
