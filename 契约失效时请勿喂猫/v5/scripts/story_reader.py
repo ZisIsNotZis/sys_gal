@@ -18,6 +18,7 @@ LABELS = {'speak': '说话', 'announce': '高声说', 'retell': '转述', 'call'
           'introduce': '自报称呼', 'consume': '用尽单份食饮', 'prepare': '准备单份食饮',
           'leave_scene': '离开场景', 'reenter_scene': '自主返场', 'count': '盘点'}
 STATUSES = {'observation_boundary': '到达本段观测边界', 'operator_checkpoint': '人工保存的检查点',
+            'off_peak_pause': '按费用时段保存并暂停（不代表人物停下或故事结束）',
             'provider_failed': '调用中断', 'artifact_failed': '写入失败后的恢复检查点',
             'turn_limit': '本段回合预算用尽', 'spend_ceiling': '用量预算边界',
             'world_endpoint': '世界排程停止（不代表故事完成）', 'quiescent': '当前无人选择继续行动'}

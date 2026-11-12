@@ -131,7 +131,10 @@ def main(argv=None):
             'presence_repair': str(args.presence_repair),
             'presence_repair_sha256': hashlib.sha256(repair_bytes).hexdigest(),
             'presence_repair_spec': json.loads(repair_bytes)})
+    from stories.paid_window import require_off_peak
+    spend['provenance']['paid_window'] = 'Beijing weekday 09:00-12:00,14:00-18:00 excluded; weekends and verified 2026 holidays exempt; 120-second safety margin'
     run = module.play_agents("deepseek-flash", turns_each=args.turns, spend=spend,
+                             request_gate=require_off_peak,
                              artifact_dir=out, resume_from=args.resume,
                              time_aware=True, until_clock=args.until_clock,
                              interaction_priority=args.interaction_priority,

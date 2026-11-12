@@ -59,6 +59,16 @@ class ProviderReadinessError(ProviderError):
     """A received required-tool response failed readiness; never retry its text."""
 
 
+class ProviderPaused(RuntimeError):
+    """An operator policy stopped new requests; not an upstream failure."""
+
+    def __init__(self, reason: str, resume_after: str):
+        super().__init__(reason)
+        self.resume_after = resume_after
+        self.attempts_made = 0
+        self.context = {}
+
+
 def _usage(raw: dict[str, Any]) -> dict[str, int]:
     """provider 报的用量，归一成三个数；两种接口的键名都认（chat 与 responses）。"""
     prompt = int(raw.get("prompt_tokens", raw.get("input_tokens", 0)) or 0)
@@ -92,6 +102,7 @@ class ChatProvider:
     retries: int = 3
     reasoning_effort: str | None = None
     max_tokens: int = 1200
+    request_gate: Callable[[], None] | None = field(default=None, repr=False)
 
     def __post_init__(self):
         if self.model.startswith("deepseek"):
@@ -149,6 +160,12 @@ class ChatProvider:
         body = json.dumps(payload_body, ensure_ascii=False).encode("utf-8")
         last: Exception | None = None
         for attempt in range(self.retries):
+            if self.request_gate is not None:
+                try:
+                    self.request_gate()
+                except ProviderPaused as exc:
+                    exc.attempts_made = attempt
+                    raise
             started = time.time()
             try:
                 request = urllib.request.Request(
@@ -298,6 +315,9 @@ def agent_turn(world: World, log: EventLog, actor: str, provider: Any,
         context["provider_parameters"] = provider.request_options()
     try:
         decision = provider.decide(messages, context["request_tools"])
+    except ProviderPaused as exc:
+        exc.context = context
+        raise
     except DecisionParseError as exc:
         exc.context = context
         feedback = ("【行动接口回执】本轮全部未执行，没有任何动作发生，也没有推进世界时间。"

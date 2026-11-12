@@ -20,7 +20,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Callable
 
-from engine.agent import ChatProvider, DecisionParseError, ProviderError, agent_turn
+from engine.agent import ChatProvider, DecisionParseError, ProviderError, ProviderPaused, agent_turn
 from engine.checkpoint import snapshot, restore
 from engine.core import World
 from engine.events import EventLog, dump_log
@@ -173,7 +173,8 @@ def play(model: str, *, seed_path: Path, order: tuple[str, ...],
          until_clock: int | None = None, presentation_repair: Path | None = None,
          affordance_repair: Path | None = None,
          presence_repair: Path | None = None,
-         interaction_priority: bool = False, deadline_priority: bool = False) -> AgentRun:
+         interaction_priority: bool = False, deadline_priority: bool = False,
+         request_gate: Callable[[], None] | None = None) -> AgentRun:
     """Run bounded model turns; a failed request preserves the last causal state.
 
     artifact_dir is a new, exclusive run directory. With it, every completed turn
@@ -285,6 +286,8 @@ def play(model: str, *, seed_path: Path, order: tuple[str, ...],
                 def decide(self, messages, tools):
                     raise startup_error
             llm = Unavailable()
+    if isinstance(llm, ChatProvider) and request_gate is not None:
+        llm.request_gate = request_gate
     history = run.history
     run.summary = summary(run)
     if artifact_dir is not None:
@@ -389,6 +392,18 @@ def play(model: str, *, seed_path: Path, order: tuple[str, ...],
                 turn = agent_turn(world, log, actor, llm, history, effects=EFFECTS, n_recent=n_recent)
             finally:
                 scheduler_enabled.reset(capability)
+        except ProviderPaused as exc:
+            run.status = 'off_peak_pause'
+            run.failure = {'reason': str(exc), 'resume_after': exc.resume_after,
+                           'actor': actor, 'step': step,
+                           'attempts_made': exc.attempts_made,
+                           'usage_unknown': exc.attempts_made > 0,
+                           'unsubmitted_request_context': exc.context}
+            run.spend['stopped_by'] = 'off_peak_window'
+            run.scheduler_log.append({'kind': 'paid_window_pause', 'at': world.clock,
+                                      'resume_after': exc.resume_after,
+                                      'attempts_made': exc.attempts_made})
+            break
         except (DecisionParseError, ProviderError) as exc:
             context = getattr(exc, "context", {})
             terminal = isinstance(exc, ProviderError)
