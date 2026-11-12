@@ -28,7 +28,9 @@ VARIANTS = ("a", "b", "c", "d")
 PLAYS = {"s4_night_shop": play_night, "s5_wedding": play_wedding}
 
 #: 这次定下的**做成的事**（`ok` 的脚本动作，不含世界事件）。
-NIGHT_MADE = {"a": 53, "b": 50, "c": 52, "d": 50}
+# Two additional actual walks fetch the storeroom pen and return to handover.
+# The old counts included taking that pen from a different place.
+NIGHT_MADE = {"a": 55, "b": 52, "c": 54, "d": 52}
 WEDDING_MADE = {"a": 64, "b": 59, "c": 60, "d": 64}
 
 #: 每支故事「一整天」的时间窗（分钟）：起点与终点都必须落在轨迹里。
@@ -106,7 +108,11 @@ class SameScaleTests(unittest.TestCase):
             for variant in VARIANTS:
                 with self.subTest(story=story, variant=variant):
                     run = play(variant)
-                    stamps = [item["at"] for item in run.items if lo <= item["at"] <= hi]
+                    # An action's real observed start and settlement are both
+                    # evidence; `at` now labels settlement, not the old start.
+                    stamps = sorted({stamp for item in run.items
+                                     for stamp in (item.get('started_at', item['at']), item['at'])
+                                     if lo <= stamp <= hi})
                     self.assertGreater(len(stamps), 20, variant)
                     self.assertIn(lo, stamps, variant)
                     self.assertIn(hi, stamps, variant)

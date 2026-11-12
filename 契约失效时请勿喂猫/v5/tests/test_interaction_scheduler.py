@@ -55,6 +55,12 @@ class PenProvider:
         self.counts[actor] = index + 1
         self.calls += 1
         if actor == "a":
+            hands = next((line for line in messages[-1]["content"].splitlines() if line.startswith("【手里】")), "")
+            if index in (1, 4) and "圆笔" not in hands:
+                # Stay at the handoff until the pen has actually arrived. The
+                # old fixture left first, then relied on cross-room giving.
+                self.counts[actor] = index
+                return Decision("wait", {"until": "有新动静"})
             plan = [Decision("speak", {"to": "b", "text": "借笔给老周用，用完还你。"}),
                     Decision("move", {"target": "街口"}), Decision("move", {"target": "中庭"}),
                     Decision("give", {"target": "圆笔", "to": "old"}),
@@ -202,12 +208,16 @@ class InteractionSchedulerTests(unittest.TestCase):
 
     def test_eight_unrelated_people_do_not_force_every_borrowing_step_to_wait_a_round(self):
         # The original naive self-continuation policy failed this exact fixture:
-        # 82 minutes focused versus 72 round-robin, because background chatter
-        # received whole episodes too. Do not replace this with a friendly fixture.
+        # 82 minutes focused versus 72 round-robin under the old contact rules,
+        # because background chatter received whole episodes too. Locations and
+        # eight bystanders remain; the borrower now waits for the real return.
         normal, _ = self.run_case()
         focused, _ = self.run_case(True)
         self.assertIsNotNone(self.return_time(focused))
+        self.assertIsNotNone(self.return_time(normal))
         self.assertLess(self.return_time(focused), self.return_time(normal))
+        for run in (normal, focused):
+            self.assertFalse([i for i in run.items if i['kind'] == 'turn' and not i['ok']])
         turns = [i for i in focused.items if i["kind"] == "turn"]
         self.assertEqual([i["actor"] for i in turns[:4]], ["a", "b", "a", "a"])
         self.assertEqual(focused.world.clock, 100)

@@ -59,6 +59,11 @@ class VisiblePersonReferenceTests(unittest.TestCase):
     def test_exact_display_names_a_person_instead_of_the_place_inside_it_for_give(self):
         phrase='那个人（年轻学生，日常衣着；在中庭）'
         self.assert_match(phrase,'other')
+        before=self.w.digest()
+        distant=submit(self.w,self.log,'observer','give',{'target':'茶','to':phrase})
+        self.assertFalse(distant.ok)
+        self.assertEqual(self.w.digest(),before)
+        self.assertTrue(submit(self.w,self.log,'observer','move',{'target':'中庭'}).ok)
         result=submit(self.w,self.log,'observer','give',{'target':'茶','to':phrase})
         self.assertTrue(result.ok,result.reason)
         self.assertEqual(self.w.container('gift'),'other')
