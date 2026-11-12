@@ -25,6 +25,14 @@ def _sources(ctx: Ctx, source: str) -> list[str]:
     for _about, text in ctx.world.beliefs.get(ctx.actor, []):
         if not text.startswith((JUDGMENT_PREFIX, "【回想记录】")):
             originals.setdefault(("belief", None, text), (text, None))
+    # Identity is the actor's supplied opening background, not current truth.
+    # It is immutable entity data preserved by checkpoints, never another body’s
+    # identity or a retrospective scan of the configured seed.
+    identity = ctx.world.entities[ctx.actor].identity
+    if identity:
+        date = f"（{ctx.world.date}）" if ctx.world.date else ""
+        canonical = f"【开局背景{date}】{identity}"
+        originals.setdefault(("opening", None, identity), (canonical, None))
     forms = [source]
     if source.startswith("「") and source.endswith("」"):
         forms.append(source[1:-1])
@@ -35,7 +43,7 @@ def _sources(ctx: Ctx, source: str) -> list[str]:
         if exact:
             return [exact[-1]]
         for (kind, _at, text), (canonical, _quote) in originals.items():
-            if kind == "belief" and form == text:
+            if kind in ("belief", "opening") and form in (text, canonical):
                 return [canonical]
         whole_quote = [canonical for canonical, quote in originals.values()
                        if quote is not None and form == quote]
@@ -65,7 +73,7 @@ def _when(ctx: Ctx) -> str | None:
             or len(statement) > 160 or any(ord(c) < 32 for c in statement)):
         return "只记一句简短的私人立场，最多160字，不写思维过程"
     if not isinstance(source, str) or not source:
-        return "请逐字引用你自己的一条感知或本来信念作为依据"
+        return "请逐字引用你自己的一条感知、本来信念或开局背景作为依据"
     matches = _sources(ctx, source)
     if len(matches) > 1:
         return "这段引文对应多条本人已有原文，请引用一条完整原文以区分来源"
@@ -92,8 +100,8 @@ def _render(ctx: Ctx) -> list[tuple[str, str]]:
 register(Rule(
     "reflect", ("s2_borrow_note", "s6_parcel_station"), _when,
     lambda ctx: [], _render, cost=0, entity_args=(), label="记下立场", hints=_hints,
-    doc="可选：依据自己实际感知或本来信念的逐字原文，记一句简短私人立场（可能错）；"
+    doc="可选：依据自己实际感知、本来信念或开局背景的逐字原文，记一句简短私人立场（可能错）；"
         "只留给自己，不改变事实或任何人的心情，不写思维过程，不必每回合使用",
     params=(("statement", "一句自己的当前立场或对关系的判断，最多160字；不是思维过程", True),
-            ("source", "逐字引用本人感知原文、完整引文、原本信念，或至少8字且唯一对应完整原文的连续片段；不可改写拼接，不用事件编号", True)),
+            ("source", "逐字引用本人感知原文、完整引文、原本信念或开局背景（不代表当前事实），或至少8字且唯一对应完整原文的连续片段；不可改写拼接，不用事件编号", True)),
 ))
