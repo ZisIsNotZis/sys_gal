@@ -136,9 +136,13 @@ def walk(run, steps):
             run.items.extend(world_item(e) for e in wait_until(run.world, run.log, args["at"]))
             continue
         ctx = block(run.world, actor)
+        event_start = len(run.log)
         receipt = submit(run.world, run.log, actor, verb, dict(args), effects=EFFECTS)
+        run.items.extend(world_item(e) for e in run.log.events[event_start:] if e.kind == "world")
         run.receipts.append(receipt)
-        run.items.append({"kind": "turn", "at": receipt.event.at if receipt.event else run.world.clock,
+        run.items.append({"kind": "turn", "at": run.world.clock,
+                          "started_at": receipt.event.note.get("started_at", receipt.event.at) if receipt.event else run.world.clock,
+                          "finished_at": run.world.clock, "interrupted": receipt.interrupted,
                           "actor": actor, "verb": verb, "target": args.get("target", ""),
                           "to": args.get("to", ""), "ok": receipt.ok,
                           "texts": list(receipt.texts), "reason": receipt.reason,

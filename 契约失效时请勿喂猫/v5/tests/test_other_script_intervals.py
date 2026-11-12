@@ -59,5 +59,9 @@ class OtherScriptIntervalTests(unittest.TestCase):
         run = run_crossing(self, 's5_wedding', 'bride', 'venue', 'hall')
         assert_crossing(self, run, 'bride', 'venue')
 
+    def test_parcel_close_already_in_log_must_also_appear_in_story_items(self):
+        run = run_crossing(self, 's6_parcel_station', 'new_clerk', 'parcel_counter', 'parcel_store', walk=True)
+        assert_crossing(self, run, 'new_clerk', 'parcel_counter')
+
 if __name__ == '__main__':
     unittest.main()
