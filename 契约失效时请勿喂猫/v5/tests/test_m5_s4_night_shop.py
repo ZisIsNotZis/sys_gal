@@ -44,7 +44,7 @@ def walk(world, log, steps):
         if verb == NEXT:
             advance_next(world, log, EFFECTS)
             continue
-        submit(world, log, actor, verb, dict(args))
+        submit(world, log, actor, verb, dict(args), effects=EFFECTS)
     return world, log
 
 

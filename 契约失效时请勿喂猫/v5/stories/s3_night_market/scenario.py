@@ -148,12 +148,16 @@ def play(variant: str = "a", seed_path: Path = DEFAULT_SEED) -> Run:
             run.items.extend(_world_item(event) for event in advance_idle(world, log, EFFECTS))
             continue
         context = block(world, actor)
-        receipt = submit(world, log, actor, verb, dict(args))
+        event_start = len(log)
+        receipt = submit(world, log, actor, verb, dict(args), effects=EFFECTS)
+        run.items.extend(_world_item(e) for e in log.events[event_start:] if e.kind == "world")
         run.receipts.append(receipt)
         target = receipt.event.note.get("target") if receipt.event else None
         holder = world.container(NOTE_ID)
         run.items.append({
-            "kind": "turn", "at": receipt.event.at if receipt.event else world.clock,
+            "kind": "turn", "at": world.clock,
+            "started_at": receipt.event.note.get("started_at", receipt.event.at) if receipt.event else world.clock,
+            "finished_at": world.clock, "interrupted": receipt.interrupted,
             "actor": actor, "verb": verb,
             "target": world.entities[target].name if target in world.entities else dict(args).get("target", ""),
             "to": _addressed(world, args),
