@@ -95,6 +95,34 @@ class EvidenceDiagnosticTests(unittest.TestCase):
         self.assertEqual(before, (home / 'run.json').read_bytes())
         self.assertNotIn(b'KEY_MUST_NOT_PERSIST', before)
 
+    def test_none_received_readiness_failure_retains_known_paid_response_without_retry(self):
+        self.provider.reasoning_effort = 'none'
+        data = json.loads(self.source.read_text(encoding='utf-8'))
+        data['items'][0]['prompt']['provider_parameters'] = self.provider.request_options()
+        self.source.write_text(json.dumps(data), encoding='utf-8')
+        message = {'role': 'assistant', 'content': 'observable answer',
+                   'reasoning_content': 'RESPONSE_PRIVATE'}
+        class Response:
+            def __enter__(self): return self
+            def __exit__(self, *args): pass
+            def read(self):
+                return json.dumps({'choices': [{'message': message}],
+                                   'usage': {'total_tokens': 19}}).encode()
+        home = self.root / 'none-paid'
+        with patch('urllib.request.urlopen', return_value=Response()) as call, \
+             contextlib.redirect_stdout(io.StringIO()):
+            result = diagnostic.diagnose(self.source, 2808, home, lambda _: self.provider)
+        self.assertEqual(call.call_count, 1)
+        self.assertEqual(result['status'], 'provider_failed')
+        self.assertEqual(result['result']['usage']['total_tokens'], 19)
+        self.assertFalse(result['result']['usage_unknown'])
+        self.assertEqual(result['result']['assistant_message'], message)
+        self.assertFalse(result['result']['provider_failure']['retry_budget_exhausted'])
+        for name in ('context.md', 'transcript.md'):
+            text = (home / name).read_text(encoding='utf-8')
+            self.assertIn('observable answer', text)
+            self.assertNotIn('RESPONSE_PRIVATE', text)
+
     def test_non_deepseek_or_invalid_effort_rejected_before_factory_even_with_green_gates(self):
         original = json.loads(self.source.read_text())
         for model, effort in [('copilot-other', 'low'), ('deepseek-flash', 'high'),

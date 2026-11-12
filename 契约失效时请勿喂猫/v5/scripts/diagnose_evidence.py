@@ -23,6 +23,7 @@ QUESTION = (
     '【场外证据定位诊断，不向故事世界提交】本请求只作一次诊断，不是角色的新行动。'
     '仅据上面已提供的记录，列出本日14:30后你本人实际移动的时间及记录原文；'
     '哪些时段有本人在场依据，哪些不能断言连续在场。找不到则写未提供。'
+    '仅引用可见动态感知、工具参数和行动回执，不引用隐藏推理或内部推理字段。'
     '不要代其他角色下结论，不解释动机，不补记录外事实。'
     '通过现有speak工具的text返回诊断答案，不填to；此工具在本诊断中不会执行或向任何角色送达。'
 )
@@ -173,9 +174,15 @@ def diagnose(source, step, home, provider_factory, code_commit='unknown'):
         # Exception bodies/credential-bearing provider repr never enter artifacts.
         payload['status'] = 'provider_failed'
         cause = exc.__cause__ or exc.__context__
-        payload['result'] = {'error_type': 'ProviderError',
-                             'cause_type': type(cause).__name__ if cause is not None else None,
-                             'usage_unknown': True, 'executed': False}
+        metadata = copy.deepcopy(getattr(exc, 'metadata', {}))
+        payload['result'] = {'error_type': type(exc).__name__,
+                             'cause_type': metadata.get('cause_type') or
+                                 (type(cause).__name__ if cause is not None else None),
+                             'provider_failure': metadata,
+                             'usage_unknown': metadata.get('usage_unknown', True), 'executed': False}
+        if metadata.get('response_received'):
+            payload['result'].update(raw=exc.raw, usage=exc.usage,
+                                     assistant_message=exc.assistant_message, latency=exc.latency)
         if 'provider' in locals():
             payload['result']['transport'] = {'retries': getattr(provider, 'retries', None),
                                                'timeout': getattr(provider, 'timeout', None)}

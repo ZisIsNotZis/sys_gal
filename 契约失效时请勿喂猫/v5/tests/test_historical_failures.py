@@ -93,6 +93,11 @@ E72 亲见吃完且说过吃了就好，闲话后却再次问饼干没动（门�
 E73 本人逐字引用自己开局代收权限却被reflect拒绝（私人处境夜间22:50） tests.test_reflection_own_background：仅本人identity可作带初始日期的背景来源，不认证当前事实，不扩retell；他人身份、改写、短段及歧义仍拒绝
 E74 上游RemoteDisconnected绕过重试使校园续段中止 tests.test_provider_transport：HTTPException及ConnectionError进入原有有界退避，重试同一请求、不半提交会话；耗尽封存失败，已付协议错误不重抽，程序错误不吞掉
 E75 公告橱窗及旧物柜只在散文里存在，read/open反复拒绝（校园3月18日晚） tests.test_campus_promised_fixtures：新种子登记固定公告与空闭柜，仅复用已有公开时间；未读不泄字、不可取、不可见异地拒、私有内容不透、重放与两路区别；旧CP不迁移
+E76 敞门可见被误当物理可达，隔处拿物/递物/写字/收押/交班（离线物性复核） tests.test_physical_contact、test_institution_contact、test_door_contact：物理目标及记录/接班人同处，门须本人内侧或直接parent外侧；走近正控、私有/闭口负控、中途失去接触及旧CP重放
+E77 显式with可借用未拿到手的笔（离线物性复核） tests.test_held_writing_tool：直接手持合格工具，地面/他人/袋中笔拒绝，拿到后可写，途中失笔无半笔迹
+E78 脚本动作跨排程迟结算，或日志已有world而故事items遗漏 tests.test_scripted_action_intervals、test_other_script_intervals：到站原时刻、关门中断、早段context与实际结算时刻分开；test_night_shop_pen_return及test_m1_story验证真实往返而不靠跨处交付
+E79 任意祖先误作相邻，透过中间闭门读深处文字并一步跳入（离线三层复核） tests.test_adjacent_boundaries：只直接父子相邻，最近门与走近阅读仍可行，两步移动、隐私、CP及事件重放；与门物理守卫共同保护
+E80 none/required已付文字被重抽并丢原响应/usage，非重试HTTP也误称预算耗尽 tests.test_paid_readiness、test_evidence_diagnostic：已收无工具仍terminal但只请求一次，完整私有响应与已知费用存失败四件，未知不猜；HTTP拒绝/协议失败/真正耗尽分开，low原parse继续语义保留
 
 今天没有守卫、所以不记账的两类（写在报告里，不写成测试，见本包报告"未决"）
 ----------------------------------------------------------------------------
