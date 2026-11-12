@@ -71,6 +71,9 @@ class AgentRun:
     provenance: list[dict[str, Any]] = field(default_factory=list)
     scheduler: dict[str, Any] = field(default_factory=dict)
     scheduler_log: list[dict[str, Any]] = field(default_factory=list)
+    # Only a redundant copy of the last successfully committed JSON. Always
+    # reread disk; exact text equality avoids reparsing our own full history.
+    _artifact_owner: tuple[Path, str, str] | None = field(default=None, repr=False, compare=False)
 
 
 def _charge(run: AgentRun, usage: dict[str, int]) -> bool:
@@ -542,12 +545,16 @@ def write_artifacts(run: AgentRun, out: Path, transcript_title: str, *,
         out.mkdir(parents=True, exist_ok=False)
     else:
         try:
-            prior = json.loads(read_ownership_text(out / "run.json"))
+            prior_text = read_ownership_text(out / "run.json")
         except PermissionError as exc:
             ownership_error = exc
         else:
-            if prior.get("run_id") != run.run_id:
-                raise FileExistsError("artifact directory belongs to another run")
+            cached = run._artifact_owner
+            if (cached is None or cached[0] != out.resolve() or cached[1] != run.run_id
+                    or cached[2] != prior_text):
+                prior = json.loads(prior_text)
+                if prior.get("run_id") != run.run_id:
+                    raise FileExistsError("artifact directory belongs to another run")
     payload = {
         "run_id": run.run_id, "status": run.status, "failure": run.failure,
         "observation": {"until_clock": run.until_clock, "actual_clock": run.world.clock,
@@ -577,6 +584,7 @@ def write_artifacts(run: AgentRun, out: Path, transcript_title: str, *,
         if not hasattr(exc, 'artifact_tmp'):
             raise
         _recover_artifacts(run, out, payload, contents, exc, 'replace', Path(exc.artifact_tmp).resolve())
+    run._artifact_owner = (out.resolve(), run.run_id, contents['run.json'])
     return out
 
 
