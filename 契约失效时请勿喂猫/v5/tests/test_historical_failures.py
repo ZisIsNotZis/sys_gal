@@ -100,6 +100,7 @@ E79 任意祖先误作相邻，透过中间闭门读深处文字并一步跳入�
 E80 none/required已付文字被重抽并丢原响应/usage，非重试HTTP也误称预算耗尽 tests.test_paid_readiness、test_evidence_diagnostic：已收无工具仍terminal但只请求一次，完整私有响应与已知费用存失败四件，未知不猜；HTTP拒绝/协议失败/真正耗尽分开，low原parse继续语义保留
 E81 布景续跑补全不能用新种子冒充旧初值或灌入更正元话 tests.test_public_fixture_migration：最早seed_text/hash、逐事件digest与完整旧快照先验证；仅创建原散文提名的固定空柜/已有公开原文摘录，无remember/knows/唤醒；来源私密、伪文字、额外内容、重复/复活、坏YAML及篡改全包零提交
 E82 新quiet布景维护项已通过规则验证，启动transcript却按before/after读而崩溃 tests.test_public_fixture_migration.test_new_fixture_operations_write_and_pack_complete_startup_evidence：两新op完整四件可写、CP可恢复、打包逐字节一致且无人物记忆注入；启动失败不得冒充模型失败
+E83 饼干用尽后动态手持为空却整段省略，开局持有描述仍反复出现（次日14:49虚构交付） tests.test_observed_removal_memory.test_empty_inventory_survives_consumption_and_checkpoint_in_actual_request、test_empty_visible_inventory_does_not_disclose_inaccessible_held_object：真实consume和CP之后实际请求明确没有可见持有物；不删历史、不把不可见对象泄露为绝对空手
 
 今天没有守卫、所以不记账的两类（写在报告里，不写成测试，见本包报告"未决"）
 ----------------------------------------------------------------------------

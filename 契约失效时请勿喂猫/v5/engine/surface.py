@@ -251,8 +251,10 @@ def render_block(ctx: dict[str, Any]) -> str:
         lines.append(opening + g["self"])
     if g["here"]:
         lines.append("【眼前】" + "；".join(g["here"]))
-    if g["hands"]:
-        lines.append("【手里】" + "、".join(g["hands"]))
+    # Empty is an observation too. Omitting it leaves opening possessions as
+    # the only inventory cue after a gift or consumption. Keep the wording
+    # scoped to perception: private/hidden objects are not certified absent.
+    lines.append("【手里】" + ("、".join(g["hands"]) if g["hands"] else "没有可见持有物"))
     if ctx["beliefs"]:
         lines.append("【你原本相信的（可能错）】" + "；".join(ctx["beliefs"]))
     if ctx.get("judgments"):

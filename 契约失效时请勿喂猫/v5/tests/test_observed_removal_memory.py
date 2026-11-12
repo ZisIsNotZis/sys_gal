@@ -23,6 +23,36 @@ def seed(private=False, portions=1):
 
 
 class ObservedRemovalMemoryTests(unittest.TestCase):
+    def test_empty_inventory_survives_consumption_and_checkpoint_in_actual_request(self):
+        data = seed()
+        data['people'][0]['identity'] = '你手里有单份0，留作回程食物。'
+        w, log = build(data), EventLog()
+        history = {}
+        first = agent_turn(w, log, 'eater', MockProvider([
+            Decision('consume', {'target': '单份0'})]), history)
+        self.assertTrue(first.receipt.ok)
+        self.assertIn('【手里】单份0', first.context['request_messages'][-1]['content'])
+        saved = snapshot(w, log)
+        restored, restored_log = restore(copy.deepcopy(saved))
+        turn = agent_turn(restored, restored_log, 'eater', MockProvider([
+            Decision('wait', {})]), history)
+        current = turn.context['request_messages'][-1]['content']
+        self.assertIn('【手里】没有可见持有物', current)
+        self.assertIn('你手里有单份0，留作回程食物。', current)
+        self.assertNotIn('【手里】单份0', current)
+        self.assertEqual(snapshot(w, log), saved)
+        self.assertEqual(replay(lambda: build(data), log).digest(), w.digest())
+
+    def test_empty_visible_inventory_does_not_disclose_inaccessible_held_object(self):
+        w, log = build(seed(private=True)), EventLog()
+        w.set_state('food0', 'private_to', 'absent')
+        turn = agent_turn(w, log, 'eater', MockProvider([
+            Decision('wait', {})]), {})
+        current = turn.context['request_messages'][-1]['content']
+        self.assertIn('【手里】没有可见持有物', current)
+        self.assertNotIn('单份0', current)
+        self.assertIn('food0', w.entities)
+
     def consume(self, w, log, name='单份0'):
         r = submit(w, log, 'eater', 'consume', {'target': name})
         self.assertTrue(r.ok, r.reason)
