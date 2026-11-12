@@ -13,12 +13,12 @@ from .core import World
 
 
 def inner_place(world: World, a: str | None, b: str | None) -> str | None:
-    """两个地点若相邻（一个是另一个的祖先），返回带门的那一间（内间）。"""
+    """两个地点若直接父子相邻，返回内间；隔着别的地点不算门口。"""
     if a is None or b is None:
         return None
-    if b in world.ancestors(a):
+    if world.container(a) == b:
         return a
-    if a in world.ancestors(b):
+    if world.container(b) == a:
         return b
     return None
 
