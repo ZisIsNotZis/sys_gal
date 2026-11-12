@@ -16,7 +16,7 @@
 
 场景目标补全：原描述中的收件盘、吧台、磨豆机已通过`scenery_completion.json`接入晚间冻结版本。收件盘与吧台是承放面，磨豆机仅可被指称和查看，没有新增磨豆或交易能力。它们是物件，不能当作地点进入；老师已能实际在收件盘放件，旧失败仍按当时保留。
 
-当前长弧执行：北京时间2026-11-12 18:01已按单次提醒从[晚间20:00检查点](D:/vibe/sys_gal-everyday-care-run/契约失效时请勿喂猫/v5/stories/s7_campus_12d/runs/agent-20261112T130500-34340-2255d2d1-none-care-evening-causal/run.json)启动续跑门禁，冻结源为`708125d`，工作树`D:/vibe/sys_gal-everyday-care-run`。标签`none-campus-long-arc-offpeak`，观察目标至3月27日17:00，每演员累计预算1000；none、日常语体、两项有界优先调度与费用守卫均保留，不重复应用资源或布景补全。启动日志在`D:/vibe/diagnostics/none-campus-long-arc-offpeak-20261112-root.log`。本段可能因预算或费用窗口先保存暂停；必须按实际轨迹审读，时钟不作故事验收。后续恢复前先核对该进程和最新完整检查点，避免重复启动。
+当前长弧执行：北京时间2026-11-12 18:01已按单次提醒从[晚间20:00检查点](D:/vibe/sys_gal-everyday-care-run/契约失效时请勿喂猫/v5/stories/s7_campus_12d/runs/agent-20261112T130500-34340-2255d2d1-none-care-evening-causal/run.json)启动续跑，840项及四道预门已通过。冻结源为`708125d`，工作树`D:/vibe/sys_gal-everyday-care-run`，[本段实时工件](D:/vibe/sys_gal-everyday-care-run/契约失效时请勿喂猫/v5/stories/s7_campus_12d/runs/agent-20261112T181204-27492-086e5a81-none-campus-long-arc-offpeak/run.json)尚未封存。观察目标至3月27日17:00，每演员累计预算1000；none、日常语体、两项有界优先调度与费用守卫均保留，不重复应用资源或布景补全。启动日志在`D:/vibe/diagnostics/none-campus-long-arc-offpeak-20261112-root.log`。本段可能因预算或费用窗口先保存暂停；必须按实际轨迹审读，时钟不作故事验收。后续恢复前先核对该进程和最新完整检查点，避免重复启动。
 
 近期顺序：修复证据前因倒置与会话截断 → 门禁全绿 → 用真实模型检查短篇互动 → 《快递站》的跨日承诺与责任实验 → 校园长弧的首日可用性与关系回应 → 修复实测根因并从原检查点续跑。移植已有离线证明，真实十二日仍须逐段审读，不用延长时钟伪装进步。
 
