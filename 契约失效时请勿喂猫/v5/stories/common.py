@@ -22,7 +22,7 @@ def _audit_messages(messages):
 
 VERBS = {"examine": "细看", "read": "读", "touch": "碰了碰", "take": "拿起",
          "place": "放下", "give": "交给", "open": "打开", "knock": "敲了敲",
-         "move": "走向", "wait": "等着", "write": "写", "erase": "擦",
+         "move": "走向", "wait": "等着", "write": "写", "erase": "擦", "prepare": "准备食饮",
          "copy": "复写", "unlock": "开锁", "recognize": "认字", "speak": "说"}
 
 
@@ -58,7 +58,9 @@ def transcript(run: Any, title: str) -> str:
                 lines.append('自主离场与返场能力自此接入；人物位置、持物与旧言行不变，未发生离场、回家、睡眠或等待。\n')
                 continue
             if item.get('maintenance_type') == 'affordance_repair':
-                lines.append(f"`[物件可供性更正]` **{stamp}** · {item['reason']}")
+                resource_extension = any(c['op'] == 'add_preparation_supply' for c in item['changes'])
+                label = '生活资源条件扩展' if resource_extension else '物件可供性更正'
+                lines.append(f"`[{label}]` **{stamp}** · {item['reason']}")
                 for change in item['changes']:
                     name = names.get(change['entity'], change['entity'])
                     detail = ({'add': '新增已登记的固定公共物件',
@@ -66,11 +68,13 @@ def transcript(run: Any, title: str) -> str:
                                'add_copy_pad': '新增固定复写垫（不是复印机）',
                                'add_empty_container': '补全原场景已提名的固定空闭柜，未新增柜中内容',
                                'add_public_excerpt': '补全既有公开印刷原文的固定摘录，人物仍须自行读字',
+                               'add_preparation_supply': '新增一份有限待准备食材或可用固定设备；不追认此前的做饭或交付',
                                'surface': '显式标明承放表面，未移动物品',
                                'consumable': '现有单份食饮可自愿用尽；未移动、补货或追认旧消费'}.get(change['op'])
                               or f"书写支持由 {change['before']} 变为 {change['after']}")
                     lines.append(f'> {name}：{detail}。')
-                lines.append('自此生效，旧失败不追认；此处不是角色行动或故事排程。\n')
+                lines.append(('资源条件自此扩展，旧食物承诺不追认，人物仍须自行取用、准备和交付；此处不是角色行动或故事排程。\n'
+                              if resource_extension else '自此生效，旧失败不追认；此处不是角色行动或故事排程。\n'))
                 continue
             lines.append(f"`[呈现更正]` **{stamp}** · {item['reason']}")
             for change in item["changes"]:

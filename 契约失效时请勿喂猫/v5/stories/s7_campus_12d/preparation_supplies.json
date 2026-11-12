@@ -1,0 +1,13 @@
+{
+  "reason": "从当前检查点起显式扩展生活资源条件：旧院与店内共有六份待准备食材、两台可用设备。旧热食承诺仍未履行，不追补人物持物、就餐、照料或感情结果；无自动补货。",
+  "changes": [
+    {"op": "add_preparation_supply", "entity": "courtyard_hot_water_unit"},
+    {"op": "add_preparation_supply", "entity": "courtyard_red_porridge"},
+    {"op": "add_preparation_supply", "entity": "courtyard_blue_porridge"},
+    {"op": "add_preparation_supply", "entity": "courtyard_green_porridge"},
+    {"op": "add_preparation_supply", "entity": "courtyard_yellow_porridge"},
+    {"op": "add_preparation_supply", "entity": "cafe_hot_water_unit"},
+    {"op": "add_preparation_supply", "entity": "cafe_oat_portion"},
+    {"op": "add_preparation_supply", "entity": "cafe_rice_portion"}
+  ]
+}

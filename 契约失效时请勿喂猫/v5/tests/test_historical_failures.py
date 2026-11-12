@@ -101,6 +101,8 @@ E80 none/required已付文字被重抽并丢原响应/usage，非重试HTTP也�
 E81 布景续跑补全不能用新种子冒充旧初值或灌入更正元话 tests.test_public_fixture_migration：最早seed_text/hash、逐事件digest与完整旧快照先验证；仅创建原散文提名的固定空柜/已有公开原文摘录，无remember/knows/唤醒；来源私密、伪文字、额外内容、重复/复活、坏YAML及篡改全包零提交
 E82 新quiet布景维护项已通过规则验证，启动transcript却按before/after读而崩溃 tests.test_public_fixture_migration.test_new_fixture_operations_write_and_pack_complete_startup_evidence：两新op完整四件可写、CP可恢复、打包逐字节一致且无人物记忆注入；启动失败不得冒充模型失败
 E83 饼干用尽后动态手持为空却整段省略，开局持有描述仍反复出现（次日14:49虚构交付） tests.test_observed_removal_memory.test_empty_inventory_survives_consumption_and_checkpoint_in_actual_request、test_empty_visible_inventory_does_not_disclose_inaccessible_held_object：真实consume和CP之后实际请求明确没有可见持有物；不删历史、不把不可见对象泄露为绝对空手
+E84 咖啡师说两碗好了、儿子声称买回，世界却没有任何制作或食物交付（次日12:22—17:45） tests.test_preparation：明确登记的有限单份食材须直接持有、同处匹配设备、实际花时准备，才可交付及consume；口头声称不转化，设备中断不产生半成品成功，隐私/数量/文书/重复准备守卫；两支真实种子均可操作
+E85 为弥补生活能力而覆盖旧初值、补出过去承诺的饭，会把实验条件变化冒充因果续篇 tests.test_preparation_supply_migration：从最早种子完整重放验证旧CP，仅以显式新资源条件追加已登记的有限原料/固定设备；旧言行、失败、持物及会话不动，禁止私物/金钱/文书/复活；启动四件、CP和打包逐字节可核
 
 今天没有守卫、所以不记账的两类（写在报告里，不写成测试，见本包报告"未决"）
 ----------------------------------------------------------------------------

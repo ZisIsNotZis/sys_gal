@@ -430,6 +430,15 @@ objects:
           source: audit_notice
 
   # 单份内容的有限资源抽象；用尽后不另外模拟包装余物。
+  # 生活资源条件：有限食材及可用设备。旧轨迹不据此追认做饭或交付。
+  - {id: courtyard_hot_water_unit, name: 院内热水机, parent: old_courtyard, prose: 住户共用的固定冲调设备, state: {portable: false, prepares: hot_water}}
+  - {id: courtyard_red_porridge, name: 红袋冲调粥, parent: old_courtyard, prose: 公用的一人份食材, state: {portable: true, preparation: hot_water}}
+  - {id: courtyard_blue_porridge, name: 蓝袋冲调粥, parent: old_courtyard, prose: 公用的一人份食材, state: {portable: true, preparation: hot_water}}
+  - {id: courtyard_green_porridge, name: 绿袋冲调粥, parent: old_courtyard, prose: 公用的一人份食材, state: {portable: true, preparation: hot_water}}
+  - {id: courtyard_yellow_porridge, name: 黄袋冲调粥, parent: old_courtyard, prose: 公用的一人份食材, state: {portable: true, preparation: hot_water}}
+  - {id: cafe_hot_water_unit, name: 店内热水机, parent: campus_cafe, prose: 店内供水供电的固定冲调设备, state: {portable: false, prepares: hot_water}}
+  - {id: cafe_oat_portion, name: 白袋燕麦粥, parent: campus_cafe, prose: 一人份食材, state: {portable: true, preparation: hot_water}}
+  - {id: cafe_rice_portion, name: 紫袋米粥, parent: campus_cafe, prose: 一人份食材, state: {portable: true, preparation: hot_water}}
   - {id: bottled_tea, name: 未开封乌龙茶, parent: tang_xiaolan, prose: 一瓶常温茶，封口圈完整, state: {portable: true, consumable: true}}
   - {id: bottled_water, name: 未开封白水, parent: tang_xiaolan, prose: 一瓶常温白水，瓶盖未拧开, state: {portable: true, consumable: true}}
   - {id: wrapped_bread, name: 封装面包, parent: tang_xiaolan, prose: 一份面包，包装封口完整, state: {portable: true, consumable: true}}

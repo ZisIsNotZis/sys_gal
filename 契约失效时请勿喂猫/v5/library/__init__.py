@@ -7,6 +7,7 @@ from . import adviser as _adviser  # noqa: F401  有限咨询及私密状态渲�
 from . import gesture as _gesture  # noqa: F401  可观察的外显手势
 from . import scene_presence as _scene_presence  # noqa: F401  自主离场与返场
 from . import consumption as _consumption  # noqa: F401  有限单份食饮
+from . import preparation as _preparation  # noqa: F401  有限单份食材的实际准备
 from . import introduction as _introduction  # noqa: F401  显式自报称呼
 from . import reflection as _reflection  # noqa: F401  私人立场的规则
 from . import recollection as _recollection  # noqa: F401  私人旧经历检索

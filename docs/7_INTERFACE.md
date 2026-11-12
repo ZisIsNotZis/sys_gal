@@ -56,6 +56,7 @@
 | `announce` | 对同一处的所有人高声说一句；看不看得见都听得见，传不到别的屋子 | `text` | s5_wedding、s6_parcel_station |
 | `call` | 对着一部接通的电话说话：另一头听得到声音，两头互相看不见 | `text` | s4_night_shop、s5_wedding、s6_parcel_station |
 | `copy` | 用同处的复写工具将原件复写到本人手持空白纸；多张候选时必须明确选纸，不消耗封套或有内容的容器 | `target`，`paper`（可选） | s2_borrow_note、s4_night_shop、s7_campus_12d |
+| `prepare` | 花五分钟，用同处可用的固定设备准备本人直接手持的一份匹配食材；同一实体转成可消费单份，交付须另做 | `target`、`with` | s2_borrow_note、s7_campus_12d |
 | `count` | 数一数眼前的东西有几份；封着口的地方数不到 | `target` | s4_night_shop、s5_wedding、s6_parcel_station |
 | `erase` | 用橡皮擦掉铅笔写的字，会留下擦痕 | `target` | s2_borrow_note、s7_campus_12d |
 | `examine` | 把眼前的东西看到能看清细节的程度（不读内容） | `target` | s1_last_bus、s2_borrow_note、s7_campus_12d |
@@ -111,6 +112,7 @@
 | 当前集中实验入口 | `python scripts/run_experiment.py <story> --turns N --thinking none\|low [--until-clock 分钟] [--resume 旧目录/run.json]` | 先过四道门，使用 DeepSeek Flash，逐回合写四件检查点；每段新目录，结束自动打包并检查；支持末班车、借条、快递站和校园 |
 | 兼容故事入口 | `python -m stories.<story>.agent_run deepseek-flash N [--thinking none\|low]` | 上述四故事均转交同一集中门禁，不存在绕过检查的旧模型 CLI；旧 Copilot 授权与价格不沿用 |
 | 已观察错误的显式呈现修正 | 集中入口加 `--resume 旧目录/run.json --presentation-repair 更正.json` | 仅地点/物件描述覆盖；追加独立 `maintenance` 事件与 `[呈现更正]`，只通知实际收过旧描述的人。旧事件、会话、记忆前缀及物品位置不改，仍从旧种子完整重放；不是角色决定或机构排程 |
+| 有限生活资源条件扩展 | 集中入口加 `--resume 旧目录/run.json --affordance-repair stories/s7_campus_12d/preparation_supplies.json` | 用最早种子完整重放验证旧CP后，显式追加配置已登记的六份待冲调食材和两台固定设备；只放在既有公共地点，无自动补货、演员动作、记忆灌入或强制唤醒。故事视图单列`[生活资源条件扩展]`，旧食物承诺不追认；这是新资源条件，不冒充原场景已有食物 |
 | 结构检查 | `python3 scripts/v5_lint.py [--strict]` | 状态键渲染、孤儿概念、引擎盲区、种子严格性、脚本动词的机械检查；`--strict` 让孤儿概念也失败 |
 | 反作弊三检 | `python3 scripts/anti_cheat.py [--verbose]` | 无具名祈使句、无天意事件、结局不唯一；`--verbose` 打印每条路走到哪个结局 |
 | 轨迹打包 | `python3 scripts/pack_trajectory.py pack\|check\|unpack [路径]` | `pack` 幂等打包；`check` 四类失败非零退出；`unpack` 展开并逐件自校验 |

@@ -15,6 +15,7 @@ from engine.seed import build, load
 
 
 QUIET_FIXED_OPS = {'add_empty_container', 'add_public_excerpt'}
+RESOURCE_OP = 'add_preparation_supply'
 
 
 def _verified_origin(run):
@@ -65,7 +66,7 @@ def apply_repairs(run, path, seed_path):
     configured = load(seed_path)
     world = run.world
     origin, verification = (None, None)
-    if any(isinstance(c, dict) and c.get('op') in QUIET_FIXED_OPS for c in spec['changes']):
+    if any(isinstance(c, dict) and c.get('op') in QUIET_FIXED_OPS | {RESOURCE_OP} for c in spec['changes']):
         origin, verification = _verified_origin(run)
     trial = copy.deepcopy(world)
     atoms, seen, capabilities, excerpt_sources = [], set(), [], []
@@ -76,7 +77,27 @@ def apply_repairs(run, path, seed_path):
         if not isinstance(eid, str) or eid in seen or eid not in configured.entities:
             raise ValueError('unknown or duplicate configured repair entity')
         seen.add(eid)
-        if change.get('op') in QUIET_FIXED_OPS:
+        if change.get('op') == RESOURCE_OP:
+            from library.preparation import raw_portion_state, utility_state
+            entity = configured.entities[eid]
+            parent, state = configured.parent.get(eid), configured.state[eid]
+            if (set(change) != {'op', 'entity'} or eid in world.entities or eid in origin.entities
+                    or any(a.get('op') == 'create' and isinstance(a.get('e'), dict)
+                           and a['e'].get('id') == eid for e in run.log for a in e.atoms)
+                    or configured.kind_of(eid) != 'object' or entity.identity
+                    or configured.children(eid) or 'private_to' in state
+                    or not (raw_portion_state(state) or utility_state(state))
+                    or world.kind_of(parent) != 'place' or origin.kind_of(parent) != 'place'
+                    or configured.kind_of(parent) != 'place'
+                    or any('private_to' in configured.state[a] for a in [parent, *configured.ancestors(parent)])
+                    or any('private_to' in world.state[a] for a in [parent, *world.ancestors(parent)])
+                    or any('private_to' in origin.state[a] for a in [parent, *origin.ancestors(parent)])):
+                raise ValueError('resource extension permits only new configured single raw portions or fixed utilities in existing public origin places')
+            atom = {'op': 'create', 'e': asdict(entity), 'to': parent, 'state': copy.deepcopy(state)}
+            # This is explicitly a new experimental resource condition, not a
+            # claim that the old scene promised it or that any actor supplied it.
+            capability = None
+        elif change.get('op') in QUIET_FIXED_OPS:
             op = change['op']
             expected = {'op', 'entity', 'source'} if op == 'add_public_excerpt' else {'op', 'entity'}
             parent, state = configured.parent.get(eid), configured.state[eid]

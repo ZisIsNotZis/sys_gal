@@ -43,6 +43,9 @@ people:
       - {about: iou, says: 借条是甲写的，字往右歪}
 
 objects:
+  # 有限的日常选择；是否准备、分享或拒绝由人物决定。
+  - {id: room_hot_water_unit, name: 桌边热水机, parent: room, prose: 固定供水供电的冲调设备, state: {portable: false, prepares: hot_water}}
+  - {id: room_porridge, name: 红袋冲调粥, parent: room, prose: 一人份食材, state: {portable: true, preparation: hot_water}}
   # 新初始条件：实际的一份饮用水；不追认旧轨迹注释，不建模杯或包装余物。
   - id: drinking_water
     parent: room
