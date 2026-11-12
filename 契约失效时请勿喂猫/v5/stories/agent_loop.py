@@ -392,13 +392,19 @@ def play(model: str, *, seed_path: Path, order: tuple[str, ...],
         except (DecisionParseError, ProviderError) as exc:
             context = getattr(exc, "context", {})
             terminal = isinstance(exc, ProviderError)
-            reason = "provider 调用失败，重试预算耗尽" if terminal else "模型的工具调用无法解析"
+            metadata = copy.deepcopy(getattr(exc, 'metadata', {})) if terminal else {}
+            reason = ({'required_tool_missing': 'provider 已回复，但缺少必需工具；本轮未执行',
+                       'http_rejected': 'provider 拒绝请求（HTTP非重试拒绝）',
+                       'transport_exhausted': 'provider 调用失败，重试预算耗尽'}.get(
+                           metadata.get('kind'), 'provider 调用失败（重试状态未知）')
+                      if terminal else "模型的工具调用无法解析")
             run.items.append({
                 "kind": "turn", "at": world.clock, "actor": actor, "verb": "-",
                 "target": "", "to": "", "ok": False, "texts": [], "reason": reason,
-                "hints": [], "note": {}, "context": context.get("block", block(world, actor)),
+                "hints": [], "note": {"provider_failure": metadata} if terminal else {},
+                "context": context.get("block", block(world, actor)),
                 "context_used": True, "decided_by": "agent", "step": step,
-                "raw": getattr(exc, "raw", ""), "latency": 0.0,
+                "raw": getattr(exc, "raw", ""), "latency": getattr(exc, 'latency', 0.0),
                 "prompt": context, "usage": getattr(exc, "usage", {}),
                 "request_messages": context.get("request_messages", []),
                 "request_tools": context.get("request_tools", []),
@@ -406,11 +412,13 @@ def play(model: str, *, seed_path: Path, order: tuple[str, ...],
             _charge(run, getattr(exc, "usage", {}))
             if terminal:
                 run.status = "provider_failed"
-                run.failure = {"actor": actor, "step": step, "reason": str(exc)}
+                run.failure = {"actor": actor, "step": step, "reason": str(exc),
+                               "provider_failure": metadata}
                 run.spend["stopped_by"] = "provider_failure"
                 break
             # A parse rejection still contains a model response to this request;
-            # a provider failure above does not prove the input was exposed.
+            # Terminal failures above retain the scheduling opportunity; their
+            # metadata separately records whether a response was received.
             run.perception_cursors[actor] = memory_count_before
             if deadline_priority:
                 _deadline_exposed(run, actor)

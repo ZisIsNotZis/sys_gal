@@ -40,6 +40,24 @@ class ProviderError(RuntimeError):
     """A terminal, bounded upstream failure; request context is attached by agent_turn."""
     context: dict[str, Any] = {}
 
+    def __init__(self, message='', *, failure_kind='unknown', attempts=None,
+                 retry_budget_exhausted=None, response_received=None, http_status=None,
+                 cause_type=None, usage_unknown=True):
+        super().__init__(message)
+        self.context = {}
+        self.metadata = {'kind': failure_kind, 'attempts': attempts,
+                         'retry_budget_exhausted': retry_budget_exhausted,
+                         'response_received': response_received, 'http_status': http_status,
+                         'cause_type': cause_type, 'usage_unknown': usage_unknown}
+        self.raw = ''
+        self.usage = {}
+        self.assistant_message = {}
+        self.latency = 0.0
+
+
+class ProviderReadinessError(ProviderError):
+    """A received required-tool response failed readiness; never retry its text."""
+
 
 def _usage(raw: dict[str, Any]) -> dict[str, int]:
     """provider 报的用量，归一成三个数；两种接口的键名都认（chat 与 responses）。"""
@@ -152,7 +170,16 @@ class ChatProvider:
                         error.usage = _usage(payload.get("usage") or {})
                         error.assistant_message = copy.deepcopy(message)
                         raise error
-                    raise ProviderError("模型没有给出工具调用")
+                    error = ProviderReadinessError(
+                        "模型已回复但没有给出必需的工具调用", failure_kind='required_tool_missing',
+                        attempts=attempt + 1, retry_budget_exhausted=False, response_received=True,
+                        usage_unknown=not bool(payload.get('usage')))
+                    observable = {k: v for k, v in message.items() if k != 'reasoning_content'}
+                    error.raw = json.dumps(observable, ensure_ascii=False)
+                    error.usage = _usage(payload['usage']) if payload.get('usage') else {}
+                    error.assistant_message = copy.deepcopy(message)
+                    error.latency = round(time.time() - started, 2)
+                    raise error
                 raw_call = json.dumps(calls if calls is not None else message, ensure_ascii=False)
                 usage = _usage(payload.get("usage") or {})
                 def invalid(reason: str = "工具调用格式或参数不符合接口要求"):
@@ -189,13 +216,16 @@ class ChatProvider:
                                 raw=raw_call, latency=round(time.time() - started, 2),
                                 usage=_usage(payload.get("usage") or {}),
                                 assistant_message=copy.deepcopy(message))
-            except DecisionParseError:
+            except (DecisionParseError, ProviderReadinessError):
                 raise
             except urllib.error.HTTPError as exc:
                 last = exc
                 # Never copy response bodies or Authorization headers into a trace.
                 if exc.code not in (408, 409, 425, 429) and exc.code < 500:
-                    raise ProviderError(f"provider 拒绝请求：HTTP {exc.code}") from exc
+                    raise ProviderError(f"provider 拒绝请求：HTTP {exc.code}",
+                                        failure_kind='http_rejected', attempts=attempt + 1,
+                                        retry_budget_exhausted=False, response_received=False,
+                                        http_status=exc.code, cause_type='HTTPError') from exc
                 if attempt + 1 < self.retries:
                     time.sleep(min(2 ** attempt, 16))
             except (urllib.error.URLError, http.client.HTTPException, ConnectionError,
@@ -206,7 +236,11 @@ class ChatProvider:
                 if attempt + 1 < self.retries:
                     time.sleep(min(2 ** attempt, 16))
         detail = f"HTTP {last.code}" if isinstance(last, urllib.error.HTTPError) else type(last).__name__
-        raise ProviderError(f"provider 调用失败：{detail}")
+        raise ProviderError(f"provider 调用失败：{detail}", failure_kind='transport_exhausted',
+                            attempts=self.retries, retry_budget_exhausted=True,
+                            response_received=False,
+                            http_status=last.code if isinstance(last, urllib.error.HTTPError) else None,
+                            cause_type=type(last).__name__ if last is not None else None) from last
 
 
 @dataclass
@@ -286,6 +320,16 @@ def agent_turn(world: World, log: EventLog, actor: str, provider: Any,
         raise
     except ProviderError as exc:
         exc.context = context
+        if exc.metadata.get('response_received'):
+            context['response_message'] = copy.deepcopy(exc.assistant_message)
+            feedback = '【行动接口回执】本轮没有执行任何动作；已收到的回复缺少必需工具，本次运行终止。'
+            context['protocol_feedback'] = feedback
+            assistant = {'role': 'assistant', 'content': '未执行的模型响应（原文）：\n' + exc.raw}
+            if 'reasoning_content' in exc.assistant_message:
+                assistant['reasoning_content'] = exc.assistant_message['reasoning_content']
+            _remember_transaction(history, actor, [
+                {'role': 'user', 'content': context['turn']}, assistant,
+                {'role': 'user', 'content': feedback}])
         raise
     receipt = submit(world, log, actor, decision.verb, dict(decision.args), effects=effects)
 
