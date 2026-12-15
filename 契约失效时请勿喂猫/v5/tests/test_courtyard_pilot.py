@@ -95,6 +95,17 @@ class CourtyardPilotTests(unittest.TestCase):
                 with self.subTest(mutation=mutation), self.assertRaises(ValueError):
                     pilot.pilot_seed_gate(path)
 
+    def test_detail_is_known_only_by_the_person_who_went(self):
+        from engine.prompt import system_prompt, turn_message
+        initial = yaml.safe_load(pilot.DEFAULT_SEED.read_text(encoding='utf8'))
+        detail = yaml.safe_load(pilot.DETAILED_SEED.read_text(encoding='utf8'))
+        detail['people'][0]['identity'] = initial['people'][0]['identity']
+        self.assertEqual(initial, detail)
+        world = pilot.pilot_seed_gate(pilot.DETAILED_SEED)
+        for actor in pilot.ORDER:
+            request = system_prompt(world, actor) + turn_message(world, actor)
+            self.assertEqual('还在滴水' in request, actor == 'chen_mo')
+
     def test_all_gate_failures_and_check_only_have_zero_provider_calls(self):
         for failed_gate in ('four', 'pilot', None):
             with patch.object(pilot, 'gates', side_effect=ValueError('four red') if failed_gate == 'four' else None) as four, \
@@ -113,14 +124,14 @@ class CourtyardPilotTests(unittest.TestCase):
     def test_thin_entry_forwards_actual_seed_budget_provenance_and_gate_order(self):
         sequence, calls = [], []
         real_seed_gate = pilot.pilot_seed_gate
-        def seed_gate():
+        def seed_gate(path):
             sequence.append('pilot')
-            return real_seed_gate()
+            return real_seed_gate(path)
         def shared_play(*args, **kwargs):
             sequence.append('play')
             self.assertEqual(sequence[:2], ['four', 'pilot'])
             self.assertEqual(os.environ['V5_MAX_TOKENS'], '4096')
-            self.assertEqual(os.environ['V5_REASONING_EFFORT'], 'low')
+            self.assertEqual(os.environ['V5_REASONING_EFFORT'], 'none')
             self.assertEqual(os.environ['V5_SPEECH_STYLE'], 'everyday')
             calls.append((args, kwargs))
             return SimpleNamespace(status='quiescent', summary={'结局': '观察'}, spend={'total_tokens': 17})
@@ -136,7 +147,7 @@ class CourtyardPilotTests(unittest.TestCase):
         self.assertEqual(os.environ.get('V5_MAX_TOKENS'), before)
         self.assertEqual(sequence[-2:], ['pack', 'check'])
         args, kwargs = calls[0]
-        self.assertEqual(args, ('deepseek-flash',))
+        self.assertEqual(args, (pilot.MODEL,))
         self.assertEqual(kwargs['order'], pilot.ORDER)
         self.assertEqual(kwargs['until_clock'], 1110)
         self.assertEqual(kwargs['turns_each'], 12)
@@ -152,7 +163,7 @@ class CourtyardPilotTests(unittest.TestCase):
         metadata = {'experiment': 'campus-courtyard-local-pilot',
                     'configured_seed_sha256': pilot.hashlib.sha256(seed).hexdigest(),
                     'configured_seed_text': seed.decode('utf8'), 'order': list(pilot.ORDER)}
-        run = play('deepseek-flash', seed_path=pilot.DEFAULT_SEED, order=pilot.ORDER,
+        run = play(pilot.MODEL, seed_path=pilot.DEFAULT_SEED, order=pilot.ORDER,
                    title=pilot.TITLE, summary=pilot.summary, turns_each=1,
                    provider=MockProvider([Decision('announce', {'text': 'A sentence preserved across continuation.'})] * 3),
                    artifact_dir=home, spend={'provenance': metadata}, time_aware=True,

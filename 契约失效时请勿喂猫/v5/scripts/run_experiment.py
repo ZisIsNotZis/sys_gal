@@ -20,6 +20,9 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
 
+from engine.agent import MODEL
+
+
 def gates():
     commands = [
         ["-m", "unittest", "discover", "-s", "tests", "-p", "test_*.py"],
@@ -54,7 +57,7 @@ def main(argv=None):
     parser.add_argument("story", choices=[p.parent.name for p in (ROOT / "stories").glob("*/agent_run.py")])
     parser.add_argument("--turns", type=int, default=12,
                         help="每位演员的累计行动上限，含续跑前缀；任一演员达到即全局停止，不是新增回合数")
-    parser.add_argument("--thinking", choices=("none", "low"), default="none")
+    parser.add_argument("--thinking", choices=("none",), default="none")
     parser.add_argument("--speech-style", choices=("baseline", "everyday"), default="baseline",
                         help="optional speech-form condition; does not alter identity or world facts")
     parser.add_argument("--tag", default="observed")
@@ -107,9 +110,9 @@ def main(argv=None):
     commit = subprocess.run(["git", "rev-parse", "HEAD"], cwd=ROOT, capture_output=True,
                             text=True, check=True).stdout.strip()
     seed_bytes = Path(module.DEFAULT_SEED).read_bytes()
-    spend = {"granted_by": "user, autonomous project takeover 2026-11-11",
-             "grant": "DeepSeek story experiments with full trajectory inspection between runs",
-             "model": "deepseek-flash", "reasoning_effort": args.thinking,
+    spend = {"granted_by": "user, autonomous project takeover 2026-12-15",
+             "grant": "Local story experiments with full trajectory inspection between runs",
+             "model": MODEL, "reasoning_effort": args.thinking,
              "round_limit": args.turns, "pricing": "not estimated",
              "provenance": {"code_commit": commit, "code_sha256": source_hash.hexdigest(),
                             "configured_seed_sha256": hashlib.sha256(seed_bytes).hexdigest(),
@@ -133,7 +136,7 @@ def main(argv=None):
             'presence_repair_spec': json.loads(repair_bytes)})
     from stories.paid_window import require_off_peak
     spend['provenance']['paid_window'] = 'Beijing weekday 09:00-12:00,14:00-18:00 excluded; weekends and verified 2026 holidays exempt; 120-second safety margin'
-    run = module.play_agents("deepseek-flash", turns_each=args.turns, spend=spend,
+    run = module.play_agents(MODEL, turns_each=args.turns, spend=spend,
                              request_gate=require_off_peak,
                              artifact_dir=out, resume_from=args.resume,
                              time_aware=True, until_clock=args.until_clock,

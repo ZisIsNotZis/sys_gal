@@ -10,7 +10,9 @@ import http.client
 
 import json
 import copy
-from pathlib import Path
+import random
+import uuid
+from itertools import count
 import os
 import time
 import urllib.error
@@ -90,16 +92,20 @@ class DecisionParseError(RuntimeError):
         self.assistant_message: dict[str, Any] = {}
 
 
+MODEL = "Qwen4-35B-A3B"
+ENDPOINTS = ("http://192.168.169.190:8080/v1", "http://192.168.5.1:8080/v1")
+
+
 @dataclass
 class ChatProvider:
-    """OpenAI 兼容的 chat completions（本地 LiteLLM 代理）。"""
+    """OpenAI 兼容接口。直接构造用于有界测试，正式入口经 from_env。"""
 
     model: str
-    base_url: str = field(default_factory=lambda: os.environ.get("LITELLM_BASE_URL", "http://localhost:4000/v1"))
-    api_key: str = field(default_factory=lambda: os.environ.get("LITELLM_MASTER_KEY")
-                         or os.environ.get("OPENAI_API_KEY", ""))
-    timeout: int = 90
-    retries: int = 3
+    base_url: str = ENDPOINTS[0]
+    api_key: str = field(default="", repr=False)
+    timeout: int = 7200
+    retries: int | None = 3
+    fallback: str | None = None
     reasoning_effort: str | None = None
     max_tokens: int = 1200
     request_gate: Callable[[], None] | None = field(default=None, repr=False)
@@ -113,23 +119,13 @@ class ChatProvider:
 
     @classmethod
     def from_env(cls, model: str) -> "ChatProvider":
-        if model.startswith("deepseek"):
-            key = os.environ.get("DEEPSEEK_API_KEY", "")
-            if not key:
-                auth_path = Path(os.environ.get("V5_AUTH_FILE", str(Path.home() / ".agents" / "auth.json")))
-                try:
-                    key = json.loads(auth_path.read_text(encoding="utf-8"))["deepseek"]["key"]
-                except (OSError, KeyError, TypeError, json.JSONDecodeError) as exc:
-                    raise ProviderError("DeepSeek credential is unavailable") from exc
-            effort = os.environ.get("V5_REASONING_EFFORT", "none")
-            if effort not in ("none", "low"):
-                raise ValueError("V5_REASONING_EFFORT must be none or low")
-            return cls(model=model, base_url=os.environ.get("DEEPSEEK_BASE_URL", "https://api.deepseek.com/v1"),
-                       api_key=key, reasoning_effort=effort,
-                       timeout=int(os.environ.get("V5_PROVIDER_TIMEOUT", "90")),
-                       retries=int(os.environ.get("V5_PROVIDER_RETRIES", "5")),
-                       max_tokens=int(os.environ.get("V5_MAX_TOKENS", "1200")))
-        return cls(model=model)
+        if model != MODEL:
+            raise ProviderError("历史模型不可用于当前服务器")
+        key = os.environ.get("V5_API_KEY", "").strip()
+        if not key:
+            raise ProviderError("缺少 V5_API_KEY")
+        return cls(model=model, api_key=key, fallback=ENDPOINTS[1], retries=None,
+                   max_tokens=int(os.environ.get("V5_MAX_TOKENS", "1200")))
 
     def request_options(self) -> dict[str, Any]:
         thinking = self.model.startswith("deepseek") and self.reasoning_effort == "low"
@@ -159,7 +155,8 @@ class ChatProvider:
         payload_body = {**self.request_options(), "messages": self.prepare_messages(messages), "tools": tools}
         body = json.dumps(payload_body, ensure_ascii=False).encode("utf-8")
         last: Exception | None = None
-        for attempt in range(self.retries):
+        request_id = uuid.uuid4().hex
+        for attempt in count() if self.retries is None else range(self.retries):
             if self.request_gate is not None:
                 try:
                     self.request_gate()
@@ -170,7 +167,7 @@ class ChatProvider:
             try:
                 request = urllib.request.Request(
                     f"{self.base_url.rstrip('/')}/chat/completions", data=body,
-                    headers={"Content-Type": "application/json",
+                    headers={"Idempotency-Key": request_id, "Content-Type": "application/json",
                              "Authorization": f"Bearer {self.api_key}"})
                 with urllib.request.urlopen(request, timeout=self.timeout) as fh:
                     payload = json.loads(fh.read().decode("utf-8"))
@@ -236,6 +233,7 @@ class ChatProvider:
             except (DecisionParseError, ProviderReadinessError):
                 raise
             except urllib.error.HTTPError as exc:
+                exc.close()
                 last = exc
                 # Never copy response bodies or Authorization headers into a trace.
                 if exc.code not in (408, 409, 425, 429) and exc.code < 500:
@@ -243,15 +241,16 @@ class ChatProvider:
                                         failure_kind='http_rejected', attempts=attempt + 1,
                                         retry_budget_exhausted=False, response_received=False,
                                         http_status=exc.code, cause_type='HTTPError') from exc
-                if attempt + 1 < self.retries:
-                    time.sleep(min(2 ** attempt, 16))
-            except (urllib.error.URLError, http.client.HTTPException, ConnectionError,
-                    TimeoutError, KeyError, IndexError, TypeError, json.JSONDecodeError,
-                    ProviderError) as exc:      # noqa: PERF203 - 退避重试是刻意的
-                # Do not persist upstream body text: it may echo credentials or private payloads.
+            except (urllib.error.URLError, http.client.HTTPException, OSError) as exc:
                 last = exc
-                if attempt + 1 < self.retries:
-                    time.sleep(min(2 ** attempt, 16))
+            except (KeyError, IndexError, TypeError, ValueError, ProviderError) as exc:
+                raise ProviderError("无效的模型响应", failure_kind="invalid_response",
+                                    attempts=attempt + 1, response_received=True,
+                                    retry_budget_exhausted=False, cause_type=type(exc).__name__) from exc
+            if self.retries is None or attempt + 1 < self.retries:
+                if self.fallback:
+                    self.base_url, self.fallback = self.fallback, self.base_url
+                time.sleep(random.uniform(0.5, 1) * min(2 ** min(attempt, 9), 300))
         detail = f"HTTP {last.code}" if isinstance(last, urllib.error.HTTPError) else type(last).__name__
         raise ProviderError(f"provider 调用失败：{detail}", failure_kind='transport_exhausted',
                             attempts=self.retries, retry_budget_exhausted=True,

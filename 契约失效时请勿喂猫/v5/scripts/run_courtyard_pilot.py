@@ -18,6 +18,7 @@ sys.path.insert(0, str(ROOT))
 
 import yaml
 import library  # register the same shared rules and renderers as story runners
+from engine.agent import MODEL
 from engine.checkpoint import restore
 from engine.events import replay
 from engine.seed import load
@@ -29,6 +30,7 @@ from scripts.run_experiment import gates
 from stories.agent_loop import play
 
 DEFAULT_SEED = ROOT / 'experiments' / 'courtyard_pilot.yml'
+DETAILED_SEED = DEFAULT_SEED.with_name('courtyard_leak.yml')
 ORDER = ('chen_mo', 'chen_mother', 'tang_xiaolan')
 TITLE = '校园门廊：半小时私人选择试点（独立初始条件）'
 UNTIL = 1110
@@ -49,7 +51,7 @@ def pilot_seed_gate(path=DEFAULT_SEED):
     return world
 
 
-def resume_gate(path, turns, until):
+def resume_gate(path, turns, until, seed_path=DEFAULT_SEED):
     """Only a sealed pilot with the same seed and complete causal state may continue."""
     path = Path(path).resolve()
     if path.name != 'run.json':
@@ -71,15 +73,15 @@ def resume_gate(path, turns, until):
                      if row.get('metadata', {}).get('experiment')), {})
     if not metadata:
         metadata = saved.get('spend', {}).get('provenance', {})
-    seed = DEFAULT_SEED.read_bytes()
+    seed = seed_path.read_bytes()
     if (metadata.get('experiment') != 'campus-courtyard-local-pilot'
             or metadata.get('configured_seed_sha256') != hashlib.sha256(seed).hexdigest()
             or metadata.get('configured_seed_text') != seed.decode('utf-8')
             or metadata.get('order') != list(ORDER)
-            or cp.get('order') != list(ORDER) or cp.get('model') != 'deepseek-flash'):
+            or cp.get('order') != list(ORDER) or cp.get('model') != MODEL):
         raise ValueError('resume source must use the same pilot seed and actor order')
     world, log = restore(cp['state'])
-    if replay(lambda: load(DEFAULT_SEED), log).digest() != world.digest():
+    if replay(lambda: load(seed_path), log).digest() != world.digest():
         raise ValueError('pilot world does not replay from the configured seed')
     scheduler = cp.get('scheduler', {})
     counts = scheduler.get('turns_by_actor', {})
@@ -146,7 +148,8 @@ def provider_configuration(thinking):
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--check-only', action='store_true', help='run every offline gate without calling a provider')
-    parser.add_argument('--thinking', choices=('none', 'low'), default='low')
+    parser.add_argument('--thinking', choices=('none',), default='none')
+    parser.add_argument('--detail', action='store_true', help='only Chen knows which repair failed')
     parser.add_argument('--turns', type=int, default=None, help='cumulative per-actor ceiling: initial <=12, resume <=24')
     parser.add_argument('--resume', type=Path, help='sealed pilot run.json; restore full shared-loop checkpoint')
     parser.add_argument('--until', type=int, default=None, help='world minute, resume window ends no later than 1140 (19:00)')
@@ -160,12 +163,13 @@ def main(argv=None):
     # No provider construction occurs until BOTH the original four gates and
     # the additional experimental-seed checks have completed.
     gates()
-    pilot_seed_gate()
-    source = resume_gate(args.resume, args.turns, until) if args.resume else None
+    seed_path = DETAILED_SEED if args.detail else DEFAULT_SEED
+    pilot_seed_gate(seed_path)
+    source = resume_gate(args.resume, args.turns, until, seed_path) if args.resume else None
     if args.check_only:
         print(json.dumps({'试点': TITLE, '离线门禁': '已完成', '模型调用': False}, ensure_ascii=False))
         return 0
-    seed_bytes = DEFAULT_SEED.read_bytes()
+    seed_bytes = seed_path.read_bytes()
     source_hash = hashlib.sha256()
     for folder in ('engine', 'library', 'scripts', 'stories', 'experiments'):
         for path in sorted((ROOT / folder).rglob('*')):
@@ -175,7 +179,7 @@ def main(argv=None):
             source_hash.update(path.read_bytes())
     commit = subprocess.run(['git', 'rev-parse', 'HEAD'], cwd=ROOT, capture_output=True,
                             text=True, check=True).stdout.strip()
-    provenance = {'experiment': 'campus-courtyard-local-pilot', 'condition': 'causal_continuation' if args.resume else 'independent_initial_state',
+    provenance = {'background_detail': args.detail, 'experiment': 'campus-courtyard-local-pilot', 'condition': 'causal_continuation' if args.resume else 'independent_initial_state',
                   'not_a_new_world': True, 'not_a_continuation_or_twelve_day_acceptance': not bool(args.resume),
                   'not_twelve_day_acceptance': True,
                   'code_commit': commit, 'code_sha256': source_hash.hexdigest(),
@@ -185,13 +189,13 @@ def main(argv=None):
                   'order': list(ORDER), 'time_aware': True, 'until_clock': until,
                   'interaction_priority': True, 'deadline_priority': True, 'resume_from': str(args.resume.resolve()) if args.resume else None,
                   'cumulative_round_limit': args.turns, 'resume_source': source}
-    spend = {'model': 'deepseek-flash', 'reasoning_effort': args.thinking,
-             'granted_by': 'root approval required before the diagnostic provider run',
+    spend = {'model': MODEL, 'reasoning_effort': args.thinking,
+             'granted_by': 'project owner, local short fiction experiment',
              'round_limit': args.turns, 'pricing': 'not estimated', 'provenance': provenance}
     out = ROOT / 'stories' / 's7_campus_12d' / 'runs' / (
         f'agent-{time.strftime("%Y%m%dT%H%M%S")}-{os.getpid()}-{uuid.uuid4().hex[:8]}-courtyard-pilot')
     with provider_configuration(args.thinking):
-        run = play('deepseek-flash', seed_path=DEFAULT_SEED, order=ORDER, summary=summary,
+        run = play(MODEL, seed_path=seed_path, order=ORDER, summary=summary,
                    title=TITLE, turns_each=args.turns, spend=spend, artifact_dir=out,
                    time_aware=True, until_clock=until, interaction_priority=True, deadline_priority=True,
                    **({'resume_from': args.resume.resolve()} if args.resume else {}))

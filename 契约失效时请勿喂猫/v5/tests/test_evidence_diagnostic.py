@@ -164,7 +164,7 @@ class EvidenceDiagnosticTests(unittest.TestCase):
                 result = diagnostic.diagnose(self.source, 2808, self.root / 'cause', lambda _: self.provider)
         self.assertEqual(result['result']['cause_type'], 'TimeoutError')
         self.assertTrue(result['result']['usage_unknown'])
-        self.assertEqual(result['result']['transport'], {'retries': 1, 'timeout': 90})
+        self.assertEqual(result['result']['transport'], {'retries': 1, 'timeout': 7200})
         self.assertNotIn('KEY_MUST_NOT_PERSIST', json.dumps(result))
 
     def test_initial_bundle_failure_recovers_before_factory(self):

@@ -1,4 +1,5 @@
 """Self-chosen deadlines grant bounded decisions, never automatic compliance."""
+import builtins
 import copy
 import json
 from pathlib import Path
@@ -253,7 +254,7 @@ class DeadlinePriorityTests(unittest.TestCase):
                                  SimpleNamespace(status='quiescent', summary={}, spend={}))
         with patch.object(cli, 'gates'), patch.object(cli.importlib, 'import_module', return_value=module), \
                 patch.object(cli.subprocess, 'run', return_value=SimpleNamespace(stdout='mock-commit')), \
-                patch('builtins.print'):
+                patch.object(builtins, 'print'):
             cli.main(['s7_campus_12d', '--interaction-priority', '--deadline-priority'])
         self.assertTrue(calls[0]['deadline_priority'])
         self.assertTrue(calls[0]['time_aware'])

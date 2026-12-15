@@ -1,6 +1,7 @@
 """显式opt-in的有界交互机会，不保证任何人物愿意合作或履约。"""
 from __future__ import annotations
 
+import builtins
 import copy
 import json
 from pathlib import Path
@@ -295,7 +296,7 @@ class InteractionSchedulerTests(unittest.TestCase):
         with mock.patch.object(run_experiment, "gates"), \
              mock.patch.object(run_experiment.importlib, "import_module", return_value=module), \
              mock.patch.object(run_experiment.subprocess, "run", return_value=SimpleNamespace(stdout="test-commit")), \
-             mock.patch("builtins.print"):
+             mock.patch.object(builtins, "print"):
             result = run_experiment.main(["s1_last_bus", "--turns", "2", "--interaction-priority"])
         self.assertEqual(result, 0)
         self.assertTrue(captured["interaction_priority"])

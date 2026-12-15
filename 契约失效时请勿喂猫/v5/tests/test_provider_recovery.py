@@ -1,4 +1,5 @@
-﻿"""Provider protocol, complete session transactions and causal failure recovery."""
+"""Provider protocol, complete session transactions and causal failure recovery."""
+import urllib.error
 import json
 import tempfile
 import unittest
@@ -26,14 +27,19 @@ class RecoveryTests(unittest.TestCase):
             self.assertEqual(roles[-1],'user')
         self.assertEqual(len(history['jia']),9)
 
-    def test_deepseek_reads_secret_only_into_provider_and_disables_thinking(self):
-        with tempfile.TemporaryDirectory() as td:
-            auth=Path(td)/'auth.json';auth.write_text(json.dumps({'deepseek':{'key':'test-secret'}}))
-            with mock.patch.dict('os.environ',{'V5_AUTH_FILE':str(auth),'V5_REASONING_EFFORT':'none','DEEPSEEK_API_KEY':''}):
-                provider=ChatProvider.from_env('deepseek-flash')
-            self.assertEqual(provider.api_key,'test-secret')
-            self.assertEqual(provider.reasoning_effort,'none')
-            self.assertEqual(provider.model,'deepseek-flash')
+    def test_local_credentials_and_failover(self):
+        with mock.patch.dict('os.environ', {'V5_API_KEY':'test-secret'}):
+            provider = ChatProvider.from_env('Qwen4-35B-A3B')
+        self.assertNotIn('test-secret', repr(provider))
+        errors = [TimeoutError()] * 12 + [urllib.error.HTTPError('url', 401, '', {}, None)]
+        with mock.patch('urllib.request.urlopen', side_effect=errors) as http, mock.patch('engine.agent.time.sleep') as sleep:
+            with self.assertRaises(ProviderError):
+                provider.decide([], [])
+        requests = [call.args[0] for call in http.call_args_list]
+        self.assertEqual(len(requests), 13)
+        self.assertEqual(len({r.host for r in requests}), 2)
+        self.assertEqual(len({r.headers['Idempotency-key'] for r in requests}), 1)
+        self.assertTrue(all(0 < c.args[0] <= 300 for c in sleep.call_args_list))
 
     def test_failure_preserves_request_and_resumes_same_event_prefix(self):
         class Fails:
@@ -82,6 +88,22 @@ class HTTPProtocolTests(unittest.TestCase):
         def __exit__(self,*args): return False
         def read(self): return json.dumps(self.payload).encode()
 
+    def test_retry_accepts_one_local_decision_and_bills_once(self):
+        with mock.patch.dict('os.environ', {'V5_API_KEY': 'fixture'}):
+            provider = ChatProvider.from_env('Qwen4-35B-A3B')
+        call = {'id': 'one', 'type': 'function', 'function': {'name': 'wait', 'arguments': '{}'}}
+        reply = self.Response({'choices': [{'message': {'role': 'assistant', 'tool_calls': [call]}}],
+                               'usage': {'prompt_tokens': 12, 'completion_tokens': 3}})
+        busy = urllib.error.HTTPError('url', 503, '', {}, None)
+        with mock.patch('urllib.request.urlopen', side_effect=[busy, reply]) as http, mock.patch('engine.agent.time.sleep'):
+            run = play(provider.model, seed_path=DEFAULT_SEED, order=('jia',), summary=summary,
+                       title='协议探针', turns_each=1, provider=provider)
+        self.assertEqual((run.cursor, run.spend['turns_billed'], run.spend['total_tokens']), (1, 1, 15))
+        first, second = http.call_args_list
+        self.assertEqual(first.kwargs['timeout'], 7200)
+        self.assertEqual(first.args[0].data, second.args[0].data)
+        self.assertNotIn('thinking', json.loads(first.args[0].data))
+
     def test_non_thinking_payload_and_tool_id_round_trip(self):
         requests=[]
         def respond(request,timeout=None):
@@ -113,8 +135,8 @@ class HTTPProtocolTests(unittest.TestCase):
     def test_missing_credentials_still_write_failed_trace(self):
         with tempfile.TemporaryDirectory() as td:
             out=Path(td)/'failed'
-            with mock.patch.dict('os.environ',{'V5_AUTH_FILE':str(Path(td)/'missing.json'),'DEEPSEEK_API_KEY':''}):
-                run=play('deepseek-flash',seed_path=DEFAULT_SEED,order=('jia',),summary=summary,
+            with mock.patch.dict('os.environ',{'V5_API_KEY':''}):
+                run=play('Qwen4-35B-A3B',seed_path=DEFAULT_SEED,order=('jia',),summary=summary,
                          title='协议探针',turns_each=1,artifact_dir=out)
             self.assertEqual(run.status,'provider_failed')
             self.assertEqual(len(list(out.iterdir())),4)

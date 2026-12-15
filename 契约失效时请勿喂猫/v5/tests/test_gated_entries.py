@@ -54,7 +54,7 @@ class GatedStoryEntryTests(unittest.TestCase):
                  mock.patch.object(run_experiment.subprocess,'run',side_effect=subprocess_result), \
                  mock.patch.object(module,'play_agents',side_effect=local_play), \
                  mock.patch.object(module,'write_artifacts',side_effect=AssertionError('must not write artifacts twice')), \
-                 mock.patch.dict(os.environ,{'V5_MODEL':'deepseek-flash'}), \
+                 mock.patch.dict(os.environ,{'V5_MODEL':'Qwen4-35B-A3B'}), \
                  contextlib.redirect_stdout(io.StringIO()):
                 status=module.main(args)
             self.assertEqual(status,2)
@@ -71,7 +71,7 @@ class GatedStoryEntryTests(unittest.TestCase):
             self.assertTrue(saved['items'][-1]['request_messages'])
             self.assertTrue(saved['items'][-1]['request_tools'])
             self.assertTrue(saved['checkpoint']['state']['events'])
-            self.assertEqual(saved['spend']['model'],'deepseek-flash')
+            self.assertEqual(saved['spend']['model'],'Qwen4-35B-A3B')
             self.assertEqual(saved['spend']['pricing'],'not estimated')
             self.assertNotIn('input_cost_per_token',saved['spend'])
             self.assertNotIn('output_cost_per_token',saved['spend'])
@@ -88,15 +88,15 @@ class GatedStoryEntryTests(unittest.TestCase):
     def test_every_legacy_model_turns_command_uses_gates_live_checkpoint_and_failure_exit(self):
         for story in STORIES:
             with self.subTest(story=story):
-                saved=self.invoke_failure(story,['deepseek-flash','2','--tag','offline-cli'])
+                saved=self.invoke_failure(story,['Qwen4-35B-A3B','2','--tag','offline-cli'])
                 self.assertEqual(saved['checkpoint']['turns_each'],2)
                 self.assertEqual(saved['spend']['reasoning_effort'],'none')
 
     def test_modern_flags_reach_the_same_runner(self):
-        saved=self.invoke_failure('s2_borrow_note',['--turns','3','--thinking','low',
+        saved=self.invoke_failure('s2_borrow_note',['--turns','3','--thinking','none',
                                                   '--until-clock','2000','--tag','modern'])
         self.assertEqual(saved['checkpoint']['turns_each'],3)
-        self.assertEqual(saved['spend']['reasoning_effort'],'low')
+        self.assertEqual(saved['spend']['reasoning_effort'],'none')
         self.assertEqual(saved['observation']['until_clock'],2000)
         self.assertTrue(saved['checkpoint']['scheduler']['enabled'])
 
@@ -108,13 +108,13 @@ class GatedStoryEntryTests(unittest.TestCase):
                 with mock.patch.object(run_experiment,'ROOT',Path(td)), \
                      mock.patch.object(run_experiment.subprocess,'run',side_effect=subprocess.CalledProcessError(1,['gate'])), \
                      mock.patch.object(module,'play_agents') as actor, \
-                     mock.patch.dict(os.environ,{'V5_MODEL':'deepseek-flash'}):
+                     mock.patch.dict(os.environ,{'V5_MODEL':'Qwen4-35B-A3B'}):
                     with self.assertRaises(subprocess.CalledProcessError):
-                        module.main(['deepseek-flash','2'])
+                        module.main(['Qwen4-35B-A3B','2'])
                     actor.assert_not_called()
                 self.assertEqual(list(Path(td).glob("stories/*/runs/agent-*")),[])
 
-    def test_non_deepseek_model_is_rejected_before_gates_without_reusing_old_grant(self):
+    def test_unavailable_model_is_rejected_before_gates_without_reusing_old_grant(self):
         for story in STORIES:
             with self.subTest(story=story):
                 module=importlib.import_module('stories.'+story+'.agent_run')
@@ -122,7 +122,7 @@ class GatedStoryEntryTests(unittest.TestCase):
                 with mock.patch.object(run_experiment,'main') as runner,contextlib.redirect_stderr(err):
                     self.assertEqual(module.main(['github_copilot/gpt-6-luna','2']),2)
                     runner.assert_not_called()
-                self.assertIn('仅支持 deepseek-flash',err.getvalue())
+                self.assertIn('仅支持 Qwen4-35B-A3B',err.getvalue())
                 self.assertIn('授权和价格不会沿用',err.getvalue())
 
     def test_environment_model_is_not_silently_ignored(self):
@@ -133,7 +133,7 @@ class GatedStoryEntryTests(unittest.TestCase):
             runner.assert_not_called()
 
     def test_resume_flag_continues_saved_world_and_history_in_a_new_directory(self):
-        saved=self.invoke_failure('s2_borrow_note',['deepseek-flash','2','--tag','prefix'])
+        saved=self.invoke_failure('s2_borrow_note',['Qwen4-35B-A3B','2','--tag','prefix'])
         module=importlib.import_module('stories.s2_borrow_note.agent_run')
         real_play=module.play_agents
         with tempfile.TemporaryDirectory() as td:
@@ -147,7 +147,7 @@ class GatedStoryEntryTests(unittest.TestCase):
             with mock.patch.object(run_experiment,'ROOT',root), \
                  mock.patch.object(run_experiment.subprocess,'run',return_value=SimpleNamespace(stdout='fixture-commit')), \
                  mock.patch.object(module,'play_agents',side_effect=local_play), \
-                 mock.patch.dict(os.environ,{'V5_MODEL':'deepseek-flash'}), \
+                 mock.patch.dict(os.environ,{'V5_MODEL':'Qwen4-35B-A3B'}), \
                  contextlib.redirect_stdout(io.StringIO()):
                 result=module.main(['--turns','3','--resume',str(prefix),'--tag','continued'])
             self.assertEqual(result,2)
@@ -162,7 +162,7 @@ class GatedStoryEntryTests(unittest.TestCase):
 
     def test_historical_spend_helper_cannot_relabel_copilot_prices(self):
         from stories.s1_last_bus.agent_run import authorized_spend
-        for model in ('deepseek-flash','github_copilot/gpt-6-luna'):
+        for model in ('Qwen4-35B-A3B','github_copilot/gpt-6-luna'):
             with self.subTest(model=model),self.assertRaisesRegex(ValueError,'已经归档'):
                 authorized_spend(model)
 
