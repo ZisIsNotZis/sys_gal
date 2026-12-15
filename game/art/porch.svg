@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 900">
+<defs>
+ <linearGradient id="sky" x2="0" y2="1"><stop stop-color="#172a3b"/><stop offset=".56" stop-color="#405665"/><stop offset="1" stop-color="#819094"/></linearGradient>
+ <linearGradient id="wall" x2="0.1" y2="1"><stop stop-color="#b8b4a4"/><stop offset=".52" stop-color="#777f7a"/><stop offset="1" stop-color="#424f52"/></linearGradient>
+ <linearGradient id="gold" x2="0" y2="1"><stop stop-color="#ffe0a1"/><stop offset=".58" stop-color="#eaa85b"/><stop offset="1" stop-color="#9e6847"/></linearGradient>
+ <linearGradient id="floor" x2="0" y2="1"><stop stop-color="#59676a"/><stop offset="1" stop-color="#182832"/></linearGradient>
+ <radialGradient id="windowglow"><stop stop-color="#ffd995" stop-opacity=".58"/><stop offset="1" stop-color="#ffc36b" stop-opacity="0"/></radialGradient>
+ <pattern id="grain" width="97" height="89" patternUnits="userSpaceOnUse"><path d="M7 14l2 1m33 18l1-2m39 37l2 1M19 80l2-2m62-58l1 2" stroke="#e7e4d8" stroke-opacity=".1" stroke-width="2"/><circle cx="53" cy="7" r="1" fill="#182732" opacity=".22"/></pattern>
+ <filter id="soft"><feGaussianBlur stdDeviation="24"/></filter>
+</defs>
+<!-- rain-dark courtyard behind the deep porch -->
+<rect width="1600" height="900" fill="url(#sky)"/><path d="M0 388h1600v512H0z" fill="#536568"/>
+<g opacity=".44" fill="#243a43"><path d="M47 215h186v260H47zM238 264h124v211H238zM1090 218h205v257h-205zM1310 280h243v195h-243z"/></g>
+<g opacity=".27" fill="#b0b6ac"><path d="M68 254h18v24H68zm38 0h18v24h-18zm66 26h18v23h-18zm103 20h16v21h-16zm853-47h20v25h-20zm56 40h17v25h-17zm147-4h20v26h-20z"/></g>
+<!-- plane of the old apartment building -->
+<path d="M0 0h1600v236l-102 38v312H0z" fill="url(#wall)"/>
+<path d="M0 0h1600v52H0z" fill="#d3caba" opacity=".34"/><path d="M0 222l1498 0 102 52H0z" fill="#d0c6b4" opacity=".38"/>
+<!-- quiet title space: shadowed plaster and soft oblique rain light -->
+<path d="M0 52h680v505H0z" fill="#3d4e50" opacity=".28"/><path d="M0 514l680-108v151H0z" fill="#263b42" opacity=".18"/>
+<!-- lit family window and its amber spill -->
+<ellipse cx="1113" cy="384" rx="310" ry="260" fill="url(#windowglow)"/>
+<path d="M864 265h423v271H864z" fill="#33434a" stroke="#d2c5aa" stroke-width="14"/><path d="M883 284h385v233H883z" fill="url(#gold)"/>
+<path d="M1073 284v233M883 401h385" stroke="#647276" stroke-width="12"/>
+<path d="M904 301h147v86H904z" fill="#ffe8b4" opacity=".24"/><path d="M1093 302h154v84h-154z" fill="#fff0c9" opacity=".2"/>
+<path d="M882 521h386v18H882z" fill="#c6b89e"/><path d="M850 544h452v12H850z" fill="#34464c"/>
+<!-- curtain folds -->
+<path d="M889 286q26 34 11 220h48q-15-130 7-220zm331 0q-19 73 2 220h36q-19-147 8-220z" fill="#8e654c" opacity=".73"/>
+<!-- three-storey plane shadows and porch canopy -->
+<path d="M0 0h1600v48H0z" fill="#273741"/><path d="M0 0h1600v17H0z" fill="#d1c6b4" opacity=".32"/>
+<path d="M0 558h1600v40H0z" fill="#263840"/><path d="M0 587h1600v18H0z" fill="#b5aa95" opacity=".52"/>
+<path d="M0 605h1600v295H0z" fill="url(#floor)"/>
+<!-- far courtyard edge -->
+<path d="M0 568h1600v50H0z" fill="#607075" opacity=".58"/>
+<!-- plane-tree trunk and branches, mid-right -->
+<g fill="none" stroke-linecap="round"><path d="M1400 604q-28-167-18-275t-51-194m49 226q92-99 146-119m-139 141q-91-82-178-102m166-56q28-99 104-163m-117 220q104-25 187-9" stroke="#263739" stroke-width="40"/><path d="M1398 600q-14-111-10-219m-15 84q-91-81-161-86m194 20q80-74 153-91" stroke="#887e68" stroke-width="7" opacity=".66"/></g>
+<g fill="#354b42"><path d="M1292 128q-16-52 35-72 26-49 74-19 45-25 71 16 52-4 62 47 42 24 14 69-4 42-55 42-29 45-78 21-38 25-71-12-49 14-61-31-44-20-20-61z"/><path d="M1204 256q-13-42 27-59 19-37 57-14 33-19 55 13 41-5 49 35 33 18 9 52-3 32-43 33-23 34-59 14-29 19-53-10-38 11-48-24-34-15-15-40z"/><path d="M1448 237q-10-39 29-54 18-36 54-14 35-19 55 12 39-3 48 35 31 18 8 50-2 30-41 32-23 32-57 13-29 19-51-9-37 11-46-23-32-14-14-42z"/></g>
+<g fill="#71806a" opacity=".76"><circle cx="1333" cy="95" r="19"/><circle cx="1417" cy="58" r="17"/><circle cx="1489" cy="113" r="22"/><circle cx="1282" cy="229" r="16"/><circle cx="1390" cy="218" r="20"/><circle cx="1514" cy="199" r="17"/></g>
+<!-- long wet wooden bench -->
+<path d="M246 640h670l-30 29H274z" fill="#493f36"/><path d="M274 670h603l-17 21H287z" fill="#765d48"/><path d="M315 689l-11 95h22l25-95m456 0 25 95h22l-11-95" fill="#403c36"/><path d="M277 647h622" stroke="#be9a70" stroke-width="4" opacity=".64"/><path d="M359 654l146 1m51 0l125 0m-348 31l112 0" stroke="#d0ac7c" stroke-width="2" opacity=".3"/>
+<!-- rain streaks and reflective floor glints -->
+<g stroke="#d1d9d6" stroke-width="2" opacity=".26"><path d="M96 297l-28 110m151-177l-31 129m300-172l-22 96m683-130l-23 117m244-65l-32 126m164-33l-27 113M112 462l-15 57m637-201l-27 88m375 61l-16 58"/></g>
+<g opacity=".35"><path d="M1080 622h206l47 6h-275zm-921 48h211l42 5H135zm923 118h242l88 6h-353z" fill="#f3c47f"/><path d="M82 746h314l-83 3H65zm457 79h175l-48 4H501zm-400-24h97l-31 3H128z" fill="#c2d1d2"/></g>
+<rect width="1600" height="900" fill="url(#grain)"/>
+</svg>

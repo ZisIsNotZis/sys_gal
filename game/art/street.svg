@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 900">
+<defs>
+ <linearGradient id="sky" x2="0" y2="1"><stop stop-color="#152636"/><stop offset=".48" stop-color="#526873"/><stop offset="1" stop-color="#abb2aa"/></linearGradient>
+ <linearGradient id="road" x2="0" y2="1"><stop stop-color="#55676b"/><stop offset=".38" stop-color="#344950"/><stop offset="1" stop-color="#182a34"/></linearGradient>
+ <linearGradient id="lamp" x2="0" y2="1"><stop stop-color="#fff1c1"/><stop offset=".42" stop-color="#f5c879"/><stop offset="1" stop-color="#df9b57"/></linearGradient>
+ <radialGradient id="halo"><stop stop-color="#ffe3a4" stop-opacity=".62"/><stop offset="1" stop-color="#f5b967" stop-opacity="0"/></radialGradient>
+ <pattern id="texture" width="103" height="91" patternUnits="userSpaceOnUse"><path d="M8 19l2-3m48 29l1 2m39 33l-2-1M24 75l1-2" stroke="#e1e0d7" opacity=".14" stroke-width="2"/></pattern>
+</defs>
+<rect width="1600" height="900" fill="url(#sky)"/>
+<!-- receding city blocks frame the view from the courtyard gate -->
+<path d="M0 95h377v511H0z" fill="#293b45"/><path d="M0 95h377v26H0z" fill="#a3aaa2" opacity=".24"/><path d="M33 143h79v126H33zm122 0h88v126h-88zm117 0h73v126h-73zM33 300h79v125H33zm122 0h88v125h-88zm117 0h73v125h-73z" fill="#627277" opacity=".58"/><path d="M52 160h38v84H52zm132 0h44v84h-44zm122 0h34v84h-34zM52 319h38v84H52zm132 0h44v84h-44zm122 0h34v84h-34z" fill="#d3bb8d" opacity=".45"/>
+<path d="M1220 74h380v553h-380z" fill="#263943"/><path d="M1190 86h410v23h-410z" fill="#b2b5a9" opacity=".3"/><path d="M1260 128h97v119h-97zm139 0h105v119h-105zm-139 158h97v117h-97zm139 0h105v117h-105zm-139 158h97v111h-97zm139 0h105v111h-105z" fill="#718084" opacity=".56"/><path d="M1274 145h67v84h-67zm154 0h68v84h-68zm-154 173h67v78h-67zm154 0h68v78h-68zm-154 169h67v79h-67zm154 0h68v79h-68z" fill="#f0c780" opacity=".42"/>
+<!-- distant facades, hazed by rain -->
+<path d="M384 244h216v325H384zm613-42h222v370H997z" fill="#52656b" opacity=".78"/><path d="M414 274h37v58h-37zm69 0h37v58h-37zm69 0h31v58h-31zm-138 94h37v58h-37zm69 0h37v58h-37zm69 0h31v58h-31zm476-119h43v70h-43zm76 0h43v70h-43zm76 0h43v70h-43zm-195 111h43v70h-43zm76 0h43v70h-43zm76 0h43v70h-43z" fill="#b3aa90" opacity=".34"/>
+<!-- street plane perspective -->
+<path d="M0 486L614 426h354l632 70v404H0z" fill="url(#road)"/>
+<path d="M0 483l617-57-21 57L0 572zm1600 13l-630-70 28 61 602 85z" fill="#7b8987" opacity=".32"/>
+<!-- curb stones and pavement -->
+<path d="M0 536l603-66-3 35L0 588zm1600-2L984 472l4 35 612 81z" fill="#c1b9a5" opacity=".58"/>
+<path d="M0 554l597-68m1003 97L990 486" stroke="#e1d5bd" stroke-width="5" opacity=".37"/>
+<!-- street lamps, luminous mist and wet reflections -->
+<ellipse cx="1118" cy="279" rx="174" ry="230" fill="url(#halo)"/><ellipse cx="260" cy="352" rx="114" ry="148" fill="url(#halo)" opacity=".52"/>
+<g fill="none" stroke="#283a40" stroke-linecap="round"><path d="M1120 445V205q0-35 41-35h32" stroke-width="15"/><path d="M260 491V310q0-30 28-30h36" stroke-width="11"/></g>
+<path d="M1170 156h52l26 18-26 16h-57z" fill="#34454a"/><path d="M1181 166h40l12 9h-52z" fill="url(#lamp)"/><path d="M306 261h43l20 14-20 14h-48z" fill="#33444a"/><path d="M313 270h34l11 8h-44z" fill="url(#lamp)"/>
+<path d="M1089 500l69 0 60 252-90-4zm-850 61l31-1 32 132-55-1z" fill="#f2b96e" opacity=".2"/>
+<!-- tree canopy and rain-dark branches along sidewalk -->
+<g fill="none" stroke="#293b3a" stroke-linecap="round"><path d="M1450 492q-20-147 17-262t-32-183m19 220q-88-74-150-70m151-28q59-66 126-69" stroke-width="28"/><path d="M185 474q-7-104 25-191t-18-109m12 153q-60-48-97-45" stroke-width="19"/></g>
+<g fill="#465d50"><path d="M1387 98q-7-33 25-46 18-36 53-14 31-18 49 11 36-2 42 32 29 16 7 46-2 29-38 30-21 30-53 12-27 17-47-8-33 10-42-21-29-14-13-38z"/><path d="M1467 165q-8-31 22-44 18-32 49-12 30-17 46 10 34-3 40 31 28 16 7 43-2 27-35 29-20 27-49 11-25 16-44-8-30 9-39-20-27-13-12-36z"/><path d="M148 166q-6-27 20-38 16-28 44-10 27-15 42 9 31-2 36 27 25 14 6 39-1 24-32 26-18 25-44 10-22 14-39-7-27 8-35-18-25-12-11-32z"/></g>
+<!-- rain-blurred figures are absent; street is quiet, with a small bicycle at the gate -->
+<g fill="none" stroke="#1d3038" stroke-width="5" opacity=".84"><circle cx="697" cy="538" r="20"/><circle cx="754" cy="533" r="20"/><path d="M697 538l19-31 20 28-39 3 15-23h30l12 18m-38-31h-16m31-3 7-12"/></g>
+<!-- puddles and long fractured reflections -->
+<g fill="none" stroke-linecap="round"><path d="M793 621q112-10 207 1m-180 13h138m-390-55q65-9 118-3m551 86q121-5 226 7m-866 85q84-8 167 1m310 43q116-9 240 1m-476 62q157-11 275 0m206 24q143-8 320 4" stroke="#d7e0da" stroke-width="3" opacity=".3"/><path d="M1110 519l-78 256m96-254l18 296m-878-230l-25 129m990-97l115 199" stroke="#e9bb7a" stroke-width="8" opacity=".27"/></g>
+<g stroke="#d5dddc" stroke-width="2" opacity=".29"><path d="M111 220l-24 101m239-131l-29 118m457-131l-21 91m194-150l-24 112m422-73l-32 141m-259 42l-18 79m-961 14l-22 82m521-107l-14 58m517-18l-21 94m284-107l-18 83"/></g>
+<rect width="1600" height="900" fill="url(#texture)"/>
+</svg>

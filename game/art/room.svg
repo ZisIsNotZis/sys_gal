@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 900">
+<defs>
+ <linearGradient id="wall" x2="0" y2="1"><stop stop-color="#a99b7d"/><stop offset=".55" stop-color="#86785f"/><stop offset="1" stop-color="#554f43"/></linearGradient>
+ <linearGradient id="window" x2="0.15" y2="1"><stop stop-color="#dae1d5"/><stop offset=".45" stop-color="#b8c8bf"/><stop offset="1" stop-color="#637b78"/></linearGradient>
+ <linearGradient id="sunbeam" x2="1" y2="1"><stop stop-color="#ffe6ad" stop-opacity=".55"/><stop offset="1" stop-color="#f4bf78" stop-opacity="0"/></linearGradient>
+ <linearGradient id="table" x2="0" y2="1"><stop stop-color="#977354"/><stop offset="1" stop-color="#493c30"/></linearGradient>
+ <radialGradient id="warm" cx="0" cy="0"><stop stop-color="#ffd991" stop-opacity=".55"/><stop offset="1" stop-color="#efb36e" stop-opacity="0"/></radialGradient>
+ <pattern id="paper" width="110" height="97" patternUnits="userSpaceOnUse"><path d="M11 12l2 2m51 37l2-2m34 37l2 1M26 74l1-2" stroke="#fff1d3" opacity=".11" stroke-width="2"/></pattern>
+</defs>
+<rect width="1600" height="900" fill="#232f31"/><path d="M0 0h1600v690H0z" fill="url(#wall)"/>
+<!-- lived-in plaster with faded marks -->
+<path d="M0 0h1100v690H0z" fill="#a38f6d" opacity=".21"/><path d="M0 0h18v690H0zM1550 0h50v690h-50z" fill="#343a36" opacity=".3"/>
+<path d="M71 117q92-33 182 0m-174 9q73-24 141-1M99 509h172m-161 13h110" fill="none" stroke="#d0bc94" stroke-width="3" opacity=".23"/>
+<!-- window and soft March plane-tree view -->
+<path d="M916 81h515v433H916z" fill="#4b493e" stroke="#c7b797" stroke-width="17"/><path d="M940 103h467v391H940z" fill="url(#window)"/>
+<path d="M940 346h467v148H940z" fill="#71857e"/><path d="M940 396q97-37 171 0t162-4q79-29 134 0v102H940z" fill="#61736c"/>
+<g fill="#4d6755"><path d="M1237 103q-11-42 30-57 22-43 63-17 37-21 58 14 43-4 50 39 36 20 9 54-2 35-46 37-26 37-63 15-33 21-56-10-40 13-50-27-36-17-15-48z"/><path d="M1303 247q-8-34 25-46 19-35 52-14 31-18 48 12 36-3 43 32 29 17 8 43-2 29-39 31-21 31-53 12-27 17-47-8-33 10-42-21-30-14-13-41z"/></g>
+<g fill="#829071" opacity=".83"><circle cx="1266" cy="121" r="16"/><circle cx="1350" cy="76" r="17"/><circle cx="1401" cy="144" r="20"/><circle cx="1314" cy="277" r="16"/><circle cx="1398" cy="253" r="18"/></g>
+<path d="M1165 103v391m-225-214h467" stroke="#665f4e" stroke-width="12"/>
+<path d="M897 61h555v19H897zM898 514h550v17H898z" fill="#d0bea0"/>
+<!-- curtain with sunlit edge -->
+<path d="M923 98q48 101 18 390h61q-31-223 15-390zm404 0q-21 126 4 390h54q-30-244 15-390z" fill="#927c5c" opacity=".83"/><path d="M940 104q23 156 8 350m394-350q-13 142 7 354" fill="none" stroke="#d4bd8c" stroke-width="6" opacity=".55"/>
+<!-- oblique afternoon light slants from window toward sewing table -->
+<path d="M947 384l461 110-513 345-478-4z" fill="url(#sunbeam)"/><ellipse cx="1055" cy="477" rx="444" ry="350" fill="url(#warm)"/>
+<!-- old floorboards -->
+<path d="M0 690h1600v210H0z" fill="#493f34"/><path d="M0 710h1600M0 793h1600M0 868h1600" stroke="#8c7556" stroke-width="5" opacity=".36"/><path d="M243 690l-85 210m392-210l-33 210m336-210l31 210m350-210l83 210m216-210l132 210" stroke="#302f2a" stroke-width="5" opacity=".45"/>
+<!-- heavy sewing table, worn edges and practical objects -->
+<path d="M335 519h875l-36 49H368z" fill="url(#table)"/><path d="M368 562h806v33H368z" fill="#5e4937"/><path d="M422 593l-17 219h48l33-219m567 0 37 219h49l-18-219" fill="#453b30"/>
+<path d="M364 526h822" stroke="#c8a276" stroke-width="6" opacity=".62"/><path d="M459 573h179m31 0h267" stroke="#d4b98c" stroke-width="3" opacity=".32"/>
+<!-- folded cloth and a spool of thread -->
+<path d="M467 510q68-33 144 2l-13 16H469z" fill="#a5b2a7"/><path d="M484 494q44-20 104 0l24 18H469z" fill="#c5c9b6"/><path d="M501 509q46 7 89-1" stroke="#768c85" stroke-width="3"/>
+<ellipse cx="815" cy="508" rx="18" ry="7" fill="#c28767"/><path d="M797 477h36v31h-36z" fill="#b67b5b"/><ellipse cx="815" cy="477" rx="18" ry="7" fill="#d39b74"/><path d="M802 488h26" stroke="#eed2a2" stroke-width="2"/>
+<!-- vintage sewing machine silhouette -->
+<path d="M886 446h37q3-48 48-48h99q35 0 35 39v47h-24v-39q0-18-17-18h-55v58H886z" fill="#35423f"/><path d="M925 451v-34q0-21 22-21h14" fill="none" stroke="#69796d" stroke-width="9"/><circle cx="1026" cy="417" r="17" fill="none" stroke="#88917d" stroke-width="5"/><path d="M889 492h219" stroke="#a4a184" stroke-width="4"/><path d="M1090 478v15m-164-53h34" stroke="#d1b880" stroke-width="3"/>
+<!-- simple chair pulled up to the table -->
+<path d="M1242 542h213v22h-213zM1260 564h25v210h-25zm153 0h25v210h-25zM1249 611h199v18h-199z" fill="#514438"/><path d="M1252 529h195v14h-195z" fill="#8d7150"/><path d="M1283 562v48m128-48v48" stroke="#836d4f" stroke-width="7"/>
+<!-- small wall calendar, unmarked and wordless; framed family photograph -->
+<path d="M139 155h175v218H139z" fill="#423e35"/><path d="M151 168h151v193H151z" fill="#d0c4a5"/><path d="M161 178h131v101H161z" fill="#73817a"/><path d="M161 279h131v70H161z" fill="#8c7554"/><path d="M181 227q31-54 57 0 30-54 59 0" fill="none" stroke="#d4c49e" stroke-width="7" opacity=".72"/><path d="M161 296h131" stroke="#b9a276" stroke-width="3" opacity=".57"/>
+<!-- soft dust motes in the beam -->
+<g fill="#fff0c8" opacity=".68"><circle cx="615" cy="619" r="3"/><circle cx="705" cy="578" r="2"/><circle cx="762" cy="690" r="3"/><circle cx="900" cy="581" r="2"/><circle cx="1032" cy="624" r="2"/><circle cx="539" cy="704" r="2"/></g>
+<rect width="1600" height="900" fill="url(#paper)"/>
+</svg>
