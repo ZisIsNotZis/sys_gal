@@ -106,20 +106,17 @@ class SecondStoryArtifactTests(unittest.TestCase):
 
     def test_a_second_story_run_writes_the_same_four_artifacts(self):
         run = _run(turns_each=1, decisions=3)
-        out = agent_run.write_artifacts(run, "mock")
-        # 目录由 HERE 算，测试里改到临时目录再写一次
-        shutil.rmtree(out, ignore_errors=True)
         import unittest.mock as mock
-        with mock.patch.object(agent_run, "HERE", self.tmp):
+        # Explicitly collide in the temporary directory, even across a wall-clock second.
+        with mock.patch.object(agent_run, "HERE", self.tmp), mock.patch.object(agent_run, "time") as clock:
+            clock.strftime.return_value = "20260318T180000"
             out = agent_run.write_artifacts(run, "mock")
+            with self.assertRaises(FileExistsError):
+                agent_run.write_artifacts(run, "mock")
         written = sorted(p.name for p in out.iterdir())
         self.assertEqual(written, ["context.md", "events.jsonl", "run.json", "transcript.md"])
         self.assertIn("《末班车》模型试点轨迹", (out / "transcript.md").read_text(encoding="utf-8"))
         self.assertIn("全部由模型决定", (out / "context.md").read_text(encoding="utf-8"))
-        # 同一秒、同一个 pid 再写一次：不许覆盖上一份
-        with mock.patch.object(agent_run, "HERE", self.tmp):
-            with self.assertRaises(FileExistsError):
-                agent_run.write_artifacts(run, "mock")
 
     def test_a_run_that_reports_usage_writes_down_what_it_spent(self):
         script = [Decision(verb="examine", args={},
