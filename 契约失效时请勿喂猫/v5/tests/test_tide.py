@@ -21,7 +21,7 @@ class Tide(unittest.TestCase):
             b=Path(root)/'b'
             later=run(seed,Actor(),b,3,a/'run.json')
             self.assertEqual(state['events'],later['events'][:1])
-            self.assertIn('我的隐私',str(later['turns'][2]))
+            self.assertIn('私人存档',str(later['turns'][2]))
             self.assertEqual(later['events'][2]['date'],'2026-07-07')
             with self.assertRaises(FileExistsError):
                 run(seed,Actor(),a,2)
