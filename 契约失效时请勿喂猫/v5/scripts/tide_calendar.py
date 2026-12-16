@@ -114,3 +114,18 @@ def later(seed,events,stamp):
 【过往来信，信里我指{other}】{chr(10).join(inbox[-4:])}
 【最新一班：{other}写给{me}】{latest}
 【现在我是{me}】{stamp(seed,i)}，{'上午' if i%2==0 else '下午'}，第{i//14+1}周，共八周。{MORE[i//2-14][i%2]}。仅本人知道本地事件。对方如果在问你一件事，今天的选择会有什么不同？允许回应、误会、赌气、伤人、道歉或不答。写出感情的具体分量，给今天一个不同于昨日的结尾。""")]
+
+
+def isolated(seed, events, stamp):
+    """The actual location and delivery rule are repeated at the decision boundary."""
+    req = later(seed,events,stamp)
+    i = len(events)
+    actor = seed['people'][i%2]['name']
+    peer = seed['people'][1-i%2]['name']
+    here = seed['places'][i%2]['name']
+    there = seed['places'][1-i%2]['name']
+    req[0]['content'] = req[0]['content'].replace('【六周前后的背景，以后续校对为准】','【7月6日以前的背景，可能已过时】')
+    req[1]['content'] += f"""
+【本场的物理边界】镜头从头到尾只在{here}，我是{actor}。{peer}人在{there}，不能到现场，我也不可能去那一岸。直到故事结束也没有载客船，双方各自在本地看影展。哪怕先前信里约过见面，也只是愿望。手机不通，不能托人传话、带物或递信。过去的信里声称捎物件没有成真。
+先让本地现场本身成立。{peer}只能存在于我的旧记忆、来信与想象中，不能有当场的动作、声音、对话。主角不必做决定给另一个人看。写自然口语，别把比赛规则和作者视角写进人物的嘴里。最后决定是否寄出不超过180字的私人纸笺。未寄就留空，不抄工作便签。"""
+    return req

@@ -25,3 +25,22 @@ class Tide(unittest.TestCase):
             self.assertEqual(later['events'][2]['date'],'2026-07-07')
             with self.assertRaises(FileExistsError):
                 run(seed,Actor(),a,2)
+
+    def test_bad_envelope_is_saved_but_never_delivered(self):
+        import json
+        class Broken:
+            def decide(self,req,tools):
+                return Decision('finish_scene',dict(scene='独处',letter='</parameter >\n<parameter=record>\n秘密',record='秘密'),raw='broken',usage={'total_tokens':4})
+        with tempfile.TemporaryDirectory() as root:
+            out=Path(root)/'broken'
+            with self.assertRaises(ValueError):
+                run(yaml.safe_load(SEED.read_text()),Broken(),out,2)
+            state=json.loads((out/'run.json').read_text())
+            self.assertEqual(state['events'],[])
+            self.assertEqual(state['turns'][0]['usage']['total_tokens'],4)
+            self.assertEqual(state['status'],'validation_failed')
+
+    def test_last_day(self):
+        seed=yaml.safe_load(SEED.read_text())
+        rows=[dict(date='2026-07-06',actor='于夏',record='测试',letter='')]*111
+        self.assertIn('2026-08-30',str(messages(seed,rows)))

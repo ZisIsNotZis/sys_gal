@@ -4,6 +4,7 @@ import datetime as dt
 import hashlib
 import json
 import os
+import re
 from pathlib import Path
 import subprocess
 import sys
@@ -41,7 +42,20 @@ def dump(x):
 def stamp(seed, i):
     return (dt.date.fromisoformat(seed['date'])+dt.timedelta(days=i//2)).isoformat()
 
-def messages(seed, events, version=3):
+def delivery_check(event, *, legacy=False):
+    """Reject damaged envelopes before any part enters another actor's inbox."""
+    text = event['letter']
+    if (re.search(r'<\s*/?\s*(?:parameter|function|tool_call)\b', text, re.I)
+            or (len(event['record'])>=12 and event['record'].strip() in text)):
+        raise ValueError('私人记录疑似混入纸笺，禁止投递')
+    if not legacy and len(text)>240:
+        raise ValueError('纸笺超过240字符，未投递')
+
+
+def messages(seed, events, version=4):
+    if version>=4 and len(events)>=28:
+        from scripts.tide_calendar import isolated
+        return isolated(seed,events,stamp)
     if version>=3 and len(events)>=28:
         from scripts.tide_calendar import later
         return later(seed,events,stamp)
@@ -92,7 +106,7 @@ def save(out, state):
         tmp.replace(out/name)
 
 def run(seed, provider, out, limit, previous=None):
-    state={'version':3,'seed':seed,'status':'running','model':MODEL,'events':[],'turns':[],
+    state={'version':4,'seed':seed,'status':'running','model':MODEL,'events':[],'turns':[],
            'source':hashlib.sha256(Path(__file__).read_bytes()).hexdigest(),
            'commit':subprocess.check_output(['git','rev-parse','HEAD'],cwd=ROOT,text=True).strip()}
     if previous:
@@ -103,6 +117,7 @@ def run(seed, provider, out, limit, previous=None):
         if len(state['turns'])!=len(state['events']):
             raise ValueError('缺少已执行的回合')
         for i,(event,turn) in enumerate(zip(state['events'],state['turns'])):
+            delivery_check(event,legacy=prior.get('version',1)<4)
             if turn['request_messages']!=messages(seed,state['events'][:i]):
                 raise ValueError('已完成回合的历史发生变化')
     out.mkdir(parents=True,exist_ok=False)
@@ -116,12 +131,14 @@ def run(seed, provider, out, limit, previous=None):
             decision=provider.decide(req,TOOLS)
             t.update(raw=decision.raw,usage=decision.usage,latency=decision.latency)
             a=decision.args
+            delivery_check(a)
             if not a['scene'].strip() or not a['record'].strip():
                 raise ValueError('空场景或空记录')
         except Exception as exc:
             t.update(error=type(exc).__name__,raw=t.get('raw',getattr(exc,'raw','')),
-                     usage=getattr(exc,'usage',{}),metadata=getattr(exc,'metadata',{}))
-            state['status']='provider_failed'
+                     reason=str(exc) if type(exc) is ValueError else '',
+                     usage=t.get('usage',getattr(exc,'usage',{})),metadata=getattr(exc,'metadata',{}))
+            state['status']='validation_failed' if type(exc) is ValueError else 'provider_failed'
             save(out,state)
             raise
         events.append(dict(kind='scene',id=i+1,date=t['date'],actor=t['actor'],**a))
