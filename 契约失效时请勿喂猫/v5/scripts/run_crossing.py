@@ -2,6 +2,7 @@
 import argparse
 import json
 import os
+import re
 from pathlib import Path
 import subprocess
 import sys
@@ -35,12 +36,17 @@ def tool(verb):
 
 def requests(seed, events, phase, pending):
     facts=view(seed,events)
-    if pending.get('edition')==2:
+    if pending.get('edition',1)>=2:
         facts+='\n【时间线】来信都是本人今晨已读。纸笺由世界在今晚投递箱收取，明天送达。正文不描写去寄信或写信过程。两岸均无共同传话人。除今日可选项，不能重新决定合同、报名、买毛衣、暗房、交件等核心事项。'
         if phase=='choose':
             facts+='回信若写，像对一个很熟的人说话。宁可短而有细节，别给对方写勉励与工作总结。可以承认以前没说的事。'
         if phase=='write':
             facts+='正文约两千五百汉字。人物有自己的欲望、窘迫和幽默感，不要写成工作日报。第一段从一句惹麻烦的台词或意外开场，不要总用海风、票根、合上抽屉等意象。配角只用职务或亲属称谓。'
+    if pending.get('edition')==3:
+        facts+='\n【本地现场】现场只有本岸居民。对岸主角始终无法来现场，连匿名客人、戴帽子的客人、门口的人也不可能是对方。严禁替对方写当下的动作和台词。每场从新的具体困难开始，不再重演今天之前的事。'
+        facts+='\n【格式修订】'+pending.get('rejection','只调用一次工具，所有栏位各写一次。')
+        if phase=='choose':
+            facts+='请只用可选键，只有本地时抄写本地。纸笺不要复述今天的事，把话说给对方一个人听。允许不寄。'
     if phase=='choose':
         return CHOOSE,facts+'\n【可选】'+dump(options(events))+('\n前一份无效。严格抄写可选键。纸笺缩到80字以内，不能复用过去寄出的原文。' if pending.get('bad_choices') else '')
     decision=pending['decision']
@@ -72,20 +78,30 @@ def write_state(out,state,seal=False):
     tmp.replace(out/'run.json')
 
 def phase_of(p):
-    if p.get('edition')==2 and 'draft' in p and p.get('fix'):
+    if p.get('edition',1)>=2 and 'draft' in p and p.get('fix'):
         return 'polish'
     return 'choose' if 'decision' not in p else 'write' if 'draft' not in p else 'review'
+
+
+def defect(a,actor):
+    for value in a.values():
+        if not value.strip() or re.search(r'<\s*/?\s*(?:parameter|function|tool_call)\b',value,re.I):
+            return '上稿缺字段或混入工具标签。缩至约1700汉字，工具参数内只写纯文本。'
+    remote=NAMES[1-NAMES.index(actor)]
+    if re.search(remote+r'(?:突然现身|亲自到|站在|走进|来到|出现在|现身|推门|当面|闯进)',a['record']):
+        return '便签写出对岸主角亲临现场的嫌疑。仅写本地当前发生的事，严禁见面。'
+    return ''
 
 
 def advance(state,provider,out):
     events=state['events']
     p=state['pending']
-    p['edition']=2
+    p['edition']=3
     phase=phase_of(p)
     system,user=requests(state['seed'],events,phase,p)
     messages=[dict(role='system',content=system),dict(role='user',content=user)]
     tools=tool(phase)
-    t=dict(day=day(len(events)),edition=2,phase=phase,request_messages=messages,tools=tools)
+    t=dict(day=day(len(events)),edition=3,phase=phase,request_messages=messages,tools=tools)
     state['turns'].append(t)
     try:
         reply=provider.decide(messages,tools)
@@ -101,11 +117,18 @@ def advance(state,provider,out):
         except ValueError as exc:
             t['rejected']=str(exc)
             p['bad_choices']=p.get('bad_choices',0)+1
-            if p['bad_choices']>=2:
+            if p['bad_choices']>=3:
                 raise
     elif phase in ('write','polish'):
-        if any(not s.strip() or '<parameter' in s or '</tool_call' in s for s in a.values()):
-            raise ValueError('正文或便签无效')
+        issue=defect(a,p['decision']['actor'])
+        if issue:
+            t['rejected']=issue
+            p['rejection']=issue
+            p['invalid']=p.get('invalid',0)+1
+            if p['invalid']>=3:
+                raise ValueError(issue)
+            write_state(out,state)
+            return
         p['draft']=a
         if phase=='polish':
             events.append({**p['decision'],**a})

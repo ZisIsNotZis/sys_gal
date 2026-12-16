@@ -89,3 +89,18 @@ class CrossingTests(unittest.TestCase):
             self.assertEqual(state['events'][0]['scene'],'改后')
             self.assertEqual(state['events'][0]['letter'],'纸笺')
             self.assertEqual([t['phase'] for t in state['turns']],['choose','write','review','polish'])
+
+    def test_invalid_draft_has_no_effect(self):
+        class Malformed(Fake):
+            malformed=True
+            def decide(self,req,tools):
+                if tools[0]['function']['name']=='write' and self.malformed:
+                    self.malformed=False
+                    return Decision('write',dict(scene='旧稿</parameter >',record='陆川突然现身',title='标题'))
+                return super().decide(req,tools)
+        with tempfile.TemporaryDirectory() as root:
+            state=play(Path(root)/'a',Malformed(),1)
+            self.assertEqual(state['events'][0]['scene'],'现场')
+            self.assertEqual(len(state['events']),1)
+            self.assertIn('rejected',state['turns'][1])
+            self.assertNotIn('旧稿</parameter',str(state['turns'][2]))
