@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#183947">
+<title>渡船不载客 · 两岸小说</title>
+<style>
+:root{--ink:#202e32;--accent:#995432;--paper:#faf6ed;--rule:#d5cbbc;--card:#f3e7cf;--sea:#1b5c61;--size:19px}
+:root.dark{--ink:#e8decb;--accent:#f0b27f;--paper:#14232c;--rule:#40505a;--card:#273945;--sea:#a0dbcf}
+*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.85 system-ui,sans-serif}
+h1,h2,article,.next strong{font-family:'Songti SC','Noto Serif CJK SC','Source Han Serif SC',serif}
+button,select{color:inherit;border:0;font:inherit;padding:7px 10px;cursor:pointer;background:transparent;border-radius:6px}
+button:enabled:hover,button:focus-visible{background:#8882;color:var(--accent)}button:disabled{opacity:.36;cursor:auto}
+a{color:var(--sea);text-underline-offset:.26em}small,.tag,.time{font:14px/1.7 system-ui,sans-serif;letter-spacing:.085em}
+aside{position:fixed;width:clamp(300px,31vw,530px);inset:0 auto 0 0;background:#133949;color:#fff6dc;overflow:hidden}
+aside svg{position:absolute;width:100%;height:100%;bottom:0;left:0}
+.cover{position:absolute;top:9%;padding:0 10%;text-shadow:0 2px 16px #172f3833}
+h1{font-size:clamp(33px,3.4vw,60px);font-weight:500;margin:.1em 0 .3em;letter-spacing:.06em}
+.cover p{margin:.2em 0;font-size:clamp(15px,1.25vw,21px);line-height:2}
+.brand{position:absolute;bottom:5%;left:10%;color:#edf0d8;font-size:14px;letter-spacing:.1em}
+main{margin-left:clamp(300px,31vw,530px);padding:0 clamp(22px,5vw,110px) 12vh}
+nav,article,footer,.progress{max-width:42rem;margin:auto}
+header{position:sticky;top:0;background:var(--paper);z-index:2}
+nav,footer,.row{display:flex;justify-content:space-between;align-items:center;gap:6px}
+nav{height:68px;font-size:15px;white-space:nowrap}nav button{padding:7px 9px}.progress{height:2px;background:var(--rule)}
+#fill{background:var(--accent);height:100%;transition:width .25s}
+article{font-size:var(--size);letter-spacing:.024em;line-height:2.02;padding:7vh 0 2em;overflow-wrap:anywhere}
+h2{font-size:1.82em;font-weight:500;margin:.15em 0 1.1em;line-height:1.47}
+article p{margin:0 0 1em}.time{color:var(--accent);margin-bottom:.8em}.time b{color:var(--sea)}
+.letter{margin:2.6em 0 .7em;position:relative;background:var(--card);padding:1.35em 1.6em;box-shadow:0 4px 0 #88745025;border-top:3px solid var(--accent)}
+.letter .row{margin-bottom:1.3em;color:var(--accent)}.letter p:last-child{margin-bottom:0}
+details{font:15px/1.85 system-ui,sans-serif;margin:2em 0 0;border-top:1px solid var(--rule);padding:1em 0}
+summary{cursor:pointer;color:var(--sea)}details p{margin:.9em 0}details .letter{font:inherit}
+footer{border-top:1px solid var(--rule);padding-top:1.5em}.next{text-align:right}.next strong{display:block;color:var(--sea);font-size:1.25em}
+dialog{border:1px solid var(--rule);border-radius:10px;background:var(--paper);color:var(--ink);padding:0 24px 26px;width:min(94vw,550px);max-height:85dvh}
+dialog::backdrop{background:#122c36b8}dialog>.row{position:sticky;top:0;background:var(--paper);z-index:1}
+.close{font-size:24px}#toc button{display:block;width:100%;text-align:left;line-height:1.5;padding:.65em .25em}
+#toc b{display:block;color:var(--sea);margin-top:1em;padding:.6em 0;border-bottom:1px solid var(--rule)}
+#toc small{color:var(--accent);margin-right:12px}#toc button[aria-current]{background:#93897422}
+#note{color:var(--accent);font-size:14px}
+@media(max-width:850px){
+aside{position:relative;width:100%;height:245px}.cover{top:15%;padding:0 6%}.cover p{font-size:14px}.cover h1{font-size:34px}
+aside svg{width:64%;left:auto;right:0;mask-image:linear-gradient(to right,transparent,#000 56%)}
+.brand{display:none}main{margin:0;padding:0 6vw 12vh}article{padding-top:2em}nav{height:58px;font-size:14px}
+nav button{padding:.35em .4em}.letter{padding:1em}.time{font-size:13px}
+}
+@media(max-width:390px){nav{font-size:13px}.cover p{max-width:200px}h2{font-size:1.6em}}
+@media(prefers-reduced-motion:reduce){#fill{transition:none}}
+.switch{color:var(--sea);border-bottom:1px solid var(--rule);font:14px system-ui;margin-bottom:2em;padding:.4em 0}
+</style>
+<aside>
+<svg viewBox="0 0 480 900" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+<defs>
+<linearGradient id="sky" x2="0" y2="1"><stop stop-color="#113445"/><stop offset=".3" stop-color="#315d69"/><stop offset=".68" stop-color="#f2b285"/></linearGradient>
+<linearGradient id="water" x2=".1" y2="1"><stop stop-color="#90a99d"/><stop offset="1" stop-color="#112f43"/></linearGradient>
+<pattern id="waves" width="160" height="47" patternUnits="userSpaceOnUse"><path stroke="#fae6b8" opacity=".25" d="M14 7h40m60 9h46M76 28h32M28 34h13M5 44h17"/></pattern>
+</defs>
+<path fill="url(#sky)" d="M0 0h480v900H0z"/>
+<circle fill="#ffe2a7" cx="324" cy="484" r="82"/>
+<path fill="#ecbe98" d="M0 451q26-9 75 0t127 3q39-5 103 1l-305 7M480 387q-36-12-109 0l-89-1 198 7"/>
+<path fill="#627777" d="M0 545l56-19 79 5 76 27 118-8 72-27 79-4v77H0Z"/>
+<path fill="#264b55" d="M0 565l69-9 52 20 155-5 56-17 43 4 41-15 64-5v74H0Z"/>
+<g transform="translate(370 457)"><path fill="#f8dda8" d="M0 94L6 23h15l7 71"/><path fill="#893e2e" d="M4 44h19l2 18H2M0 13L14 2l14 11Z"/><path fill="#183d45" d="M-1 21h30v5H-1zM12 0h2v6h-2zM11 76h6v18h-6z"/><path fill="#fff3c1" d="M5 13h17v8H5z"/></g>
+<path fill="url(#water)" d="M0 585h480v315H0z"/><path fill="url(#waves)" d="M0 585h480v315H0z"/>
+<path stroke="#ffdda0" stroke-width="3" d="M310 592h55m-68 11h41m-16 9h51m-65 8h26m-19 12h32m-25 9h9m-16 14h23m-29 9h38m-23 16h16m-2 16h13m-37 15h25m-15 8h20"/>
+<g fill="#122e38" transform="translate(81 578)"><path d="M0 52l135 3-17 16H18Z"/><path fill="#f1d9ac" d="M31 29h67v24H31z"/><path d="M25 26h79v4H25zm16 8h16v9H41zm24 0h16v9H65zm23 0h7v9h-7zM70 1h3v26h-3zM43 11h10v16H43z"/><path fill="#b54c32" d="M13 62h113l-8 8H18z"/></g>
+<g stroke="#162e39" stroke-width="2" fill="none"><path d="M83 400q8-4 15 4 5-9 14-8m-53 36q6-4 10 2 4-6 10-5m46-21q4-3 9 2 3-5 8-4"/></g>
+<path fill="#102c3c" d="M0 713l107 40 65 3 92 35 216-18v127H0z"/>
+</svg>
+<div class="cover"><small>七月六日　—　八月三十一日</small><h1>渡船不载客</h1><p>六年前，他们约好一起去学电影。<br>那天只有一人上了船。</p></div>
+<div class="brand">灯岛　⇄　北岸　　/　　两岸修订版</div>
+</aside>
+<main>
+<header><nav><button id="menu">☰　目录</button><span id="where"></span><div><button id="size">字号</button><button id="theme">夜读</button><button id="info">手记</button></div></nav><div class="progress"><div id="fill"></div></div></header>
+<article id="page" tabindex="-1"></article>
+<footer><button id="prev">← 上一日</button><button id="next" class="next"></button></footer>
+</main>
+<dialog id="panel"><div class="row"><h3 id="heading"></h3><button class="close" aria-label="关闭">×</button></div><div id="body"></div></dialog>
+<noscript>请启用 JavaScript 以使用本地目录和阅读进度。</noscript>
+<script type="application/json" id="book">{{book}}</script>
+<script>
+const $=id=>document.getElementById(id),book=JSON.parse($('book').textContent)
+const get=(k,f)=>{try{return localStorage.getItem('crossing.'+k)||f}catch{return f}}
+const put=(k,v)=>{try{localStorage.setItem('crossing.'+k,v)}catch{}}
+let pos=0,raw=get('edition','edit')==='raw'
+const title=e=>raw?e.original:e.title
+$('page').onclick=e=>{
+ if(!e.target.closest('.switch'))return
+ raw=!raw
+ put('edition',raw?'raw':'edit')
+ page()
+ window.scrollTo(0,start())
+}
+const start=()=>document.querySelector('main').offsetTop
+function page(){
+ pos=Math.max(0,Math.min(book.length-1,(parseInt(location.hash.slice(1))||1)-1))
+ put('day',pos+1)
+ const entry=book[pos]
+ $('where').textContent=entry.date+' · '+entry.actor
+ $('page').innerHTML=raw?entry.raw:entry.html
+ $('prev').disabled=pos===0
+ $('next').innerHTML=pos<book.length-1?'下一日　→<strong>'+title(book[pos+1])+'</strong>':'回到扉页　↑'
+ $('fill').style.width=(pos+1)/book.length*100+'%'
+ if(location.hash)window.scrollTo(0,start())
+}
+function go(n){
+ $('panel').close()
+ if(pos===n)window.scrollTo(0,start())
+ else if(book[n])location.hash=n+1
+}
+$('prev').onclick=()=>go(pos-1)
+$('next').onclick=()=>pos===book.length-1?window.scrollTo(0,0):go(pos+1)
+function modal(title,text){
+ $('heading').textContent=title
+ $('body').innerHTML=text
+ $('panel').showModal()
+ $('panel').scrollTop=0
+}
+$('menu').onclick=()=>{
+ modal('两岸目录','<div id="toc">'+book.map((e,i)=>(i%7?'':'<b>'+e.week+'</b>')+
+ '<button data-day="'+i+'" '+(pos===i?'aria-current="page"':'')+'><small>'+e.date+' · '+e.actor+'</small>'+title(e)+'</button>').join('')+'</div>')
+ $('toc').querySelector('[aria-current]').scrollIntoView({block:'center'})
+}
+$('panel').onclick=e=>{
+ const b=e.target.closest('button')
+ if(b?.dataset.day)go(+b.dataset.day)
+ if(b?.classList.contains('close'))$('panel').close()
+}
+$('info').onclick=()=>modal('作者与读者','{{notes}}')
+function prefs(){
+ const dark=get('theme','day')==='night'
+ document.documentElement.classList.toggle('dark',dark)
+ $('theme').textContent=dark?'日读':'夜读'
+ document.documentElement.style.setProperty('--size',([17,19,21,24][+get('size','1')]||19)+'px')
+}
+$('theme').onclick=()=>{put('theme',get('theme','day')==='day'?'night':'day');prefs()}
+$('size').onclick=()=>{put('size',(+get('size','1')+1)%4);prefs()}
+window.onhashchange=page
+document.addEventListener('keydown',e=>{
+ if($('panel').open||e.ctrlKey||e.metaKey||e.altKey)return
+ if(e.key==='ArrowLeft')go(pos-1)
+ if(e.key==='ArrowRight')go(pos+1)
+})
+if(!location.hash&&Number(get('day','1'))>1)history.replaceState(null,'','#'+get('day','1'))
+prefs();page()
+</script></html>

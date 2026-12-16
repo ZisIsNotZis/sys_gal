@@ -120,3 +120,20 @@ class TextToolTests(unittest.TestCase):
         for bad in (call*2,call[:-1],call.replace('choose','write'),call.replace('letter','action')):
             with self.assertRaises(ValueError):
                 decode_text(json.dumps(dict(content=bad)),'choose')
+
+
+class PublicationTests(unittest.TestCase):
+    def test_book_matches_evidence(self):
+        from scripts.read_crossing import verify, packs, SOURCE, edited, make_book
+        state=verify(packs.RUNS/SOURCE)
+        self.assertTrue(state['ending']['meet'])
+        chapters=edited()
+        book=make_book(state['events'],chapters)
+        self.assertEqual(len(book),57)
+        self.assertEqual(book[-1]['raw'],book[-1]['html'])
+        self.assertIn('编者修订',book[-1]['raw'])
+        self.assertIn('后天七点',book[54]['html'])
+        self.assertIn('明天见',book[54]['raw'])
+        chapters[1]=('标题','正文\n> 不存在的信')
+        with self.assertRaises(ValueError):
+            make_book(state['events'],chapters)
