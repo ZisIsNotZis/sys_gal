@@ -1,6 +1,6 @@
 # DETAIL — 模块内部
 
-只写模块内部怎么成立：原始项逐条、时钟、检查点、期限、盘点、反作弊三检，以及运行暴露过且现在仍然成立的缺陷。层与层的边界在 `docs/6_ARCHITECTURE.md`，文件与参数形状在 `docs/7_INTERFACE.md`。
+只写模块内部怎么成立：原始项逐条、时钟、检查点、期限、盘点、故事摘要的纸面口径、反作弊三检，以及运行暴露过且现在仍然成立的缺陷。层与层的边界在 `docs/6_ARCHITECTURE.md`，文件与参数形状在 `docs/7_INTERFACE.md`。
 
 ## EXPLICIT
 
@@ -54,6 +54,18 @@
 ### 盘点：一份读数一个出口
 
 `library/stocktake.py` 的 `stocktake(world, eid, include_sealed=False, keep=None)` 返回 `Reading(rows=((名字, 份数), …), total=sum(份数))`。份数只有一个来源——实体的 `count` 状态；默认只数看得见的（封着口的容器里的份数数不到），`include_sealed=True` 数到物理位置里的全部，`keep` 按实体 id 筛选要计入的份数（例如只数现金）。`count` 动词与故事的结局摘要都从这里取数，别处不许再拼一遍同样的加法——否则"数出来的数"会多出一个能与世界脱钩的出口。
+
+### 故事摘要：`_initial_documents()` 不是「现在写到哪」
+
+故事的 `summary()` 附近有两个长得很像、答的却是不同问题的函数（以 `stories/s7_campus_12d/scenario.py` 为准，别处写摘要照这个分）：
+
+- `_initial_documents(run)` 答**什么算初始**：先取 `Run.__post_init__` 在日志为空时捕获的那份 `_document_snapshot(world)`；没有捕获值时（续跑恢复出来的 run）回落到 `provenance` 里第一段 `configured_seed_text`，最后才读盘上的 `seed.yml`。它**故意不看现在**——`test_restore_uses_recorded_initial_seed_not_current_written_state` 钉的就是这一点，因为「开局是不是空纸」决定交付算不算数。
+- `_document_snapshot(world)` 答**现在写到哪**：逐张纸看 `marks` 是否非空，加上当时的 `parent` 表。
+- 交付与否两者都不单独判：`_document_handoffs(run)` 从初始纸面出发增量扫事件账（`set marks` / `add` / `move`），`summary()` 只经它取值。
+
+拿 `_initial_documents()` 去读「现在写到哪」，会把**已经落字的纸读成没写**。实测（脚本路 `a`，210 个事件到 17130）：开局两者一致；跑完第一天 `archive_statement` 一边 false 一边 true；跑完整条路有 4 张纸分歧（`archive_statement`、`witness_memo`、`revision_sheet`、`formal_reply`）。
+
+想读现状用 `_document_snapshot(world)`；想判交付用 `summary(run)[...]`。两个方向都有断言：`tests/test_campus_delivery_summary.py::test_initial_snapshot_is_not_a_reading_of_current_paper_state` 在世界变化后要求初始读数仍为假、现阅读数为真；把 `_initial_documents` 改成读现状，它变红。
 
 ### 反作弊三检：各自的实现与抓不住什么
 

@@ -7,6 +7,7 @@ from engine.agent import Decision, MockProvider, agent_turn
 from engine.checkpoint import restore, snapshot
 from engine.events import EventLog, replay
 from engine.rules import submit
+from engine.surface import block, render_block
 from engine.seed import build, load
 from library.preparation import raw_portion_state, utility_state
 from stories.s2_borrow_note.scenario import DEFAULT_SEED as BORROW
@@ -45,6 +46,7 @@ class PreparationTests(unittest.TestCase):
         self.assertIsNone(w.get('meal', 'preparation'))
         self.assertTrue(submit(w, log, 'a', 'give', {'target': '红袋冲调粥', 'to': '乙'}).ok)
         restored, restored_log = restore(snapshot(w, log))
+        self.assertIn('可直接食用，无需再准备', render_block(block(restored, 'b')))
         self.assertTrue(submit(restored, restored_log, 'b', 'consume', {'target': '红袋冲调粥'}).ok)
         self.assertNotIn('meal', restored.entities)
         self.assertFalse(submit(restored, restored_log, 'a', 'prepare',

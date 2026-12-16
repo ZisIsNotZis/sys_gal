@@ -1409,7 +1409,9 @@ PARAMS = {
     "shift": (("to", "接这一班的人", True), ("key", "交出去的钥匙", False)),
     "call": (("text", "你要说给那头听的话", True),
              ("target", "可选：用哪部可达电话；只有一部可省，多部时必须明确选择", False)),
-    "promise": (("text", "你答应的事", True), ("at", "世界本地日期时间 YYYY-MM-DD HH:MM、+分钟数，或从开局日期零点起的绝对分钟数", True)),
+    "promise": (("to", "要指称的东西：用你此刻看见或知道的名字", True),
+                ("text", "你答应的事", True),
+                ("at", "世界本地日期时间 YYYY-MM-DD HH:MM、+分钟数，或从开局日期零点起的绝对分钟数", True)),
 }
 
 for _rule in _CONCEPTS:

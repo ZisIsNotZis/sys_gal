@@ -17,7 +17,7 @@ def portion_state(state: dict, *, enabled: bool = True) -> bool:
             and (not enabled or state.get("consumable") is True))
 
 
-register_state_renderer("consumable", lambda v: "可一次用尽的单份食饮" if v is True else "")
+register_state_renderer("consumable", lambda v: "可直接食用，无需再准备；可一次用尽的单份食饮" if v is True else "")
 
 
 def _when(ctx: Ctx) -> str | None:

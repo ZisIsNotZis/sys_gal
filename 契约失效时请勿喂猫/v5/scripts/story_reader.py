@@ -7,6 +7,7 @@ import hashlib
 import html
 import json
 from pathlib import Path
+import re
 
 LABELS = {'speak': '说话', 'announce': '高声说', 'retell': '转述', 'call': '通话',
           'move': '移动', 'give': '交付', 'take': '拿取', 'place': '放下',
@@ -30,6 +31,71 @@ def text(value):
 
 def strings(value):
     return [s for s in value if isinstance(s, str)] if isinstance(value, list) else []
+
+
+PACK_MAGIC = ((b'\x28\xb5\x2f\xfd', 'zstd'), (b'\x1f\x8b', 'gzip'),
+              (b'\xfd7zXZ\x00', 'xz'), (b'BZh', 'bzip2'), (b'PK\x03\x04', 'zip'))
+PROSE_SUFFIXES = ('.md', '.txt')
+
+
+# Reader input is an *unpacked* checkpoint. A sealed pack or a prose page must be
+# refused by a check that names the problem, not by whichever layer trips first:
+# `UnicodeDecodeError` is a `ValueError` subclass, so a bare
+# `assertRaises(ValueError)` stays green while the only thing failing is UTF-8
+# decoding. Magic numbers first, then the prose suffix, then decoding.
+def refuse_foreign_source(raw, name):
+    """Refuse anything that is not an unpacked UTF-8 JSON checkpoint, with a readable reason."""
+    for magic, label in PACK_MAGIC:
+        if raw.startswith(magic):
+            raise ValueError(
+                f'reader source must be an unpacked UTF-8 JSON checkpoint, not a {label} pack'
+                f' ({name}); run `pack_trajectory.py unpack <pack>.jsonl.zst` first,'
+                ' then read the run.json it writes')
+    if name.casefold().endswith(PROSE_SUFFIXES):
+        raise ValueError(
+            f'reader source must be an unpacked UTF-8 JSON checkpoint, not prose ({name});'
+            ' read the prose page directly, or unpack the sealed pack to run.json')
+
+
+ROLE_LINE = re.compile(r'^`\[角色\]`\s*\*\*(\d{2}):(\d{2})\*\*\s+(\S+)')
+
+
+def names_from_transcript(saved, prose):
+    """Recover actor names from the prose page's `[角色]` lines.
+
+    Only used for packs whose checkpoint names nobody. Every `[角色]` line must line
+    up with a `turn` item by position *and* by the minute it stamps, and one actor may
+    carry only one name: a reordered, padded or truncated page yields no names at all
+    rather than the wrong name attached to a real body.
+    """
+    turns = [i for i in saved.get('items', []) if isinstance(i, dict) and i.get('kind') == 'turn']
+    if not prose or not turns:
+        return {}
+    stamped = []
+    for line in prose.splitlines():
+        match = ROLE_LINE.match(line)
+        if match:
+            stamped.append((int(match.group(1)) * 60 + int(match.group(2)), match.group(3)))
+    if len(stamped) != len(turns):
+        return {}
+    # A prose page is chronological. Two lines out of order would pair a real body
+    # with the next body's name, which no later check could see, so a decrease in
+    # the stamped minutes voids the page instead.
+    if any(later < earlier for (earlier, _), (later, _) in zip(stamped, stamped[1:])):
+        return {}
+    recovered = {}
+    for (minute, name), item in zip(stamped, turns):
+        at = item.get('at')
+        actor = item.get('actor')
+        if type(at) not in (int, float) or not isinstance(actor, str):
+            return {}
+        if minute != int(at) % 1440:
+            return {}
+        if recovered.setdefault(actor, name) != name:
+            return {}
+    if len(set(recovered.values())) != len(recovered):
+        return {}
+    return recovered
 
 
 def stamp(at, date):
@@ -93,11 +159,13 @@ def dynamic_context(item):
     return '\n'.join(lines) or '没有可展示的本轮动态上下文。'
 
 
-def extract(saved, title):
+def extract(saved, title, prose=None):
     cp = saved.get('checkpoint', {})
     world = cp.get('state', {}).get('world', {})
     names = {e['id']: text(e.get('name')) or '未具名角色'
              for e in world.get('entities', []) if isinstance(e, dict) and isinstance(e.get('id'), str)}
+    if not names:
+        names = names_from_transcript(saved, prose)
     date = text(world.get('date'))
     observed, _ = stamp(world.get('clock'), date)
     rows, repeated = [], set()
@@ -249,10 +317,15 @@ def generate(source, output, title='故事轨迹阅读', bookmarks=None):
     if any(part.casefold() == 'runs' for part in output.parts) or output == source.parent:
         raise ValueError('reader output must be a separate directory outside every runs directory')
     raw = source.read_bytes()
+    refuse_foreign_source(raw, source.name)
     saved = json.loads(raw.decode('utf-8'))
     if saved.get('status') == 'running':
         raise ValueError('reader requires a sealed run, not a running checkpoint')
-    data = extract(saved, title)
+    # The prose page travels with the sealed checkpoint; it is the only place the
+    # actors are named when the checkpoint itself carries no entity table.
+    prose = source.parent/'transcript.md'
+    prose = prose.read_text(encoding='utf-8', errors='replace') if prose.is_file() else None
+    data = extract(saved, title, prose)
     add_bookmarks(data, bookmarks)
     # Only the allowlisted projection enters HTML. Escaping '<' also prevents a
     # source string from closing the inert JSON script element.

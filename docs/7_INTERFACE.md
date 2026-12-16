@@ -96,7 +96,7 @@
 
 - `transcript.md`：故事视图，带 `[世界]` / `[脚本]` / `[角色]` 标记；脚本动作只证明"物理上做得到"，不代表角色的意愿。
 - `context.md`：决策开始时的可见上下文、实际保留会话与工具表、原始工具调用；动作结算时间另存。低思考模式的私有推理只在会话检查点保留以便协议续接，不在阅读视图展示或分析。旧工件的 `context` 可能是动作后状态，应以实际请求的 `prompt.block` 为前因。
-- `events.jsonl` / `.events.json`：可重放的事件账，一行（或一项）一个事件，每件带应用后的世界摘要。
+- `events.jsonl` / `.events.json`：可重放的事件账，每件带应用后的世界摘要。**形状不是统一的**：脚本局一行一个事件对象，模型局一行一个 JSON 数组（`replay_run.py` 两种都吃）。
 - `run.json`：模型局保存 `summary/spend/items/digest/status/failure/sessions/checkpoint/provenance`。检查点包含世界、完整事件前缀、逐角色会话、决策游标、`perception_cursors` 和等待调度状态。每人上次请求后的新增感知至少曝光一次，不被固定六条窗口冲掉；Provider失败不推进曝光游标，旧检查点首次回填本人历史并记录迁移。来源按运行段追加代码摘要和配置种子原文。续跑保留累计用量，新增量需减去前段，不把重现的前缀再算一次支出；未知价格不猜。脚本局的 `<路>.json` 是 `{events, summary}`。
 
 **打包形态**：事实的家是 `runs/<story>-<路>.jsonl.zst`，格式 `v5-run-pack-1`，一行一条记录：先一条 `pack` 元记录（`story`、`unit`、`dir`、`files[{name, role, bytes, sha256}]`，`role` 是 `context` / `events` / `run` / `transcript`），再逐件全文记录。压缩**不裁剪内容**，展开回来与原始四件逐字节相同。
@@ -109,13 +109,14 @@
 | --- | --- | --- |
 | 故事脚本局 | `python3 -m stories.<story>.run [路…]` | 该故事每条路四件原始材料，写进 `stories/<story>/runs/`；不给路时用这支故事的默认路径 |
 | 故事模型局底层 | `stories.<story>.agent_run.play_agents(...)` | 末班车、借条、快递站与校园提供入口；当前授权的真实实验使用下一行集中入口，保留低层接口供 MockProvider 和回归 |
-| 当前集中实验入口 | `python scripts/run_experiment.py <story> --turns N --thinking none\|low [--until-clock 分钟] [--resume 旧目录/run.json]` | 先过四道门，使用 DeepSeek Flash，逐回合写四件检查点；每段新目录，结束自动打包并检查；支持末班车、借条、快递站和校园 |
-| 兼容故事入口 | `python -m stories.<story>.agent_run deepseek-flash N [--thinking none\|low]` | 上述四故事均转交同一集中门禁，不存在绕过检查的旧模型 CLI；旧 Copilot 授权与价格不沿用 |
+| 当前集中实验入口 | `python scripts/run_experiment.py <story> --turns N --thinking none [--until-clock 分钟] [--resume 旧目录/run.json]` | 先过四道门，使用 Qwen4-35B-A3B，逐回合写四件检查点；每段新目录，结束自动打包并检查；支持末班车、借条、快递站和校园 |
+| 兼容故事入口 | `python -m stories.<story>.agent_run Qwen4-35B-A3B N [--thinking none]` | 上述四故事均转交同一集中门禁，不存在绕过检查的旧模型 CLI；旧 Copilot 授权与价格不沿用 |
 | 已观察错误的显式呈现修正 | 集中入口加 `--resume 旧目录/run.json --presentation-repair 更正.json` | 仅地点/物件描述覆盖；追加独立 `maintenance` 事件与 `[呈现更正]`，只通知实际收过旧描述的人。旧事件、会话、记忆前缀及物品位置不改，仍从旧种子完整重放；不是角色决定或机构排程 |
 | 有限生活资源条件扩展 | 集中入口加 `--resume 旧目录/run.json --affordance-repair stories/s7_campus_12d/preparation_supplies.json` | 用最早种子完整重放验证旧CP后，显式追加配置已登记的六份待冲调食材和两台固定设备；只放在既有公共地点，无自动补货、演员动作、记忆灌入或强制唤醒。故事视图单列`[生活资源条件扩展]`，旧食物承诺不追认；这是新资源条件，不冒充原场景已有食物 |
 | 结构检查 | `python3 scripts/v5_lint.py [--strict]` | 状态键渲染、孤儿概念、引擎盲区、种子严格性、脚本动词的机械检查；`--strict` 让孤儿概念也失败 |
 | 反作弊三检 | `python3 scripts/anti_cheat.py [--verbose]` | 无具名祈使句、无天意事件、结局不唯一；`--verbose` 打印每条路走到哪个结局 |
 | 轨迹打包 | `python3 scripts/pack_trajectory.py pack\|check\|unpack [路径]` | `pack` 幂等打包；`check` 四类失败非零退出；`unpack` 展开并逐件自校验 |
+| 回放一局 | `python3 scripts/replay_run.py <unpack 目录> [--seed run.json\|stories/<story>/seed.yml]` | 在初始世界上逐事件重演，每条事件的 `note.digest_after` 必须等于重演后的 `world.digest()`。种子默认取 `run.json` 内嵌的 `configured_seed_text`（当时那份）；没有内嵌种子才退到仓里的 `seed.yml`，并明说“可能不是当时那份”。不符则非零退出并点名首个不符事件；零事件不算通过。`replay_run.py` 不在四道门里，要单独跑 |
 
 ### 错误语义
 
@@ -151,9 +152,14 @@
 - **完整检查点的保真性能**：run.json使用紧凑JSON空白格式，其余可读视图不压缩；全部字段与值、会话、私人续接字段及每回合保存频率不减。刷新仍核对原目录所属run_id，原子替换run.json最后提交。
 - **重复归属解析的精确缓存**：每回仍完整调用原read_ownership_text；只有与同一路径、同一run_id上次成功写出的全文相同，才省略JSON解析。外部改动（包括相同size/mtime）、坏正文或身份改变仍完整解析并拒绝异常。缓存只在四件提交成功后更新，不进payload/检查点，不跳读取权限失败或改变恢复流程；代价是一份当前完整文本常驻内存，不是无限历史缓存。
 - **Windows写盘故障边界**：短暂PermissionError有界重试；预算耗尽立即停止Provider，在唯一recovery目录保存同一逻辑运行的完整四件与`artifact_failed`状态，并保留临时件和摘要。所有权检查读锁失败也不覆盖未知原目录。恢复件再次写失败仍保留现有证据，不清理唯一副本。监控使用`stories.artifact_io.read_snapshot_text`短时读取，避免普通长持有文件句柄阻止原子替换；恢复完整证据后从最新完整检查点续，不凭散落的单条工具结果伪造会话。
-- **离线阅读入口**：`python scripts/story_reader.py 已封存目录/run.json --output 独立目录 --title 故事书名与处境`生成无网络依赖的index.html。可重复加`--bookmark "片段名字=YYYY-MM-DD HH:MM"`定位范围内第一条不早于该时的真实记录，跳转清除冲突筛选，不能新增对白或上下文。输出须在runs之外且不覆写已有HTML，拒绝running检查点；可按角色、日期、类型和原词筛选、切换全部重复记录，展开本人动态上下文与工具结果。仅投影可观察白名单，不嵌完整sessions/system或私有推理；失败发言和整批拒绝不当成对白，原话不作事实认证。它是阅读与定位器，完整保留会话及工具表仍查context.md，不替代四件无损证据。
-- **私人选择局部诊断**：`scripts/run_courtyard_pilot.py`复用共享回路，仅改变初始实验条件，不计第八世界。首次每人至多12次，18:30观察界限；`--resume 已封存run.json --turns 24 --until 1140`最多累计24次、观察不晚于19:00。续跑须同一试点seed正文/hash及演员顺序，原四件与pack一致、完整检查点可恢复且从原种子重放一致；所有正常门及额外种子门照常先过。预算与停顿不伪装自然结局，未知过去不在续跑时补写。
-- **场外证据定位诊断**：`python scripts/diagnose_evidence.py 已封存run.json --step 回合号`先过四门，再克隆该回合原请求、工具表和参数，只追加固定的证据定位问题。仅允许DeepSeek Flash及none/low；调用前落盘预注册、来源与请求摘要，最多一次decide（保留既有有界transport重试），不按答案重抽。独立唯一四件明确标为outside_story_diagnostic，事件为空，无世界提交或检查点；失败也保存，写盘中断走完整私有payload恢复。可读视图不展示隐藏推理。能定位证据不等于原话蓄意撒谎，亦不证明修复后的故事行为；原请求没有的精确时刻不得作为预设答案补入。
+- **离线阅读入口**：`python3 scripts/story_reader.py 已封存目录/run.json --output 独立目录 --title 故事书名与处境`生成无网络依赖的index.html。输入必须是模型局（一局一个子目录）`unpack`出来的封存`run.json`：克隆里没有`stories/*/runs/**`，要从入 git 的工件还原，两条命令（在 `契约失效时请勿喂猫/v5` 下，`zstd` 先入`PATH`）：
+  ```
+  python3 scripts/pack_trajectory.py unpack runs/<story>-<路>.jsonl.zst <临时目录>
+  python3 scripts/story_reader.py <临时目录>/run.json --output <runs 外的目录> --title 书名与处境
+  ```
+  **喂错输入不再撞解码错误**：直接拿`.jsonl.zst`（zstd/gzip/xz/bzip2/zip 魔数）或散文`.md`/`.txt` 当输入，阅读器抛一条带说明的`ValueError`（消息含`unpack`与扩展名或压缩格式，提示先`unpack`再读`run.json`），不再落到`UnicodeDecodeError`/`JSONDecodeError`上——那两个都是`ValueError`子类，单看`assertRaises(ValueError)`会绿在解码失败上。**脚本局（`runs/<story>-<a|b|c|d|e>.jsonl.zst`）没有`run.json`**，`unpack`出来的是`{events, summary}`，本阅读器不吃，它只接受封存检查点；那几条路要读就用`unpack`出的`<路>.md`，那是完整的散文轨迹。指向旧`D:/vibe/diagnostics/readers/*.html`的链接是机器外产物，克隆里不存在。可重复加`--bookmark "片段名字=YYYY-MM-DD HH:MM"`定位范围内第一条不早于该时的真实记录，跳转清除冲突筛选，不能新增对白或上下文。输出须在runs之外且不覆写已有HTML，拒绝running检查点；可按角色、日期、类型和原词筛选、切换全部重复记录，展开本人动态上下文与工具结果。仅投影可观察白名单，不嵌完整sessions/system或私有推理；失败发言和整批拒绝不当成对白，原话不作事实认证。它是阅读与定位器，完整保留会话及工具表仍查context.md，不替代四件无损证据。
+- **私人选择局部诊断**：`scripts/run_courtyard_pilot.py`复用共享回路，仅改变初始实验条件，不计第八世界。当前沿用主线内网模型。加 `--detail` 只给陈默具体的漏雨经历，续跑必须沿用同一条件。[短篇选读与运行方法](短篇创作.md)。首次每人至多12次，18:30观察界限；`--resume 已封存run.json --turns 24 --until 1140`最多累计24次、观察不晚于19:00。续跑须同一试点seed正文/hash及演员顺序，原四件与pack一致、完整检查点可恢复且从原种子重放一致；所有正常门及额外种子门照常先过。预算与停顿不伪装自然结局，未知过去不在续跑时补写。
+- **历史场外证据定位诊断（依赖旧模型，当前停用）**：`python scripts/diagnose_evidence.py 已封存run.json --step 回合号`先过四门，再克隆该回合原请求、工具表和参数，只追加固定的证据定位问题。仅允许DeepSeek Flash及none/low；调用前落盘预注册、来源与请求摘要，最多一次decide（保留既有有界transport重试），不按答案重抽。独立唯一四件明确标为outside_story_diagnostic，事件为空，无世界提交或检查点；失败也保存，写盘中断走完整私有payload恢复。可读视图不展示隐藏推理。能定位证据不等于原话蓄意撒谎，亦不证明修复后的故事行为；原请求没有的精确时刻不得作为预设答案补入。
 - **物理接触与地点区划**：看得见允许观察，物理操作要求目标同处；收押的登记本及交班的记录、接班人也须实际可接触，书写工具须直接在本人手里。门只可从该房间内侧或直接parent外侧操作；直接父子地点才相邻，跨层须逐段移动，不以可见祖先代替门口。房门封闭、私有来源及在飞动作仍按原前提复核。旧事件重放保持原原子效果，不把旧时接受的跨处操作追认为健康物理。
 - **脚本区间与终局失败**：有排程的脚本runner与模型runner一样，在动作期间按原时刻处理world并完整保留items，context取动作开始，回执取实际完成/中断时刻。required模式已收到无工具响应仍是terminal readiness失败，但不重抽已付文字；完整私有响应、可见原文与已知usage留在失败证据。非重试HTTP、已收协议失败和真正耗尽分别记原因，未知用量不造零；low/auto的已付parse拒绝仍可继续下一回合。
 - **既述公共布景的前向补全**：`add_empty_container`仅允许配置种子中已登记、旧场景散文已提名的固定空闭柜；`add_public_excerpt`仅允许把原世界、原种子与配置种子共同支持的公开印刷原文逐字摘录成固定公告。先以最早记录的seed_text/hash重放完整旧日志，核每步digest及完整世界快照，不能以新配置冒充旧初值。两操作只创建登记物件并留下人可审的maintenance，不注入人物记忆、知识、台词或唤醒；后续仍靠正常glance/read。原有迁移操作的通知语义不变。当前校园修复清单为`stories/s7_campus_12d/public_fixture_repair.json`，原失败不追认。

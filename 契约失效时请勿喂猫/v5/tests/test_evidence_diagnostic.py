@@ -186,7 +186,12 @@ class EvidenceDiagnosticTests(unittest.TestCase):
         restored = json.loads((recovery / 'run.json').read_text(encoding='utf-8'))
         self.assertEqual(restored['status'], 'artifact_failed')
         self.assertEqual(restored['failure']['previous_status'], 'preregistered')
-        self.assertEqual(attempts[-1], 'run.json')
+        # The record must be committed before any view that renders it: an
+        # interrupted bundle may lack views, never carry a newer view. Here the
+        # interrupt lands on the very first view, so the source bundle is a
+        # lone run.json and the recovery bundle is the only complete one.
+        self.assertEqual(attempts, ['run.json', 'context.md',
+                                    'run.json', 'context.md', 'transcript.md', 'events.jsonl'])
         self.assertTrue(caught.exception.retained_tmp.is_file())
 
     def test_final_bundle_failure_retains_paid_result_in_consistent_packable_recovery(self):
@@ -206,7 +211,10 @@ class EvidenceDiagnosticTests(unittest.TestCase):
             with self.assertRaises(diagnostic.ArtifactWriteError) as caught:
                 diagnostic.diagnose(self.source, 2808, home, lambda _: self.provider)
         self.assertEqual(call.call_count, 1)
-        self.assertEqual(json.loads((home / 'run.json').read_text(encoding='utf-8'))['status'], 'preregistered')
+        # The record is committed before the views, so the paid result's record
+        # is already durable on disk even though its views never landed.
+        self.assertEqual(json.loads((home / 'run.json').read_text(encoding='utf-8'))['status'],
+                         'diagnostic_completed')
         recovery = caught.exception.recovery_dir
         restored = json.loads((recovery / 'run.json').read_text(encoding='utf-8'))
         self.assertEqual(restored['status'], 'artifact_failed')
@@ -219,7 +227,11 @@ class EvidenceDiagnosticTests(unittest.TestCase):
             self.assertIn('answer', text)
             self.assertNotIn('PRIVATE_SENTINEL', text)
         self.assertEqual((recovery / 'events.jsonl').read_bytes(), b'')
-        self.assertEqual(attempts[-1], 'run.json')
+        # Same invariant across both bundles: each bundle opens with run.json,
+        # the three views follow in a fixed order.
+        self.assertEqual(attempts, ['run.json', 'context.md', 'transcript.md', 'events.jsonl',
+                                    'run.json', 'context.md',
+                                    'run.json', 'context.md', 'transcript.md', 'events.jsonl'])
         self.assertEqual(diagnostic.sha(caught.exception.retained_tmp.read_bytes()),
                          caught.exception.retained_sha256)
         pending = json.loads(caught.exception.retained_tmp.read_text(encoding='utf-8'))

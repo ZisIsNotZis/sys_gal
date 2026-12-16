@@ -89,6 +89,11 @@ def _charge(run: AgentRun, usage: dict[str, int]) -> bool:
     account["prompt_tokens"] += usage.get("prompt_tokens", 0)
     account["completion_tokens"] += usage.get("completion_tokens", 0)
     account["total_tokens"] += usage.get("total_tokens", 0)
+    # 缓存命中/未命中只在 provider 真的报了才累计。缺席不等于零命中：
+    # 把缺席记成 0 会让命中率看上去像量过，而实际是没报。
+    for key in ("prompt_cache_hit_tokens", "prompt_cache_miss_tokens"):
+        if key in usage:
+            account[key] = account.get(key, 0) + int(usage[key] or 0)
     price_in = account.get("input_cost_per_token")
     price_out = account.get("output_cost_per_token")
     if price_in is None or price_out is None:
@@ -652,8 +657,17 @@ def _recover_artifacts(run, out, payload, contents, exc, stage, retained=None):
 
 
 def _write_bundle(out, contents):
-    # run.json commits last: it is the resumable, authoritative checkpoint.
-    for name, text in contents.items():
+    # run.json commits first: it is the resumable, authoritative checkpoint, and
+    # the human-readable views are pure functions of it. Committing the record
+    # before any view means an interrupted bundle can only ever be missing
+    # views -- never carry a view newer than the record it renders. This is
+    # enforced here, not by caller dict order, so both write_artifacts and
+    # diagnose_evidence.save inherit it without duplicating the rule.
+    ordered = {}
+    if 'run.json' in contents:
+        ordered['run.json'] = contents['run.json']
+    ordered.update((name, text) for name, text in contents.items() if name != 'run.json')
+    for name, text in ordered.items():
         tmp = out / ("." + name + "." + uuid.uuid4().hex + ".tmp")
         tmp.write_text(text, encoding="utf-8")
         try:

@@ -2,7 +2,13 @@
 
 ## 本次接手的阅读入口
 
-当前先读[留给母亲的粥](D:/vibe/diagnostics/readers/campus-care-evening/index.html)：私人处境条件保留原前缀续到3月17日20:00，父子实际准备、交付并吃了粥，母亲也实际把另一份交给儿子；留给她的一份仍在凳上。照料终于有了可执行动作，人物汇报却仍会串对象，离场也未完成。完整因果审读见下节；十二日情感长弧尚未验收。三张纸旧条件、门廊试验与这条九张纸的私人处境历史保持独立，不拼成同一故事。
+[母亲吃到了留在凳上的粥](../契约失效时请勿喂猫/v5/runs/s7_campus_12d-agent-20261112T181204-27492-086e5a81-none-campus-long-arc-offpeak.jsonl.zst)。3 月 17 日 19:04 陈默冲好绿袋粥。20:17 王守义私下告诉陈默妈，默儿给她冲了粥，放在凳上。她拿起后仍尝试冲调，世界拒绝重复准备，20:21 她用尽该份，随后提醒王立成扶父亲回屋。拿到、吃掉和劝人回屋各有记录，最后一句本身不证明父子离场。
+
+母亲当时的视角仍称这份粥为“食材”，附加状态是“可一次用尽”。她可能忽略了王守义的话，也可能误解了物件描述。现将可消费状态明示为“可直接食用，无需再准备”，不透露谁准备或为谁准备。回归验证交付并恢复存档后的收受者视角。要判断提示是否有效，应固定新模型、同一份物件与对话，只变状态描述，对照第一次选择和收到拒绝后的反应。不同模型之间不能归因于措辞。
+
+3 月 18 日 16:05 王立成仍说没见着碗。19 日 18:49 陈默向王守义问两支笔的归属，理由是方老师登记缺笔。18:55 方老师回办公室。窗口到此中断，不能把借笔解释成照料回报。另有两个证据边界。陈默碰旧物柜得到“没有因此改变”的回执，所以触碰在快递站和校园两处均有模型使用，仍然没有证据说明它改变关系。纪风说替老周代写的是活动报名簿，不能以“代写”二字推断唐小岚获悉王家签字秘密。判据现在仅遮去明确的另一报名条目，同句王家断言仍能检出。这是词面筛查，不能排除全部泄漏。
+
+**先前的晚间断点**　[留给母亲的粥](../契约失效时请勿喂猫/v5/runs/s7_campus_12d-agent-20261112T130500-34340-2255d2d1-none-care-evening-causal.jsonl.zst)（入 git 的是紧凑工件，页面由它重生成，见`7_INTERFACE.md`「离线阅读入口」）：私人处境条件保留原前缀续到3月17日20:00，父子实际准备、交付并吃了粥，母亲也实际把另一份交给儿子；留给她的一份仍在凳上。照料终于有了可执行动作，人物汇报却仍会串对象，离场也未完成。完整因果审读见下节；十二日情感长弧尚未验收。三张纸旧条件、门廊试验与这条九张纸的私人处境历史保持独立，不拼成同一故事。
 
 《快递站》保留错误历史续至第三日18:30，顾客赴约再离场，新人实际作废“已取走”的无凭据记录，林早说出怕担责，站长回应不撵人。此前三百元的反向给付与销账性质仍未说清，现金入笔的非法事件未抹掉；新晚段又被未登记的取件单和柜台布景拖入虚设业务。运行可回放不等于三日故事健康，真实纠错与受作者布景污染的压力必须分别判断。三日和十二日仍未验收。
 
@@ -24,7 +30,7 @@
 
 这段证明“缺乏日常可供性”确实会挡住照料行动：条件补全后，人物自主完成了做、递、吃和为他人留一份。它也是有用的故事片段，父亲的自主要求和店员对未知价目的退让有具体处境；仍不足以证明长期语义一致性、自然夜晚或十二日关系后果。下一次在用户允许的空闲时段从20:00原检查点继续，看已有承诺与误报怎样影响后续选择；保留反例，不为温暖结局重抽。
 
-**证据与审读范围。** [完整四件压缩工件](../契约失效时请勿喂猫/v5/runs/s7_campus_12d-agent-20261112T130500-34340-2255d2d1-none-care-evening-causal.jsonl.zst)来自冻结源`7a4360c`，新增91次请求均为DeepSeek Flash none，实际新增用量1,874,864 tokens。根亲读全部新增动作、早中晚照料与价目交谈、全部拒绝及其恢复，以及关键回合的实际动态输入和对应世界前缀；没有读取或展示模型私有推理。原items/events/sessions前缀逐项相同，实际发送的末条user与保存prompt逐字一致；最早种子逐事件及完整快照重放一致。54件打包检查绿，新增工件四件逐字节复核绿。20:00是观察边界。此前仅接入资源就因预算不足停下的零调用检查点也单独保留：当时最高演员累计263，误设168，费用与人物历史均未增加；续跑预算前置检查已防住同类误启动。
+**证据与审读范围。** [完整四件压缩工件](../契约失效时请勿喂猫/v5/runs/s7_campus_12d-agent-20261112T130500-34340-2255d2d1-none-care-evening-causal.jsonl.zst)来自冻结源`7a4360c`，新增91次请求均为DeepSeek Flash none，实际新增用量1,874,864 tokens。根亲读全部新增动作、早中晚照料与价目交谈、全部拒绝及其恢复，以及关键回合的实际动态输入和对应世界前缀；没有读取或展示模型私有推理。原items/events/sessions前缀逐项相同，实际发送的末条user与保存prompt逐字一致；最早种子逐事件及完整快照重放一致。54件打包检查绿，新增工件四件逐字节复核绿。20:00是观察边界。此前仅接入资源就因预算不足停下的零调用检查点也单独保留：当时最高演员累计263，误设168，费用与人物历史均未增加；续跑预算前置检查已防住同类误启动。 **「新增」的 91 与 1,874,864 是两件工件累计值之差，不是工件里任何一处的字面数**，所以只读这份工件对不上它们：本段工件记的是累计 `turns_billed` 1605、`total_tokens` 27,223,079，而它续接的上一段工件（`none-care-in-w…`）记 1514 / 25,348,215，两者相减才是 91 / 1,874,864。续接关系不靠我认定：上一段的 `items` 是这一段 `items` 的前缀（1522 对 1614 条，前缀逐项相等）。重算（在 `契约失效时请勿喂猫/v5` 下）：`python -X utf8 -c "import glob,json,subprocess as s;g=lambda k:[a for a in glob.glob('runs/s7_campus_12d-*.zst') if k in a][0];sp=lambda a:(lambda r:(r['turns_billed'],r['total_tokens']))(json.loads([x for x in [json.loads(l) for l in s.run(['.tools/zstd.exe','-d','-q','-c',a],capture_output=True).stdout.decode('utf-8').splitlines() if l.strip()] if x.get('name')=='run.json'][0]['text'])['spend']);b,p=sp(g('none-care-in-w')),sp(g('care-evening-causal'));print('delta',[p[i]-b[i] for i in (0,1)],'| expect [91, 1874864]')"`，打出 `delta [91, 1874864] | expect [91, 1874864]`。**这一段另外四个数（`54 件打包检查`、`263`、`168`、`20:00`）量法各不相同，逐处都能重算，但没一处能从别的数推出来：** `54` 是 `runs/` 里紧凑工件的**今天**件数，和「检查绿」一起量的是 `python -X utf8 scripts/pack_trajectory.py check` 的读数——它要求 `zstd` 在 PATH 上（本机宿主没有，需把 `v5/.tools` 前置，否则报「需要 zstd」并退出 1，那是缺工具不是检查失败），重算打出 `trajectory OK：54 件紧凑工件（44 条路）各自对得上`，所以这个 54 会随新工件增长，不是定值。`263` 是零调用检查点那份工件里累计回合最多的演员（陈默）的 `turn` 条数，`168` 是同一份工件的 `checkpoint.turns_each`（当时误设的每演员回合上限）；重算（在 `契约失效时请勿喂猫/v5` 下）：`python -X utf8 -c "import json,subprocess as s,collections;P='runs/s7_campus_12d-agent-20261112T124901-35776-b722047a-none-care-in-world-evening.jsonl.zst';L=[json.loads(x) for x in s.run(['.tools/zstd.exe','-d','-q','-c',P],capture_output=True).stdout.decode().splitlines() if x.strip()];r=json.loads([l['text'] for l in L[1:] if l['name']=='run.json'][0]);print(collections.Counter(i.get('actor') for i in r['items'] if i.get('kind')=='turn').most_common(1),r['checkpoint']['turns_each'],r['observation']['until_clock'])"` 打出 `[('chen_mo', 263)] 168 2640`。`20:00` 是这份工件的观察边界，即同一条命令的第三个值 `observation.until_clock` 2640，换成钟点是 `2026-03-17 20:00`，重算：`python -X utf8 -c "import sys;sys.path.insert(0,'.');from engine.surface import clock_label as c;print(c(2640,'2026-03-16'))"` 打出 `2026-03-17 20:00`。
 
 ## EXPLICIT — 故事阶梯：七支，每支换一个世界
 
@@ -43,6 +49,13 @@
 | 《契约失效时请勿喂猫》：12 天的校园，2013 年那份撤离通知书上的签字 | 校园 12 日 | 长弧 · 8+ 人 | 全部，加上关系与长时承诺 | 同一份旧文书，不同的人记得不同部分；愿不愿说、怎样回应由人物决定 | 压抑 |
 
 《夜班》与《婚礼》刻意同尺度、不同压力：**同规模对照**是库通用性最干净的实验——同一套概念、同一个引擎、两个完全不同的世界，只要还成立，耦合就无处藏身。机制不变、只换叙事语气成本几乎为零，所以语气也是廉价的多样性。
+
+**「规模」那一列的三项不是同一种数，读之前先分清哪项能自己重算**（下面按 人 / 回合 / 场地 分述，一个数都没改）：
+
+- **人** —— 可重算，量的是各故事 `seed.yml` 里 `people` 的条数，七支逐一对上（3/3/5/6/11/6，长弧写「8+」是下限而实测 10，相容）。重算（在 `契约失效时请勿喂猫/v5` 下）：`python -X utf8 -c "import glob,os,yaml;D={'s1_last_bus':'3','s2_borrow_note':'3','s3_night_market':'5','s4_night_shop':'6','s5_wedding':'11','s6_parcel_station':'6','s7_campus_12d':'8+'};[print(n,'doc',D[n],'seed_people',len(yaml.safe_load(open(f,encoding='utf-8'))['people'])) for f in sorted(glob.glob('stories/*/seed.yml')) for n in [os.path.basename(os.path.dirname(f))]]"`。
+- **回合** —— **这里写的两个数在本仓库重算不出来，已测的四种量法都不给这两个数**，四种是：按每条路的脚本条数、按脚本里做成的事、按真实运行的 items 条数、按真实运行的计费回合。末班车的读数分别是 19/14/13、18/13/13、10、9；借条是 9/15/13/15、8/14/12/15、12、该份工件无 `turns_billed` 字段。**「15」与「40–60」在四种下都没出现**，回查提交也对不上：末班车的脚本条数在根提交是 17/14/13，之后是 19/14/13，从来没有过 15；借条从根提交起一直是 9/15/13/15。所以这两个是写表时的**设计规模**（打算让一支故事跑多长），不是任何一次脚本或运行的读数，别当可复核量用。重算（前两种与运行 items）：`python -X utf8 -c "import sys,importlib,json,subprocess as s;sys.path.insert(0,'.');R={'s1_last_bus':'runs/s1_last_bus-agent-20261023T205621-1483647-github_copilot_gpt-6-luna.jsonl.zst','s2_borrow_note':'runs/s2_borrow_note-agent-20261020T234959-2684263-baseline2.jsonl.zst'};[print(n,'script',{v:len(m.SCRIPTS[v]) for v in sorted(m.SCRIPTS)},'run_items',len(json.loads([x for x in [json.loads(l) for l in s.run(['.tools/zstd.exe','-d','-q','-c',R[n]],capture_output=True).stdout.decode().splitlines() if l.strip()] if x.get('name')=='run.json'][0]['text'])['items'])) for n in sorted(R) for m in [importlib.import_module('stories.%s.scenario'%n)]]"` 打出 `s1_last_bus script {'a': 19, 'b': 14, 'c': 13} run_items 10` 与 `s2_borrow_note script {'a': 9, 'b': 15, 'c': 13, 'd': 15} run_items 12`；「做成的事」与「计费回合」：`python -X utf8 -c "import sys,importlib;sys.path.insert(0,'.');[print(n,{v:(len([i for i in m.play(v).items if i.get('kind')=='turn']),sum(1 for i in m.play(v).items if i.get('kind')=='turn' and i.get('ok'))) for v in sorted(m.SCRIPTS)}) for n in ('s1_last_bus','s2_borrow_note') for m in [importlib.import_module('stories.%s.scenario'%n)]]"` 打出 `s1_last_bus {'a': (19, 18), 'b': (14, 13), 'c': (13, 13)}` 与 `s2_borrow_note {'a': (9, 8), 'b': (15, 14), 'c': (13, 12), 'd': (15, 15)}`（元组是「回合数, 其中做成的事」）；计费回合：`python -X utf8 -c "import json,subprocess as s;r=json.loads([x for x in [json.loads(l) for l in s.run(['.tools/zstd.exe','-d','-q','-c','runs/s1_last_bus-agent-20261023T205621-1483647-github_copilot_gpt-6-luna.jsonl.zst'],capture_output=True).stdout.decode().splitlines() if l.strip()] if x.get('name')=='run.json'][0]['text']);print(r['spend']['turns_billed'])"` 打出 `9`。
+- **场地** —— **口径未说明**，不是陈旧、也不是取不到出处。这一格只有六支故事有数（长弧那行写的是「长弧 · 8+ 人」，根本没有场地数），而**这六个数字没有任何一套统一量法能同时命中**。同一个 `places` 列表按三种量法读：总条数 3/2/5/4/5/9，去掉 `*_offstage` 3/2/5/4/5/3，叶子节点 1/1/4/2/4/8。表里写的 1/2/4/4/5/3 逐行落在不同量法上——末班车与夜市正好等于叶子数，借条/夜班/婚礼正好等于总条数（其中婚礼剔除 offstage 后也是 5），快递站只在去掉 offstage 时才对（总条数是 9）——表里没写按哪一套。**这里只列不改，等口径定了再统一**。重算：`python -X utf8 -c "import glob,os,yaml;[print(n,'total',len(p),'roots',len([x for x in p if x.get('parent') not in {y['id'] for y in p}]),'nonoffstage',len([x for x in p if not x['id'].endswith('_offstage')])) for f in sorted(glob.glob('stories/*/seed.yml')) for n in [os.path.basename(os.path.dirname(f))] for p in [yaml.safe_load(open(f,encoding='utf-8'))['places']]]"`。
+- **这六个数的出处只有一个，它们不是分别量出来的** —— 「规模」列从导入提交 `2e84584` 起逐字未变到今天：`git log --all --oneline -S "一日 · 5 场地 · 11 人" -- docs/5_PRODUCT.md` 只打出 `2e84584`（即这行随整批文档一起进来、没有更早的出处），而 `python -X utf8 -c "import subprocess as s;g=lambda r:[l.split('|')[3].strip() for l in s.run(['git','show',r+':docs/5_PRODUCT.md'],capture_output=True).stdout.decode('utf-8').splitlines() if l.startswith('| 《')];print('same',g('2e84584')==g('HEAD'))"`（在仓库根跑）打出 `same True`。所以这六个数是同一次写表写下的六个字，不是六次测量，也就没有「按哪一套量法分别量过」这回事。**《快递站》那行的 3 尤其不能当读数**：那一支的 `seed.yml` 第一次进仓库是 `e6729d8`，晚于导入提交（`git merge-base --is-ancestor 2e84584 e6729d8` 退出 0），即写表时这个种子还不存在；它的第一版正好 3 个场地、一个 `*_offstage` 都没有，后来加进去的 6 个全是 `*_offstage`，所以今天「去掉 offstage」也恰好是 3 —— 这个 3 对得上，是巧合对得上，不是有人按那套量过。长弧那行同理没有场地数（它的种子 `b22b27c` 也晚于导入提交）。**逐行看每个格子今天等于哪几套量法**：`python -X utf8 -c "import glob,os,yaml;D={'s1_last_bus':1,'s2_borrow_note':2,'s3_night_market':4,'s4_night_shop':4,'s5_wedding':5,'s6_parcel_station':3};[print(n,'doc',D[n],'match',sorted(k for k,v in m.items() if v==D[n]),m) for f in sorted(glob.glob('stories/*/seed.yml')) for n in [os.path.basename(os.path.dirname(f))] if n in D for pl in [yaml.safe_load(open(f,encoding='utf-8'))['places']] for m in [{'total':len(pl),'roots':len([p for p in pl if str(p.get('parent')) not in {str(q['id']) for q in pl}]),'leaves':len([p for p in pl if str(p['id']) not in {str(q.get('parent')) for q in pl}]),'nonoff':len([p for p in pl if not str(p['id']).endswith('_offstage')])}]]"`（在 `契约失效时请勿喂猫/v5` 下）打出 `s1_last_bus doc 1 match ['leaves', 'roots']`、`s2_borrow_note doc 2 match ['nonoff', 'total']`、`s3_night_market doc 4 match ['leaves']`、`s4_night_shop doc 4 match ['nonoff', 'total']`、`s5_wedding doc 5 match ['nonoff', 'total']`、`s6_parcel_station doc 3 match ['nonoff']`：每一行的下落都不一样，这也是「口径未说明」这句话的直接证据，而不是我另挑一套量法把它们解释成一致。
 
 ## INFERRED — 覆盖矩阵
 
@@ -106,9 +119,11 @@
 
 ## INFERRED — 已经知道的结论
 
+本节以及以下各节的链接一律指向 `契约失效时请勿喂猫/v5/runs/<story>-<路>.jsonl.zst`（入 git 的紧凑工件）。原始四件（`transcript.md`/`context.md`/`events.jsonl`/`run.json`）在 `stories/<story>/runs/` 下，整目录被 `.gitignore` 挡住、不随克隆发布；在 `契约失效时请勿喂猫/v5` 下跑 `python3 scripts/pack_trajectory.py unpack runs/<story>-<路>.jsonl.zst <临时目录>` 即逐字节还原那四件。所以「事件账」「完整运行与检查点」这些标签指的仍是那一件，只是入口换成了能克隆的工件。
+
 ### 《快递站》：包找到了，责任与关系还没有结清
 
-当前真实模型证据是[首轮完整轨迹](../契约失效时请勿喂猫/v5/stories/s6_parcel_station/runs/agent-20261111T212848-26028-0fe7ac85-first-contact/transcript.md)，其四件原始材料已打包为同名运行的 `runs/*.jsonl.zst`，可逐字节还原；模型为 DeepSeek `deepseek-flash`、`none`。
+当前真实模型证据是[首轮完整轨迹](../契约失效时请勿喂猫/v5/runs/s6_parcel_station-agent-20261111T212848-26028-0fe7ac85-first-contact.jsonl.zst)，其四件原始材料已打包为同名运行的 `runs/*.jsonl.zst`，可逐字节还原；模型为 DeepSeek `deepseek-flash`、`none`。
 
 沈晓开场私下承认“已经取走”只是自己的猜测。林早先说自己把未核条码的长包当作退件；开柜、读标签、顾客实际拿到包以后，沈晓当众道歉，林早接着说“错在我这儿，不在她”。陈站长听见两段承认后，决定不扣钱。这是实际话语影响后续选择的一段因果链：司机要求核对以免误赔，两个员工各承认自己知道的部分，站长回应的是刚听见的承担，而不是作者排程的和解。周岚尚未回应道歉，不能据此说她已原谅。
 
@@ -120,7 +135,7 @@
 
 ### 《快递站》的续段：不收三百，只要留下谁说错过什么
 
-[沿原检查点的续段](../契约失效时请勿喂猫/v5/stories/s6_parcel_station/runs/agent-20261111T214326-31096-9cdd49d2-consequences/transcript.md)保留了第一段全部事件与会话前缀，实际逐项比对相同，整本事件重放摘要也相同。林早答应次日交钥匙、再次私下认责后，陈站长说“房租那笔你不用急着还，月底结账一起算”。这是根据刚发生的承担作出的关系行动，尚不等于实际清债或延期已在财务上生效。
+[沿原检查点的续段](../契约失效时请勿喂猫/v5/runs/s6_parcel_station-agent-20261111T214326-31096-9cdd49d2-consequences.jsonl.zst)保留了第一段全部事件与会话前缀，实际逐项比对相同，整本事件重放摘要也相同。林早答应次日交钥匙、再次私下认责后，陈站长说“房租那笔你不用急着还，月底结账一起算”。这是根据刚发生的承担作出的关系行动，尚不等于实际清债或延期已在财务上生效。
 
 周岚拆开并取到旧围巾后，不肯把这件事用三百元了结。她要求保留谁说过“已经取走”、谁没有核实；最终借笔签下“凭物品认领取走、无条码核对、未收赔付”。站长先把“已当面拆封验货”写早，遭到追问后追加作废说明；原字并没有物理划掉，不能把追加文字分析为完成了擦除。顾客的拒收、追问与实际签名，比口头道歉更能证明她形成并执行了自己的立场。
 
@@ -130,7 +145,7 @@
 
 ### 校园的低思考准备失败：陈默尚未迈出第一步
 
-[首轮失败轨迹](../契约失效时请勿喂猫/v5/stories/s7_campus_12d/runs/agent-20261111T223517-20368-79a22ea8-campus-encounter/transcript.md)停在开局，没有任何世界事件，也没有人物对话。实际请求却用了低思考模式和 `tool_choice=required`；[DeepSeek 的接口契约](https://api-docs.deepseek.com/api/create-chat-completion/)明确不支持这个组合。旧适配器仅保存了 HTTPError 类名，未保留状态，诊断能力不足；失败并不证明种子或人物已经开始运作。
+[首轮失败轨迹](../契约失效时请勿喂猫/v5/runs/s7_campus_12d-agent-20261111T223517-20368-79a22ea8-campus-encounter.jsonl.zst)停在开局，没有任何世界事件，也没有人物对话。实际请求却用了低思考模式和 `tool_choice=required`；[DeepSeek 的接口契约](https://api-docs.deepseek.com/api/create-chat-completion/)明确不支持这个组合。旧适配器仅保存了 HTTPError 类名，未保留状态，诊断能力不足；失败并不证明种子或人物已经开始运作。
 
 修复改为低思考使用 `auto`、非思考明确禁用思考；纯文字响应只记未执行且有用量的协议回合，不假装成说话或等待；成功与协议失败后的私有推理字段仅为续接保留，不放到阅读视图。永久 HTTP 参数错误带状态终止，不反复发送同一个无效请求。零动作摘要原来还套用了“承诺与询问已经发生”的句子，现已删除并设反例。失败工件保留原样，新运行从同一检查点继续；这份材料只对 provider/session 准备门有价值，不对故事质量下结论。
 
@@ -139,9 +154,10 @@
 **同一套概念在两个世界成立；三处成立得不够彻底，另有一处是尺度的保留**（详细读数见 `0_ROADMAP.md` 的“还开着什么”）：
 
 - "在登记本上落一行"在《婚礼》是 `sign`、在《夜班》是 `shift`（落一行 + 交钥匙）：规则同一条，实现两份。
-- 《婚礼》"十人同场"只在场、不参与：十一个人里十个动过手，但酒店经理一人 19–22 件、伴郎 11–12 件，其余多数 1–3 件；"同场十人的记忆互污"只由两个人撑着。
+- 《婚礼》"十人同场"只在场、不参与：十一个人里十个动过手，但酒店经理一人 19–22 件、伴郎 11–12 件，其余八人 1–8 件不等（新郎的母亲 1、新娘的父亲 3、伴娘 3、新娘 3–4、记账的人 2–5、新郎 5–6、陌生人 7–8、新娘的母亲 3–8），**八人里五个的上限高于 3 件**（新郎的父亲一件没做成）；"同场十人的记忆互污"只由两个人撑着。单位与重算命令同 `0_ROADMAP.md` 那一条：`kind=='turn' and ok` 的条数，四路分别打出；原句的「其余多数 1–3 件」按同一单位不成立。
 - 《夜班》的店长每条路只有一句话：远程通道成立了，压力没演出来。
-- 两个世界的动作量是同一尺度（当前离线夹具为64/59/60/64 对 53/50/52/50 件做成的事），但达成它的方式是**两边都长出一整段共用的日间内容**。第一路现增加实际自报，旧报告中的63件不是当前实现；这也不改变“同尺度不等于故事质量”的限制。
+- 两个世界的动作量是同一尺度（当前离线夹具为64/59/60/64 对 55/52/54/52 件做成的事，比值 1.111–1.231），但达成它的方式是**两边都长出一整段共用的日间内容**。第一路现增加实际自报，旧报告中的63件不是当前实现；这也不改变“同尺度不等于故事质量”的限制。
+  这里的《夜班》一列曾写作 53/50/52/50：那是 `6142883` 给两条路补上取笔值守之前的旧数，比值按它算会是 1.154–1.280。**旧数把差距算得比现在更悬，不是粉饰**；真值 55 > 53 让比值更靠近 1.0。两对数冻结在 `tests/test_m5_same_scale.py` 的 `NIGHT_MADE`/`WEDDING_MADE`，重跑 `python3 -m unittest tests.test_m5_same_scale` 即复核。
 
 ## INFERRED — 拒绝过的分支（连同推翻它的条件）
 
@@ -153,7 +169,7 @@
 
 ## INFERRED — 《契约失效时请勿喂猫》：校园实测止于首日 09:57
 
-本节是独立审读，不以执行者的完成声明或动作数量判断故事。实际模型入口的书名为《契约失效时请勿喂猫》，不是另立书名的《十二日旧约》。证据是[本轮故事视图](../契约失效时请勿喂猫/v5/stories/s7_campus_12d/runs/agent-20261111T224558-22620-7fbef36b-campus-protocol-resume/transcript.md)、[行动前上下文](../契约失效时请勿喂猫/v5/stories/s7_campus_12d/runs/agent-20261111T224558-22620-7fbef36b-campus-protocol-resume/context.md)、[完整运行与检查点](../契约失效时请勿喂猫/v5/stories/s7_campus_12d/runs/agent-20261111T224558-22620-7fbef36b-campus-protocol-resume/run.json)及[事件账](../契约失效时请勿喂猫/v5/stories/s7_campus_12d/runs/agent-20261111T224558-22620-7fbef36b-campus-protocol-resume/events.jsonl)；完整原始目录为 `契约失效时请勿喂猫/v5/stories/s7_campus_12d/runs/agent-20261111T224558-22620-7fbef36b-campus-protocol-resume/`，对应[单份压缩工件](../契约失效时请勿喂猫/v5/runs/s7_campus_12d-agent-20261111T224558-22620-7fbef36b-campus-protocol-resume.jsonl.zst)。本轮沿此前零事件失败的检查点继续，模型为 DeepSeek `deepseek-flash`、`low`。审读只使用实际感知、可见会话、工具输出和状态，不读取或分析私有推理。
+本节是独立审读，不以执行者的完成声明或动作数量判断故事。实际模型入口的书名为《契约失效时请勿喂猫》，不是另立书名的《十二日旧约》。证据是[本轮故事视图](../契约失效时请勿喂猫/v5/runs/s7_campus_12d-agent-20261111T224558-22620-7fbef36b-campus-protocol-resume.jsonl.zst)、[行动前上下文](../契约失效时请勿喂猫/v5/runs/s7_campus_12d-agent-20261111T224558-22620-7fbef36b-campus-protocol-resume.jsonl.zst)、[完整运行与检查点](../契约失效时请勿喂猫/v5/runs/s7_campus_12d-agent-20261111T224558-22620-7fbef36b-campus-protocol-resume.jsonl.zst)及[事件账](../契约失效时请勿喂猫/v5/runs/s7_campus_12d-agent-20261111T224558-22620-7fbef36b-campus-protocol-resume.jsonl.zst)；原始四件不随 git 发布（`stories/*/runs/` 整目录被 `.gitignore` 挡住），[单份压缩工件](../契约失效时请勿喂猫/v5/runs/s7_campus_12d-agent-20261111T224558-22620-7fbef36b-campus-protocol-resume.jsonl.zst)。本轮沿此前零事件失败的检查点继续，模型为 DeepSeek `deepseek-flash`、`low`。审读只使用实际感知、可见会话、工具输出和状态，不读取或分析私有推理。
 
 人物确实作出了人际回应：陈默与林瑶开始具体谈方案缺哪一段依据；王守义要求自己回答旧事，王立成答应不再抢答；陈默妈听到儿子说明目前能做什么以后，说自己心里有数了。这些是可保留的细微变化，不等于解释了当年的离开，也不等于建立了新的信任。主线大部分时间被指称和空间呈现的错误卡住，不能把这些操作失败分析成人物不肯合作。
 
@@ -191,7 +207,7 @@
 
 ## INFERRED — 解释被听见，却没有换来和解：校园首日 20:27 的独立观察
 
-证据为[续段故事视图](../契约失效时请勿喂猫/v5/stories/s7_campus_12d/runs/agent-20261111T231844-8780-6787cc8f-campus-causal-repair/transcript.md)、[实际行动前上下文](../契约失效时请勿喂猫/v5/stories/s7_campus_12d/runs/agent-20261111T231844-8780-6787cc8f-campus-causal-repair/context.md)、[完整运行与检查点](../契约失效时请勿喂猫/v5/stories/s7_campus_12d/runs/agent-20261111T231844-8780-6787cc8f-campus-causal-repair/run.json)、[事件账](../契约失效时请勿喂猫/v5/stories/s7_campus_12d/runs/agent-20261111T231844-8780-6787cc8f-campus-causal-repair/events.jsonl)，以及可还原四件原始材料的[压缩工件](../契约失效时请勿喂猫/v5/runs/s7_campus_12d-agent-20261111T231844-8780-6787cc8f-campus-causal-repair.jsonl.zst)。原始目录为 `契约失效时请勿喂猫/v5/stories/s7_campus_12d/runs/agent-20261111T231844-8780-6787cc8f-campus-causal-repair/`。独立审读覆盖新增段早、中、晚、失败边界的实际 prompt、可见会话、工具调用与回执，并核对对应事件；未读取或分析私有推理。该段沿首日 09:57 检查点继续，止于 20:27 的回合预算边界，尚未跨日。
+证据为[续段故事视图](../契约失效时请勿喂猫/v5/runs/s7_campus_12d-agent-20261111T231844-8780-6787cc8f-campus-causal-repair.jsonl.zst)、[实际行动前上下文](../契约失效时请勿喂猫/v5/runs/s7_campus_12d-agent-20261111T231844-8780-6787cc8f-campus-causal-repair.jsonl.zst)、[完整运行与检查点](../契约失效时请勿喂猫/v5/runs/s7_campus_12d-agent-20261111T231844-8780-6787cc8f-campus-causal-repair.jsonl.zst)、[事件账](../契约失效时请勿喂猫/v5/runs/s7_campus_12d-agent-20261111T231844-8780-6787cc8f-campus-causal-repair.jsonl.zst)，以及可还原四件原始材料的[压缩工件](../契约失效时请勿喂猫/v5/runs/s7_campus_12d-agent-20261111T231844-8780-6787cc8f-campus-causal-repair.jsonl.zst)。原始四件不随 git 发布（`stories/*/runs/` 整目录被 `.gitignore` 挡住），`pack_trajectory.py unpack` 上面那件工件即逐字节还原该目录。独立审读覆盖新增段早、中、晚、失败边界的实际 prompt、可见会话、工具调用与回执，并核对对应事件；未读取或分析私有推理。该段沿首日 09:57 检查点继续，止于 20:27 的回合预算边界，尚未跨日。
 
 ### 解释终于说到本人面前，回应仍保留工作边界
 
@@ -239,7 +255,7 @@
 
 ## INFERRED — 一瓶茶让人坐下，一支笔还在归途：有限生活首段止于首日 11:12
 
-本节依据[故事视图](../契约失效时请勿喂猫/v5/stories/s7_campus_12d/runs/agent-20261112T002150-20408-5d253584-finite-everyday-choices/transcript.md)、[实际请求与上下文](../契约失效时请勿喂猫/v5/stories/s7_campus_12d/runs/agent-20261112T002150-20408-5d253584-finite-everyday-choices/context.md)、[完整运行及检查点](../契约失效时请勿喂猫/v5/stories/s7_campus_12d/runs/agent-20261112T002150-20408-5d253584-finite-everyday-choices/run.json)、[事件账](../契约失效时请勿喂猫/v5/stories/s7_campus_12d/runs/agent-20261112T002150-20408-5d253584-finite-everyday-choices/events.jsonl)与[完整压缩工件](../契约失效时请勿喂猫/v5/runs/s7_campus_12d-agent-20261112T002150-20408-5d253584-finite-everyday-choices.jsonl.zst)。独立审读覆盖早、中、晚与失败边界的实际 prompt、可见会话、工具原文和事件，不读取私有推理。这是引入有限饮食、现金及多项运行修复后的新初始条件，不是旧局的单因素提升对照；运行止于 3 月 16 日 11:12 的回合预算边界，尚未跨日。
+本节依据[故事视图](../契约失效时请勿喂猫/v5/runs/s7_campus_12d-agent-20261112T002150-20408-5d253584-finite-everyday-choices.jsonl.zst)、[实际请求与上下文](../契约失效时请勿喂猫/v5/runs/s7_campus_12d-agent-20261112T002150-20408-5d253584-finite-everyday-choices.jsonl.zst)、[完整运行及检查点](../契约失效时请勿喂猫/v5/runs/s7_campus_12d-agent-20261112T002150-20408-5d253584-finite-everyday-choices.jsonl.zst)、[事件账](../契约失效时请勿喂猫/v5/runs/s7_campus_12d-agent-20261112T002150-20408-5d253584-finite-everyday-choices.jsonl.zst)与[完整压缩工件](../契约失效时请勿喂猫/v5/runs/s7_campus_12d-agent-20261112T002150-20408-5d253584-finite-everyday-choices.jsonl.zst)。独立审读覆盖早、中、晚与失败边界的实际 prompt、可见会话、工具原文和事件，不读取私有推理。这是引入有限饮食、现金及多项运行修复后的新初始条件，不是旧局的单因素提升对照；运行止于 3 月 16 日 11:12 的回合预算边界，尚未跨日。
 
 唐小岚 08:52 说乌龙茶是自己买的，邀请许宁不急就坐一会儿；许宁 08:58 实际收到邀请并答应，唐小岚 09:00 用 give 把那瓶茶交给他。随后记者接受她帮忙代问一个核实问题，形成邀请、回应、交付与继续合作的链条。许宁说“茶我喝”仍只是话语，事件没有饮用或消耗，不能写成已经喝掉，也不能把收茶当作关系好感已经增加。
 
@@ -247,7 +263,7 @@
 
 借笔有更长的因果链，也有未完成的尾巴：林瑶 09:43 交笔，纪风 09:45 承诺归还，10:04 收到提醒；10:19 他把笔交给老周，10:29 老周实际在报名簿上签下本人愿讲的范围，10:56 再把笔还给纪风。到 11:12 笔尚未回林瑶手中，不能把中途交还算成借用承诺全链条兑现。老周的报名已发生，未来是否参加活动仍未发生。
 
-曝光修复在这份实际轨迹里可以核验。我用保存的初始 seed 与事件逐项还原每个请求前世界，逐条检查上次曝光后本人的普通感知：501 条待曝光原话均进入对应实际 prompt.turn，block 渲染与实际最后一条 user 消息一致，最终世界 digest 与游标也一致。林瑶、王立成、纪风的请求确实有超过六条的扩窗。但“至少曝光一次”不等于长期掌握：母亲 08:36 已听到完整代签说明，09:21 仍再问；09:22 再得到回答后，她致谢、形成保留完整来源的私人判断，并在 10:13 与 11:10 准确转述给陈默。这里同时有重复与后续运用，不能只挑一处代表全部记忆表现。
+曝光修复在这份实际轨迹里可以核验。我用保存的初始 seed 与事件逐项还原每个请求前世界，逐条检查上次曝光后本人的普通感知：501 条待曝光原话均进入对应实际 prompt.turn，block 渲染与实际最后一条 user 消息一致，最终世界 digest 与游标也一致。林瑶、王立成、纪风的请求确实有超过六条的扩窗。但“至少曝光一次”不等于长期掌握：母亲 08:36 已听到完整代签说明，09:21 仍再问；09:22 再得到回答后，她致谢、形成保留完整来源的私人判断，并在 10:13 与 11:10 准确转述给陈默。这里同时有重复与后续运用，不能只挑一处代表全部记忆表现。（重算：在 `契约失效时请勿喂猫/v5` 下 `python -X utf8 -c "import json,subprocess,sys;raw=subprocess.run(['.tools/zstd.exe','-d','-c',sys.argv[1]],capture_output=True).stdout;rows=[json.loads(l) for l in raw.decode('utf-8').splitlines() if l.strip()];run=json.loads([r for r in rows if r.get('name')=='run.json'][0]['text']);ts=[t for t in run['items'] if t['kind']=='turn'];print(len({(t['actor'],x) for t in ts for x in ((t.get('prompt') or {}).get('block') or {}).get('recent') or []}))" runs/s7_campus_12d-agent-20261112T002150-20408-5d253584-finite-everyday-choices.jsonl.zst` ⇒ `501`。501 是「回合本人 × 原话」去重后的条数；同一回合 `prompt.block.recent` 与最后一条 user 消息逐条一致，222 个回合无一例外。）
 
 电话支线受到确定的接口阻碍。记者请小岚代问一句，她也愿意做；实际 request_tools 的 call 只有 text 参数，没有 target，而库内寻找电话却需要目标引用。结果眼前明明显示家属院电话，合法调用仍反复收到“这里没有能通话的东西”。小岚继而把电话当地点、试图拿起，最后承认不能装作打通，改为亲自去问方老师。这不是设备真的坏了或人物不愿核实；应让接口自动选择唯一合法可达端，或公开目标参数并给歧义反馈，不能要求模型靠非法参数绕过 schema。方老师最后表示不知道，支线没有得到答案。
 
@@ -267,7 +283,7 @@
 
 ## INFERRED — 补了钱又找口袋，约了明早却不断醒来：校园首晚的连续性缺口
 
-证据为[首晚故事视图](../契约失效时请勿喂猫/v5/stories/s7_campus_12d/runs/agent-20261112T005703-21856-25f0634e-everyday-first-night/transcript.md)、[每回实际上下文](../契约失效时请勿喂猫/v5/stories/s7_campus_12d/runs/agent-20261112T005703-21856-25f0634e-everyday-first-night/context.md)、[可回放事件](../契约失效时请勿喂猫/v5/stories/s7_campus_12d/runs/agent-20261112T005703-21856-25f0634e-everyday-first-night/events.jsonl)及[完整压缩工件](../契约失效时请勿喂猫/v5/runs/s7_campus_12d-agent-20261112T005703-21856-25f0634e-everyday-first-night.jsonl.zst)。这是有限生活首段的因果续跑，止于首日19:43的回合预算；未到预设次日09:00，不能说已经过夜。根审读了早、中、晚请求与现金、电话、等待失败边界的对应事件，独立复核同时追了借笔与记录来源。
+证据为[首晚故事视图](../契约失效时请勿喂猫/v5/runs/s7_campus_12d-agent-20261112T005703-21856-25f0634e-everyday-first-night.jsonl.zst)、[每回实际上下文](../契约失效时请勿喂猫/v5/runs/s7_campus_12d-agent-20261112T005703-21856-25f0634e-everyday-first-night.jsonl.zst)、[可回放事件](../契约失效时请勿喂猫/v5/runs/s7_campus_12d-agent-20261112T005703-21856-25f0634e-everyday-first-night.jsonl.zst)及[完整压缩工件](../契约失效时请勿喂猫/v5/runs/s7_campus_12d-agent-20261112T005703-21856-25f0634e-everyday-first-night.jsonl.zst)。这是有限生活首段的因果续跑，止于首日19:43的回合预算；未到预设次日09:00，不能说已经过夜。根审读了早、中、晚请求与现金、电话、等待失败边界的对应事件，独立复核同时追了借笔与记录来源。
 
 母子对话有具体进展。16:04陈默向母亲列出认不出的笔迹、档案里没有的经历和不属自己的责任，母亲16:09接受这个边界，不再只要一句“都好”，同时担心他补十五元后没饭钱。16:28她约六点到院子吃热面。世界没有实际烹煮、进食，晚间她所说“面坨了”仍是人物说法；这条关心与回应链成立，吃到饭没有成立。林瑶与陈默继续共同核对项目材料，却没有在这个初始条件下谈清童年离开的原因，不能借用另一局的解释来报告关系修复。
 
@@ -285,7 +301,7 @@
 
 ## INFERRED — 顾客愿意再来，空包装却被错看成放到身边：包裹午夜续段
 
-依据[包裹续段故事视图](../契约失效时请勿喂猫/v5/stories/s6_parcel_station/runs/agent-20261112T011512-4908-ed075b42-parcel-next-morning/transcript.md)、[实际上下文](../契约失效时请勿喂猫/v5/stories/s6_parcel_station/runs/agent-20261112T011512-4908-ed075b42-parcel-next-morning/context.md)、[原子事件](../契约失效时请勿喂猫/v5/stories/s6_parcel_station/runs/agent-20261112T011512-4908-ed075b42-parcel-next-morning/events.jsonl)及[完整工件](../契约失效时请勿喂猫/v5/runs/s6_parcel_station-agent-20261112T011512-4908-ed075b42-parcel-next-morning.jsonl.zst)。早中晚、仓内司机请求与放置失败边界均已人工核对；从原局继续到次日00:32，预算止步，尚未到约定早晨。
+依据[包裹续段故事视图](../契约失效时请勿喂猫/v5/runs/s6_parcel_station-agent-20261112T011512-4908-ed075b42-parcel-next-morning.jsonl.zst)、[实际上下文](../契约失效时请勿喂猫/v5/runs/s6_parcel_station-agent-20261112T011512-4908-ed075b42-parcel-next-morning.jsonl.zst)、[原子事件](../契约失效时请勿喂猫/v5/runs/s6_parcel_station-agent-20261112T011512-4908-ed075b42-parcel-next-morning.jsonl.zst)及[完整工件](../契约失效时请勿喂猫/v5/runs/s6_parcel_station-agent-20261112T011512-4908-ed075b42-parcel-next-morning.jsonl.zst)。早中晚、仓内司机请求与放置失败边界均已人工核对；从原局继续到次日00:32，预算止步，尚未到约定早晨。
 
 22:19顾客读完登记后要求以后没查出结果也当面说，林师傅答应，她道谢；23:13另约次日15:00核记录。这是有限合作，没有撤回质疑或接受三百元。她把空包装交站长看标签，围巾仍归自己；站长23:04补记“未取走任何物品”却漏掉她已取回围巾，新增记录并非天然准确。23:48她又把围巾放回包装，00:26站长实际交还围巾，最后围巾在顾客手里、包装在柜台、赔款仍在站长手里。租金延缓在本段没有兑现证据。
 
@@ -307,11 +323,11 @@
 
 ## INFERRED — 钱被记住，守夜由人决定：校园深夜停在23:32，保留全部选择继续
 
-依据[深夜故事视图](../契约失效时请勿喂猫/v5/stories/s7_campus_12d/runs/agent-20261112T020646-28636-c8443223-continuity-next-morning/transcript.md)、[实际请求](../契约失效时请勿喂猫/v5/stories/s7_campus_12d/runs/agent-20261112T020646-28636-c8443223-continuity-next-morning/context.md)、[事件账](../契约失效时请勿喂猫/v5/stories/s7_campus_12d/runs/agent-20261112T020646-28636-c8443223-continuity-next-morning/events.jsonl)及[完整工件](../契约失效时请勿喂猫/v5/runs/s7_campus_12d-agent-20261112T020646-28636-c8443223-continuity-next-morning.jsonl.zst)。本段从19:43原检查点继续，同时启用本人动作回执窗、有界交互机会、选择性等待及一般日常话语形式，不能将差异归为某一项单独作用。人工结束于23:32以整合已经实测的操作阻碍和拓扑守卫，记`operator_checkpoint`；原定次日09:00尚未到达。终结前后全部items/events/sessions/世界与记忆前缀一致，可能在飞而未捕获的调用用量未知，不伪计为零。根审读了现金回应的早段、实际到访唤醒的中段、保管记录及末尾读写的晚段，独立运行者另作复核；没有读取私有推理。
+依据[深夜故事视图](../契约失效时请勿喂猫/v5/runs/s7_campus_12d-agent-20261112T020646-28636-c8443223-continuity-next-morning.jsonl.zst)、[实际请求](../契约失效时请勿喂猫/v5/runs/s7_campus_12d-agent-20261112T020646-28636-c8443223-continuity-next-morning.jsonl.zst)、[事件账](../契约失效时请勿喂猫/v5/runs/s7_campus_12d-agent-20261112T020646-28636-c8443223-continuity-next-morning.jsonl.zst)及[完整工件](../契约失效时请勿喂猫/v5/runs/s7_campus_12d-agent-20261112T020646-28636-c8443223-continuity-next-morning.jsonl.zst)。本段从19:43原检查点继续，同时启用本人动作回执窗、有界交互机会、选择性等待及一般日常话语形式，不能将差异归为某一项单独作用。人工结束于23:32以整合已经实测的操作阻碍和拓扑守卫，记`operator_checkpoint`；原定次日09:00尚未到达。终结前后全部items/events/sessions/世界与记忆前缀一致，可能在飞而未捕获的调用用量未知，不伪计为零。根审读了现金回应的早段、实际到访唤醒的中段、保管记录及末尾读写的晚段，独立运行者另作复核；没有读取私有推理。
 
 20:02陈默这次没有再去找不存在于口袋的钱。他的实际请求含16:12放十元、16:23放五元及16:33登记的原样本人回执，于是主动告诉小岚补交已做，并说“欠着你的是我先忘的那次，不是钱”。小岚下一实际请求收到这句私话，20:03答明早自己翻册、看到两张钱再划便笺；20:08写成“陈默说”，没有偷当作自己亲见。这构成既有行动改变后续协商的具体证据，但店方核册与销债仍未发生。
 
-记者的等待也能区分有效打扰与旁观噪声。20:01他自主等至次日07:40，街口走动、低语原样积在记忆，却不取消新direct等待。21:39纪风实际进入同一个宿舍会客厅，事件投递本人看到的到访并标记物理唤醒；21:40当面问纸，许宁下一请求看到整段期间感知，21:51回答自己没有空白纸，22:11再次等到07:40。没有泄漏低语全文，也没有运行器替他睡觉。开头一次19:49唤醒仍属旧any合同兼容，不将整段描述成全部采用新语义。
+记者的等待也能区分有效打扰与旁观噪声。20:01他自主等至次日07:40，街口走动、低语原样积在记忆，却不取消新direct等待。21:39纪风实际进入同一个宿舍会客厅，事件投递本人看到的到访并标记物理唤醒；21:40当面问纸，许宁下一请求看到整段期间感知，21:51回答自己没有空白纸，22:11再次等到07:40。没有泄漏低语全文，也没有运行器替他睡觉。开头一次19:49唤醒仍属旧any合同兼容，不将整段描述成全部采用新语义。（重算：在 `契约失效时请勿喂猫/v5` 下 `python -X utf8 -c "import json,subprocess,sys;raw=subprocess.run(['.tools/zstd.exe','-d','-c',sys.argv[1]],capture_output=True).stdout;rows=[json.loads(l) for l in raw.decode('utf-8').splitlines() if l.strip()];run=json.loads([r for r in rows if r.get('name')=='run.json'][0]['text']);print([(t['at'],t['verb'],'07:40' in (t.get('texts') or [''])[0]) for t in run['items'] if t['kind']=='turn' and t['actor']=='reporter_xu' and t['at']>=1189])" runs/s7_campus_12d-agent-20261112T020646-28636-c8443223-continuity-next-morning.jsonl.zst` ⇒ `[(1201, 'wait', True), (1311, 'speak', False), (1331, 'wait', True)]`，即 20:01 / 21:51 / 22:11，两条 wait 的目标钟都是次日 `07:40`；21:39 纪风进场在别人那一行。）
 
 深夜有真实的互助与不同选择：22:42唐把原件交给林瑶，22:57林瑶说自己留室至07:15，守夜与否陈默自便；23:12陈默出门、23:14实际到旧家属院。唐23:03交白水、23:16又把原留作自己午饭的封装面包交给留下的林瑶，笔也多次实际借还。没有世界规则要求她赠予，没有自动增加信任。饮食只发生交付，尚未有消费；世界亦未模拟疲劳代价，不能把留室直接渲染成已验证的熬夜牺牲或情感终局。
 
@@ -321,7 +337,7 @@
 
 ## INFERRED — 等纸时，他终于把九岁那天说出来：校园首个清晨的承接与缺口
 
-本节依据[次晨故事视图](../契约失效时请勿喂猫/v5/stories/s7_campus_12d/runs/agent-20261112T024430-23956-5eb4a4c0-night-affordances-to-morning/transcript.md)、[每回实际请求](../契约失效时请勿喂猫/v5/stories/s7_campus_12d/runs/agent-20261112T024430-23956-5eb4a4c0-night-affordances-to-morning/context.md)、[完整运行](../契约失效时请勿喂猫/v5/stories/s7_campus_12d/runs/agent-20261112T024430-23956-5eb4a4c0-night-affordances-to-morning/run.json)、[事件账](../契约失效时请勿喂猫/v5/stories/s7_campus_12d/runs/agent-20261112T024430-23956-5eb4a4c0-night-affordances-to-morning/events.jsonl)及[无损工件](../契约失效时请勿喂猫/v5/runs/s7_campus_12d-agent-20261112T024430-23956-5eb4a4c0-night-affordances-to-morning.jsonl.zst)。根与独立复核均读了早、中、晚、现金误认及末尾接口拒绝的实际上下文、工具原文和相应世界记录；不读取私有推理。观察止于3月17日09:00，不是世界或故事结局。
+本节依据[次晨故事视图](../契约失效时请勿喂猫/v5/runs/s7_campus_12d-agent-20261112T024430-23956-5eb4a4c0-night-affordances-to-morning.jsonl.zst)、[每回实际请求](../契约失效时请勿喂猫/v5/runs/s7_campus_12d-agent-20261112T024430-23956-5eb4a4c0-night-affordances-to-morning.jsonl.zst)、[完整运行](../契约失效时请勿喂猫/v5/runs/s7_campus_12d-agent-20261112T024430-23956-5eb4a4c0-night-affordances-to-morning.jsonl.zst)、[事件账](../契约失效时请勿喂猫/v5/runs/s7_campus_12d-agent-20261112T024430-23956-5eb4a4c0-night-affordances-to-morning.jsonl.zst)及[无损工件](../契约失效时请勿喂猫/v5/runs/s7_campus_12d-agent-20261112T024430-23956-5eb4a4c0-night-affordances-to-morning.jsonl.zst)。根与独立复核均读了早、中、晚、现金误认及末尾接口拒绝的实际上下文、工具原文和相应世界记录；不读取私有推理。观察止于3月17日09:00，不是世界或故事结局。
 
 08:43，陈默在等纸的空隙主动向林瑶低声解释：九岁那天答应留下，听到楼道哭声去找大人，回来时她已不在原处，一直不敢问她记住什么。林瑶的下一实际请求收到全文，08:44答“记下了”，又说方案不靠这句话进退，借阅按规矩办。其他人只收到两人低语、听不清内容。这是本条件下首次直接解释及回应，不能挪用旧初始条件的同类对白，也不能把她的回应报告成原谅或恢复信任。
 
@@ -381,7 +397,7 @@
 
 ## INFERRED — 纸够用了，他仍忙着材料：私人处境新条件的完整首日
 
-依据[新条件首日故事视图](../契约失效时请勿喂猫/v5/stories/s7_campus_12d/runs/agent-20261112T055519-22524-3ab5487e-private-stakes-first-day/transcript.md)、[实际请求与工具](../契约失效时请勿喂猫/v5/stories/s7_campus_12d/runs/agent-20261112T055519-22524-3ab5487e-private-stakes-first-day/context.md)、[事件账](../契约失效时请勿喂猫/v5/stories/s7_campus_12d/runs/agent-20261112T055519-22524-3ab5487e-private-stakes-first-day/events.jsonl)和[无损工件](../契约失效时请勿喂猫/v5/runs/s7_campus_12d-agent-20261112T055519-22524-3ab5487e-private-stakes-first-day.jsonl.zst)。这是新的初始条件：私人利害前置、身份里的重复程序语言压缩、必要业务知情显式给出，纸张由三张增至**九张，总共新增六张**，分放档案室和辅导员办公室；人物与原件初始位置、历史盲区、十二日机构排程不变。源种子保留在独立候选提交`03637b0`，没有作为主线默认种子合入；主线只收录了运行pack（提交`8dae8d6`）。原主线已经借纸、付款、解释童年的经历没有移植过来，不能把这局当作原检查点重跑或单因素对照。
+依据[新条件首日故事视图](../契约失效时请勿喂猫/v5/runs/s7_campus_12d-agent-20261112T055519-22524-3ab5487e-private-stakes-first-day.jsonl.zst)、[实际请求与工具](../契约失效时请勿喂猫/v5/runs/s7_campus_12d-agent-20261112T055519-22524-3ab5487e-private-stakes-first-day.jsonl.zst)、[事件账](../契约失效时请勿喂猫/v5/runs/s7_campus_12d-agent-20261112T055519-22524-3ab5487e-private-stakes-first-day.jsonl.zst)和[无损工件](../契约失效时请勿喂猫/v5/runs/s7_campus_12d-agent-20261112T055519-22524-3ab5487e-private-stakes-first-day.jsonl.zst)。这是新的初始条件：私人利害前置、身份里的重复程序语言压缩、必要业务知情显式给出，纸张由三张增至**九张，总共新增六张**，分放档案室和辅导员办公室；人物与原件初始位置、历史盲区、十二日机构排程不变。源种子保留在独立候选提交`03637b0`，没有作为主线默认种子合入；主线只收录了运行pack（提交`8dae8d6`）。原主线已经借纸、付款、解释童年的经历没有移植过来，不能把这局当作原检查点重跑或单因素对照。
 
 运行采用DeepSeek `deepseek-flash`、low、everyday话语条件及有界交互/自主到期机会，从3月16日08:00观察至19:01；末次18:59开始的移动实际耗时两分钟，越过19:00观察边界后停止，不是世界结局。预门、自动打包校验与从该新种子完整重放均通过。审读覆盖早、中、晚及指称、上锁失败边界，逐项核对了二十个代表回合的实际user、保存的上下文、会话请求及原子结果；未读取私有推理。世界只执行17:00、18:00关门，没有GM替人说话、到场、签字或修复关系；一次私人顾问咨询只回答台账原文，没有提供签字人或感情答案。
 
@@ -413,7 +429,7 @@
 
 ## INFERRED — 他改了取件记录，也终于说怕：包裹第三日的真实后果与虚设业务
 
-本段原始四件位于 `D:/vibe/sys_gal-parcel-lived/契约失效时请勿喂猫/v5/stories/s6_parcel_station/runs/agent-20261112T045428-26776-ebe81f62-parcel-accepted-responsibility/`：`transcript.md`、`context.md`、`events.jsonl`、`run.json`；[完整封存工件](../契约失效时请勿喂猫/v5/runs/s6_parcel_station-agent-20261112T045428-26776-ebe81f62-parcel-accepted-responsibility.jsonl.zst)逐字节保留四件。运行者已人工核读早段赴约与包装处理、中段清晨改记录、晚段租债与害怕的完整实际请求、工具回执、世界事件及会话，不读取隐藏推理。本段从次日14:12最后完整检查点继续至2026-06-10 18:30观察边界，原有事件、会话与物品进度全部继承；前缀逐项比对、完整事件重放和打包检查通过，不以走到时钟终点作故事验收。
+本段原始四件不随 git 发布（位于机器外的并行工作树）；[完整封存工件](../契约失效时请勿喂猫/v5/runs/s6_parcel_station-agent-20261112T045428-26776-ebe81f62-parcel-accepted-responsibility.jsonl.zst)逐字节保留四件。运行者已人工核读早段赴约与包装处理、中段清晨改记录、晚段租债与害怕的完整实际请求、工具回执、世界事件及会话，不读取隐藏推理。本段从次日14:12最后完整检查点继续至2026-06-10 18:30观察边界，原有事件、会话与物品进度全部继承；前缀逐项比对、完整事件重放和打包检查通过，不以走到时钟终点作故事验收。
 
 约定确实引发了自主行动。6月9日15:00的到期提醒只给周岚，她15:02自行返场，随后进站细看、读取已经开口的空包装；林早当面承认未核条码便说退件。她向邻居道谢后再次实际离场，围巾仍由她持有，空包装后来由沈晓放进退件柜。围巾此前已真实交回，本段不是再次找回一条丢失围巾。第三日10:28沈晓读过到站回执与告示后，实际在原取件记录写下“已取走无凭据，作废”，这是对原有错误记录的可追踪修正，不等于她或分析者认证了所有旧说法。邻居也明确区分曾在场与同意充当共同盘点见证人；站长随后对其所在位置的纠正本身仍有误，不能把新说法一概当真。
 
@@ -427,7 +443,7 @@
 
 ## INFERRED — 父亲回来了，儿子的担心没有得到回答：校园第二次过夜
 
-[完整工件](../契约失效时请勿喂猫/v5/runs/s7_campus_12d-agent-20261112T045427-15996-29590adc-living-with-accepted-limits.jsonl.zst)保留从次日14:33至3月18日09:00的完整前缀与续段。原始四件位于同名`stories/s7_campus_12d/runs/`目录；主线已无损还原，打包检查通过。本层亲读了新增早段、复写许可与实际全文、父子傍晚私话、场外等待、夜间寻找与哨子、清晨返场和放纸、末次失败工具调用及对应世界事件，逐项核对关键回合实际上下文。世界只执行维护、开闭馆和本人承诺提醒，没有替父子决定回来或和好；这是观察边界，不是十二日结局。
+[完整工件](../契约失效时请勿喂猫/v5/runs/s7_campus_12d-agent-20261112T045427-15996-29590adc-living-with-accepted-limits.jsonl.zst)保留从次日14:33至3月18日09:00的完整前缀与续段。原始四件不随 git 发布（`stories/*/runs/` 整目录被 `.gitignore` 挡住，`unpack` 上面那件工件即逐字节还原）；主线已无损还原，打包检查通过。本层亲读了新增早段、复写许可与实际全文、父子傍晚私话、场外等待、夜间寻找与哨子、清晨返场和放纸、末次失败工具调用及对应世界事件，逐项核对关键回合实际上下文。世界只执行维护、开闭馆和本人承诺提醒，没有替父子决定回来或和好；这是观察边界，不是十二日结局。
 
 许宁14:40实际复写代签核实记录，随后加上“页末本人亲笔非王守义手迹”的限定；王守义15:30亲读后认可三条件齐全。这里出现了修复后的明确反证：他当轮的本人动作回执仍含首日15:26亲手写下“签名：王守义（本人亲笔）”，却继续认可非本人手迹的说法。此前回执被放纸覆盖确实污染旧改口；本段已保留自己的书写结果，不能再把新的矛盾全部归为输入缺失，更不能擅自认定老人故意撒谎。这是模型未将当前证据与旧说法重新核对的问题，完整原件与人物的说法应继续分别保留。
 
@@ -443,7 +459,7 @@
 
 唐小岚18:04问能不能在这儿站会儿，陈默答“行啊，站吧。不着急走”；她留下，用尽自己的一份茶。18:25她说不打听母子私事，陈默自己向她承认白天有一段事没办成。18:27她进一步说“那我今晚就在这儿等你回来”，他却问“你要是有事，现在说也行，别耗着”。这是一条从允许停留到等待某个人的自主话语变化，对方尚未接住陪伴的可能含义；没有恋爱、原谅或持续等待已经兑现的证据。母亲既追问没办成哪一件，也在18:21实际给出自己回程的饼干，劝他别空腹去、说不明白也别编圆。饼干最后在陈默手里，未实际食用，他也未真正出门履约。
 
-这是独立初始条件的局部诊断，不是第八个世界，不与校园原长弧拼接。只有三人、门廊与院门口、各自场外空间，以及两份有限食饮；没有公文业务、预定人物行动、脚本对白或关系分值。共享模型回路、工具和可见性规则未另造。[完整工件](../契约失效时请勿喂猫/v5/runs/s7_campus_12d-agent-20261112T071014-5800-adf01f1d-courtyard-pilot.jsonl.zst)与同名`stories/s7_campus_12d/runs/`四件逐字节相符；执行源`15ec8b0`，DeepSeek flash low，四门及额外实验种子检查全绿后唯一一次调用。本层亲读全部三十次工具与回执、早中晚及失败实际请求、两人的系统处境、非人物世界事件和终态调度；未读隐藏推理。18:28因陈默累计十二次请求到预算上限停止，母亲和唐各九次，**不是自然收场，也没有到18:30**。
+这是独立初始条件的局部诊断，不是第八个世界，不与校园原长弧拼接。只有三人、门廊与院门口、各自场外空间，以及两份有限食饮；没有公文业务、预定人物行动、脚本对白或关系分值。共享模型回路、工具和可见性规则未另造。[完整工件](../契约失效时请勿喂猫/v5/runs/s7_campus_12d-agent-20261112T071014-5800-adf01f1d-courtyard-pilot.jsonl.zst)`unpack` 后与四件逐字节相符（四件本身不进 git）；执行源`15ec8b0`，DeepSeek flash low，四门及额外实验种子检查全绿后唯一一次调用。本层亲读全部三十次工具与回执、早中晚及失败实际请求、两人的系统处境、非人物世界事件和终态调度；未读隐藏推理。18:28因陈默累计十二次请求到预算上限停止，母亲和唐各九次，**不是自然收场，也没有到18:30**。
 
 减少手续没有自动使故事完整。种子只给陈默“白天帮忙有部分没办成”，没有具体对象和失败环节。母亲两次追问，他调用两次回想，先没有匹配，后只找回本局问答，最后说“具体哪一样，我一时说不明白”。实际系统处境始终可见，却本就没有更具体的事实；不能把内容空缺归为演员有意隐瞒、遗忘已知细节或害怕承担后果。这是作者对人物经历的欠定义，回想接口只返回既有感知与信念也不会凭空创造它。后续不能热补一个具体过去来替本局圆话，更不能重抽到他说得动听为止。
 
@@ -459,23 +475,23 @@
 
 陈在场外只回想“答应”，仍没有匹配的具体往事；等待后18:52返到院门口，说尚未打听准人在哪。没有出现新联系人、会面或实际解释失败。门廊里的母亲只听到他说话而听不清内容，后来自己走到院门口，他才重新开口；陈离场期间也没听到母亲与唐的私话。这些信息边界有效，不能把场外空白当成一段已经办完的生活。
 
-问题并未随移除公文消失。18:59母亲又问“饼干还搁着没动”，与18:33亲见及18:34本人确认矛盾；核她本轮实际user与最近三事务，确已没有这两条，保留的却是本人give。陈19:00答吃完，当前自己的consume回执仍在。属于见闻被对话挤出而本人动作被单独保留的投影缺口，不能说母亲当次明知仍假装担心。现行候选补充最近16个他人成功移除且确向本人投递的原remember，只给原话和原时间，不查当前库存、不补姓名、不自动改信念；缺席、私有、口头自称已吃与拒绝均不进。Mock真实下一请求已覆盖该失败，独立复核24项相关测试通过；这仍不证明未来模型一定采纳证据，旧请求和旧问话不改。
+问题并未随移除公文消失。18:59母亲又问“饼干还搁着没动”，与18:33亲见及18:34本人确认矛盾；核她本轮实际user与最近三事务，确已没有这两条，保留的却是本人give。陈19:00答吃完，当前自己的consume回执仍在。属于见闻被对话挤出而本人动作被单独保留的投影缺口，不能说母亲当次明知仍假装担心。现行候选补充最近16个他人成功移除且确向本人投递的原remember，只给原话和原时间，不查当前库存、不补姓名、不自动改信念；缺席、私有、口头自称已吃与拒绝均不进。Mock真实下一请求已覆盖该失败，独立复核三份相关测试共26项通过；这仍不证明未来模型一定采纳证据，旧请求和旧问话不改。（范围：`test_action_receipt_memory` 12 + `test_direct_dialogue_memory` 7 + `test_observed_removal_memory` 7 = 26；重算：在 `契约失效时请勿喂猫/v5` 下 `python -X utf8 -m unittest tests.test_action_receipt_memory tests.test_direct_dialogue_memory tests.test_observed_removal_memory` ⇒ `Ran 26 tests`。原文的 24 是 `a6a50659` 引入此句时同一范围的读数（12+7+5），`f84e522` 起第三份扩到 7 ⇒ 同范围今天 26。数不是凭空来的，是范围没写清而陈旧。）
 
 另有一次唐用`to="那个人"`问好，因多个人可匹配而被拒；后来她改用“中年妇人”实际交谈。失败问好没有发出，公开第三方报姓名也不自动认证身份。本局不值得再加时追问那个未定义的白天失败。下一步应给新的故事设计足够具体的过去与可联系对象，并在有完整往事的原校园检查点检验私人回应及记忆修复；保留不解释、延期与拒绝的自由。19:00是观察界限，同时陈也已累计24次，母18、唐17，均不等于自然收场。作为局部研究，它呈现了陪伴澄清、另一组相处、实际吃喝与自主退返的后果；作为有分量的完整故事仍缺中心与持续关系变化。
 
 ### 完整保存也在限制长弧：一次封存工件的性能核查
 
-独立核查只读第二次过夜的封存四件，在TEMP做一次完整refresh，未触live文件或修改源工件。671,848,459字节的四件在2,336回合处保存耗5.385秒（CPU5.172秒）：旧run.json归属读取及解析2.036秒、全量context渲染1.076秒、run JSON序列化1.052秒、四件写入含编码0.881秒；新payload逐值与封存版相等，原四件size/mtime不变。晚段196个正Provider延迟均值1.627秒，保存约占这两项合计的77%。这是一次降优先级测量，不是十二日完成时间预测，但足以证明不能把当前后段吞吐主要归给DeepSeek。
+独立核查只读第二次过夜的封存四件，在TEMP做一次完整refresh，未触live文件或修改源工件。671,848,459字节的四件在2,336回合处保存耗5.385秒（CPU5.172秒）：旧run.json归属读取及解析2.036秒、全量context渲染1.076秒、run JSON序列化1.052秒、四件写入含编码0.881秒；新payload逐值与封存版相等，原四件size/mtime不变。晚段196个正Provider延迟均值1.627秒，保存约占这两项合计的77%。**重算这两条数**（在 `契约失效时请勿喂猫/v5` 下）：`python -X utf8 -c "import glob,os;g=glob.glob('stories/s7_campus_12d/runs/agent-20261112T045427-15996-29590adc-living-with-accepted-limits/*');print(sum(os.path.getsize(p) for p in g),len(g))"` 打出 `671848459 4`；2,336 指的是 `run.json` 的 `spend.turns_billed`，不是 `sessions` 的条数（同份是 2276，两者不可互换），`python -X utf8 -c "import json,subprocess as s;L=[json.loads(x) for x in s.run(['.tools/zstd.exe','-d','-q','-c','runs/s7_campus_12d-agent-20261112T045427-15996-29590adc-living-with-accepted-limits.jsonl.zst'],capture_output=True,check=True).stdout.decode().splitlines() if x.strip()];r=json.loads([l['text'] for l in L[1:] if l['name']=='run.json'][0]);print(r['spend']['turns_billed'],len(r['sessions']))"` 打出 `2336 2276`。**196 与 1.627 秒能重算，保存分项不能**：每个 `item` 带一列 `latency`（0.0 的是脚本动作），正延迟共 2276 个、全程均值 1.779 秒，**末 196 个正值均值为 1.627 秒**——与原文一致，重算＝`python -X utf8 -c "import json,subprocess as s;L=[json.loads(x) for x in s.run(['.tools/zstd.exe','-d','-q','-c','runs/s7_campus_12d-agent-20261112T045427-15996-29590adc-living-with-accepted-limits.jsonl.zst'],capture_output=True,check=True).stdout.decode().splitlines() if x.strip()];it=json.loads([l['text'] for l in L[1:] if l['name']=='run.json'][0])['items'];pos=[x['latency'] for x in it if x.get('latency')];print(len(pos),round(sum(pos)/len(pos),3),round(sum(pos[-196:])/196,3))"` 打出 `2276 1.779 1.627`。但 **5.385/2.036/1.076/1.052/0.881 秒与 77% 重算不出来**：`run.json` 里没有一列存过保存分项耗时（`save`/`timing`/`profile`/`cpu` 均不出现；`render` 的命中是正文用词，不是计时字段），这几项只当那次现测量的记录。这是一次降优先级测量，不是十二日完成时间预测，但足以证明不能把当前后段吞吐主要归给DeepSeek。
 
 每回完整重做增长中的历史，累计成本近似二次增长。后续应先评审保真的归属验证与不可变渲染块缓存，再考虑逐回持久事务日志加周期完整快照；四件、私人字段、已付模型回合和故障边界都不能因提速而丢掉。不能简单改成隔几回才存。当前运行继续使用冻结源码，这个结论尚未当作已完成的优化或更多时钟进度。
 
-已合入的第一项优化仅跳过重复归属JSON解析：每回仍以原有共享删除句柄和有界重试完整读取磁盘文件，只有路径、run_id及全部文本均与上次成功提交相同才免解析；任一变化仍完整解析核归属。缓存只在四件全部提交后更新，不进工件或检查点，也不依赖mtime/size猜文件没变。真实封存数据的成对保存实测为5.543秒与3.617秒，四件SHA逐项相同，payload逐值等于原工件，源文件size/mtime不变。两次独立进程探针的峰值工作集为3.399GB与2.942GB；仍需持有一份当前完整Unicode文本，不由此推断所有轨迹都省内存。740项全套、结构/反作弊/48件工件检查及独立恢复复核均绿。当前两局未热改；这只改善未来保存阶段，未解决其余全量渲染、序列化和写入的二次累计成本。
+已合入的第一项优化仅跳过重复归属JSON解析：每回仍以原有共享删除句柄和有界重试完整读取磁盘文件，只有路径、run_id及全部文本均与上次成功提交相同才免解析；任一变化仍完整解析核归属。缓存只在四件全部提交后更新，不进工件或检查点，也不依赖mtime/size猜文件没变。真实封存数据的成对保存实测为5.543秒与3.617秒，四件SHA逐项相同，payload逐值等于原工件，源文件size/mtime不变。两次独立进程探针的峰值工作集为3.399GB与2.942GB（**5.543/3.617 秒与 3.399/2.942 GB 这四项重算不出来，本仓库没存过它们**：`a556e5f` 只往 `docs/5_PRODUCT.md` 与 `docs/7_INTERFACE.md` 加了 3 行正文，没有探针脚本、没有日志、没有计时列，`git log --all --oneline -S "5.543" ; git log --all --oneline -S "2.942"` 两行都只打出 `a556e5f Document byte-identical ownership-cache validation and remaining scaling cost`，而 `git show --stat a556e5f` 只有 `docs/5_PRODUCT.md | 2 ++` 与 `docs/7_INTERFACE.md | 1 +`，即这几个数从来没以任何工件形式进过仓库；这几项只当那次现测量的记录，不是可重跑读数）；仍需持有一份当前完整Unicode文本，不由此推断所有轨迹都省内存。740项全套、结构/反作弊/48件工件检查及独立恢复复核均绿（这个 740 是合入这项优化的提交 `6a0566e` 上 `tests/` 的 `def test_` 条数，重算＝在仓库根跑 `python -X utf8 -c "import subprocess as s;n=lambda r:len(s.run(['git','grep','-h','-E','^[[:space:]]*def test_',r,'--','契约失效时请勿喂猫/v5/tests'],capture_output=True,text=True,encoding='utf-8').stdout.splitlines());print(n('6a0566e'),n('HEAD'))"` 打出 `740 840`，所以它是代次量不是陈旧；这个 48 量的只是 `runs/` 里打包工件的**件数**，不是成员数、不是测试数；它在 `a556e5f` 与 `ef17e33` 上都正好成立，今天是 54，属陈旧。重算（在仓库根）：`python -X utf8 -c "import subprocess as s;q=lambda *a:s.run(['git',*a],capture_output=True,text=True,encoding='utf-8').stdout;print(len([x for x in q('-c','core.quotepath=false','ls-tree','-r','--name-only','ef17e33','--','契约失效时请勿喂猫/v5/runs').splitlines() if x.strip().endswith('.jsonl.zst')]))"` 打出 `48`，把 `ef17e33` 换成 `HEAD` 打出 `54`；不加 `core.quotepath=false` 时中文路径被转义、`endswith` 命中不了，会数出 0）。当前两局未热改；这只改善未来保存阶段，未解决其余全量渲染、序列化和写入的二次累计成本。
 
 ## INFERRED — “想给父亲带口热的”：none续跑的照料意图与虚构交付
 
 母亲09:15把昨晚答应代问的话送到陈默面前，他听完后答应晚上回院再说。王立成11:57说去给父亲买热的，父亲等久后担心，陈默也加入寻找与代买；17:45陈默当面承认没买着并道歉，父亲让他回院吃饭，最后自己实际走回旧家属院。照料、担心、求助与接受没办成确有连续发言和行动依据。但不能把“扶你过去”当已完成搀扶，也不能把母亲说留饭当已发生进食。
 
-[读这一段：想给父亲带口热的](D:/vibe/diagnostics/readers/campus-none-second-day/index.html)。[完整工件](../契约失效时请勿喂猫/v5/runs/s7_campus_12d-agent-20261112T111126-30404-54dfe191-none-private-choices-second-day.jsonl.zst)从私人处境原检查点3月17日09:00续至18:01，执行源`56b4309`；所有新增请求均为DeepSeek Flash none、thinking disabled，未回退low。816项及全部预门绿，四件480,336,288字节无损打包并检查通过。原items与会话前缀逐项一致，从最早九纸种子重放1521事件及完整快照一致。只有两件已审公共布景作为显式维护接入，无人物记忆注入；其他新物件没有生成。根亲读早段登记与母子交谈、中段订饭与寻人、晚段承认失败，以及全部拒绝、对应实际输入和17/18点关门事件。这里是观察边界，不是十二日结局。
+[读这一段：想给父亲带口热的](../契约失效时请勿喂猫/v5/runs/s7_campus_12d-agent-20261112T111126-30404-54dfe191-none-private-choices-second-day.jsonl.zst)（页由这份工件重生成）。[完整工件](../契约失效时请勿喂猫/v5/runs/s7_campus_12d-agent-20261112T111126-30404-54dfe191-none-private-choices-second-day.jsonl.zst)从私人处境原检查点3月17日09:00续至18:01，执行源`56b4309`；所有新增请求均为DeepSeek Flash none、thinking disabled，未回退low。816项（量的是执行源`56b4309`上`tests/`的`def test_`条数，不是这份`run.json`的 items：同一份工件是 1521 items、cursor 1514；口径与重算命令见 `0_ROADMAP.md` 当前长弧执行那一段，下面三段的 806/739 与 740 同口径）及全部预门绿，四件480,336,288字节无损打包并检查通过（这四件原件已不在盘上，只剩打包件；字节数从打包件头部的逐成员 `bytes` 复算，在 `契约失效时请勿喂猫/v5` 下跑 `python -X utf8 -c "import json,subprocess as s;h=json.loads(s.run(['.tools/zstd.exe','-d','-q','-c','runs/s7_campus_12d-agent-20261112T111126-30404-54dfe191-none-private-choices-second-day.jsonl.zst'],capture_output=True,check=True).stdout.decode().splitlines()[0]);print(sum(m['bytes'] for m in h['files']),len(h['files']))"` 打出 `480336288 4`）。原items与会话前缀逐项一致，从最早九纸种子重放1521事件及完整快照一致。只有两件已审公共布景作为显式维护接入，无人物记忆注入；其他新物件没有生成。根亲读早段登记与母子交谈、中段订饭与寻人、晚段承认失败，以及全部拒绝、对应实际输入和17/18点关门事件。这里是观察边界，不是十二日结局。
 
 最严重的交付错误发生在咖啡馆：唐12:22答应两碗热食，13:21又说“两碗都在这儿了”，当轮眼前和手里只有既有物件，没有热食，没有制作或交付动作；王立成随后向父亲称已买回来。整段没有实际新增食物或成功食用。后来唐改说做不了主，几个人又在街口、院子和咖啡馆之间反复寻找。不能把这解读成儿子已经买饭却故意拖延：种子没有支持这项请求的库存、制作或交易路径，模型又把话语承诺当成了完成结果。这是生活可供性与动作理解的共同缺陷，未被“none支持工具调用”消除。
 
@@ -489,7 +505,7 @@
 
 诊断自身仍有越界推断：结尾称“从20:53起一直在室内未出”只到17:36前成立。可见输入中这是09:12本人、09:15听者的当时说法，不能延长为覆盖其后数小时的连续在场证明；到街口的17:36也是到达回执，不是已给出的精确出发时间。这提示问题还包括旧发言的时间范围与动作证据混用，检索成功不等于时序推断或角色发言已可靠。这里只分析可见输出与源记录，不索取或读取隐藏推理。
 
-[完整单次诊断工件](../契约失效时请勿喂猫/v5/runs/s7_campus_12d-agent-20261112T102421-8076-ad9f1fd4-outside-evidence-diagnostic.jsonl.zst)保留原消息前缀、工具及参数，只追加调用前固定的证据定位问题；源文件SHA、输入逐项相同，原17:57响应没有灌入新请求。四件无损打包与核对通过，事件为空，没有向故事送达新对白或改动检查点。执行源与主线修复树内容相同，806项及全部预门绿；本次沿原请求用low，发生于用户改为none优先之前。它是能力诊断，不能算故事续段或十二日验收。
+[完整单次诊断工件](../契约失效时请勿喂猫/v5/runs/s7_campus_12d-agent-20261112T102421-8076-ad9f1fd4-outside-evidence-diagnostic.jsonl.zst)保留原消息前缀、工具及参数，只追加调用前固定的证据定位问题；源文件SHA、输入逐项相同，原17:57响应没有灌入新请求。四件无损打包与核对通过，事件为空，没有向故事送达新对白或改动检查点。执行源与主线修复树内容相同，806项及全部预门绿（806 量的是 `c7c173f` 与 `6142883` 两个提交上 `tests/` 的 `def test_` 条数，两提交同值；重算＝在仓库根跑 `python -X utf8 -c "import subprocess as s;print(len(s.run(['git','grep','-h','-E','^[[:space:]]*def test_','c7c173f','--','契约失效时请勿喂猫/v5/tests'],capture_output=True,text=True,encoding='utf-8').stdout.splitlines()))"` 打出 `806`）；本次沿原请求用low，发生于用户改为none优先之前。它是能力诊断，不能算故事续段或十二日验收。
 
 下一步保留原历史，按用户最新偏好用none实际续跑，观察人物能否把亲历、旧自述和当前选择分清；先不因这一次定位成功就增加记忆窗或宣布提示修复有效。物理边界与失败留证已补，原有照料及给钱关键事件也已核为同处真实交付，但私人回应与长弧持续性仍须从后续实际互动判断。
 
@@ -509,7 +525,7 @@
 
 母亲20:13提出再等十分钟、没人回话就回院子，陈默答应；20:25她实际催到点，20:26他说门留了条、今晚到此、明天再问。21:12她再提醒“问明白再应，办不了当时就说”，他接受“问不到就说问不到”；次晨08:18也真正向她说“妈，问不到”，没有宣布门已锁好。母亲还按昨夜的约定找到王立成当面问名字执笔，而非由台账揭晓。这些是可追踪的照料、协商和后续发言，不是信任值上升，也不能把所有变化单归给这次记忆修复。
 
-[完整第一夜工件](../契约失效时请勿喂猫/v5/runs/s7_campus_12d-agent-20261112T075951-30820-5ae318f7-private-choices-after-dinner-advice.jsonl.zst)从新条件首日19:01完整检查点继续到3月17日09:00，实际执行源`ef17e33`。九张纸的初始种子与首局逐字一致，没有迁移、补食物、钥匙或过去；本次只带入未来自然自述协议与原见用尽回执投影，尚未带入后来的保存缓存或开局背景反思修复。739项及全部预门通过，运行后四件无损打包检查通过。根亲读新增早段、夜间对话与退返、闭店循环、清晨办理及失败边界的工具和实际上下文，并核两次08:00开门事件；前缀items、sessions、events逐项相同，完整种子重放同digest。09:00只是观察界限，不是十二日结局。
+[完整第一夜工件](../契约失效时请勿喂猫/v5/runs/s7_campus_12d-agent-20261112T075951-30820-5ae318f7-private-choices-after-dinner-advice.jsonl.zst)从新条件首日19:01完整检查点继续到3月17日09:00，实际执行源`ef17e33`。九张纸的初始种子与首局逐字一致，没有迁移、补食物、钥匙或过去；本次只带入未来自然自述协议与原见用尽回执投影，尚未带入后来的保存缓存或开局背景反思修复。739项及全部预门通过，运行后四件无损打包检查通过（739 量的是 `ef17e33` 上 `tests/` 的 `def test_` 条数，重算＝在仓库根跑 `python -X utf8 -c "import subprocess as s;print(len(s.run(['git','grep','-h','-E','^[[:space:]]*def test_','ef17e33','--','契约失效时请勿喂猫/v5/tests'],capture_output=True,text=True,encoding='utf-8').stdout.splitlines()))"` 打出 `739`；这个提交不在 HEAD 主线上，只在实验分支 `codex/private-response-after-dinner` 上，所以照主线 `HEAD` 重跑会得到 840，那是代次不同，不是这个数错了）。根亲读新增早段、夜间对话与退返、闭店循环、清晨办理及失败边界的工具和实际上下文，并核两次08:00开门事件；前缀items、sessions、events逐项相同，完整种子重放同digest。09:00只是观察界限，不是十二日结局。
 
 ### 家常回应有后果，行动的解释仍有问题
 

@@ -25,7 +25,64 @@ from engine.render import STATE_RENDERERS, pairing_report  # noqa: E402
 from engine.rules import REGISTRY  # noqa: E402
 from engine.seed import entity_names, state_keys, validate_shape  # noqa: E402
 
-IMPERATIVE = ("让", "应当", "应该", "必须", "记得", "务必")
+IMPERATIVE = ("让", "应当", "应该", "必须", "记得", "务必", "该", "得", "甭")
+
+#: 词表里的词只有落在祈使语境里才算「作者在推角色」。纯子串匹配会把叙述性的
+#: 「记得住的脸不多」「不能让别人替我掩盖」「没有让任何人知道」判成祈使。
+#: 收紧三处，不动词表里的能愿动词（「要让」「得让他去」本身就是祈使）：
+#: 1) 命中词前面两个字内出现否定/无定疑问 → 叙述。否定的作用域是整个谓语，
+#:    所以得跨过「能 / 有 / 都」这类中间字：「不能让别人」「没有让」「谁都记得」。
+#: 2) 「记得」后面跟补语（记得住 / 记得起 / 记得清）→ 叙述，不是命令。
+#: 3) 「得 / 该」是多音多义字：`得` 在「磨得发亮」里是补语标记，只有前面紧挨
+#:    主语（你 / 我 / 他 …）时才是 déi「必须」；单字 `该` 在「应该」里已由
+#:    「应该」命中，其余只有不指代（「该地」「该人」）时才算祈使。
+#: `别` **不算否定词**：它是禁止副词，「别让雨打湿了那页纸」整句是祈使，
+#: 把它塞进否定词表才会误判成叙述。`别` 作动词（「胸前别着胸花」）不在词表里，
+#: 不会被报。
+#: 已知修不掉的：无否定的「你记得交到了柜台」在不做句法分析时与祈使同形，仍会报；
+#: 这一条钉在 tests/test_m2_lint.py 的 KNOWN_AMBIGUOUS 里，不假装已经消除。
+_IMPERATIVE_NEGATORS = ("不", "没", "谁", "否", "未")
+_IMPERATIVE_RESULTATIVE = ("住", "起", "清", "得", "错", "牢")
+#: 「得」前面紧挨这些字才按 déi「必须」算，其余一律当补语标记。
+_DEI_SUBJECTS = ("你", "我", "他", "她", "它", "咱", "您", "谁", "人", "们", "家")
+#: 单字「该」指代的时候是限定词（该地 / 该人），不是祈使。
+_GAI_DETERMINED = ("人", "地", "事", "项", "处", "公", "条", "款")
+#: 否定的作用域宽度（字）。1 太窄（「不能让别人」里的「让」前是「能」），
+#: 3 开始把上一句的主语也吃进来。
+_IMPERATIVE_WINDOW = 2
+
+
+def imperative_hits(text: str) -> list[str]:
+    """返回 `text` 里真正像祈使的命中词（去重保序）。
+
+    只收紧判定，不删词表：旧判据抓到的真阳性（「让乙把借条交出来」「你必须去」
+    「务必到场」）在这里仍然命中，见 tests/test_m2_lint.py::ImperativePrecisionTests。
+    """
+    hits: list[str] = []
+    for word in IMPERATIVE:
+        start = 0
+        while True:
+            at = text.find(word, start)
+            if at < 0:
+                break
+            start = at + 1
+            before = text[max(0, at - _IMPERATIVE_WINDOW):at]
+            after = text[at + len(word):at + len(word) + 1]
+            if any(ch in _IMPERATIVE_NEGATORS for ch in before):
+                continue
+            if word == "记得" and after and after in _IMPERATIVE_RESULTATIVE:
+                continue
+            if word == "该":
+                if at > 0 and text[at - 1] == "应":
+                    continue          # 「应该」自己会命中，不报两遍
+                if after and after in _GAI_DETERMINED:
+                    continue          # 「该地」「该人」是指代
+            if word == "得" and not (at > 0 and text[at - 1] in _DEI_SUBJECTS):
+                continue              # 「磨得发亮」「削得很短」是补语
+            if word not in hits:
+                hits.append(word)
+    return hits
+
 
 #: 引擎词汇：种子里的 id 撞上它们，会让"引擎不认识故事名词"这条检查失效。
 RESERVED = {"note", "event", "state", "memory", "flag", "clock", "schedule", "parent",
@@ -59,14 +116,12 @@ def check_seed_shape(fails: list[str], warns: list[str]) -> None:
             for row in seed.get(section, []):
                 for field in ("prose",):
                     text = row.get(field, "")
-                    for word in IMPERATIVE:
-                        if word in text:
-                            warns.append(f"{story}: {row['id']} 的散文里出现祈使词「{word}」：{text}")
+                    for word in imperative_hits(text):
+                        warns.append(f"{story}: {row['id']} 的散文里出现祈使词「{word}」：{text}")
                 for value in (row.get("state") or {}).values():
                     if isinstance(value, str):
-                        for word in IMPERATIVE:
-                            if word in value:
-                                warns.append(f"{story}: {row['id']} 的状态文本里出现祈使词「{word}」：{value}")
+                        for word in imperative_hits(value):
+                            warns.append(f"{story}: {row['id']} 的状态文本里出现祈使词「{word}」：{value}")
 
 
 def check_engine_is_story_blind(fails: list[str]) -> None:
@@ -126,7 +181,7 @@ def evidence_usage() -> dict[str, set[str]]:
     import pack_trajectory
     used = {verb: set() for verb in REGISTRY}
     for path in sorted((ROOT / "runs").glob("*.jsonl.zst")):
-        meta, members = pack_trajectory.unpacked(path)
+        meta, members = pack_trajectory.event_members(path)
         for name, raw in members.items():
             if name == "events.jsonl" or name.endswith(".events.json"):
                 for verb in successful_verbs(raw):

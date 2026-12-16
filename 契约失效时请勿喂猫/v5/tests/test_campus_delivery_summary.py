@@ -97,6 +97,22 @@ class CampusDeliverySummaryTests(unittest.TestCase):
         next(o for o in data["objects"] if o["id"] == "draft_envelope")["parent"] = "reporter_xu"
         self.assertFalse(summary(self.make_run(data))["草稿已还记者"])
 
+    def test_initial_snapshot_is_not_a_reading_of_current_paper_state(self):
+        """`_initial_documents` 说"什么算初始"，`_document_snapshot` 说"现在写到哪"。
+
+        拿前者读现状，会把已经落字的纸读成没写。两个方向都要能翻：
+        初始读数在世界变化后仍为假，现阅读数同时为真。
+        """
+        from stories.s7_campus_12d.scenario import _document_snapshot, _initial_documents
+
+        run = self.make_run(fixture(written=False))
+        self.assertFalse(_initial_documents(run)["written"]["archive_statement"])
+        self.act("chen_mo", "write", target="档案经手说明纸", text="本人填写的说明。")
+        self.assertTrue(run.world.get("archive_statement", "marks"))
+        self.assertTrue(_document_snapshot(run.world)["written"]["archive_statement"])
+        # 初始读数不跟着世界走；它答的是开局那一刻。
+        self.assertFalse(_initial_documents(run)["written"]["archive_statement"])
+
     def test_restore_uses_recorded_initial_seed_not_current_written_state(self):
         run = self.make_run(fixture(written=False))
         self.give_statement()

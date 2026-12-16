@@ -21,18 +21,24 @@
     python3 scripts/pack_trajectory.py pack                 # 把未打包 / 变过的工件打包
     python3 scripts/pack_trajectory.py check                # 核对（预跑门的一环）
     python3 scripts/pack_trajectory.py unpack runs/<story>-<路>.jsonl.zst [<out_dir>]
+    python3 scripts/pack_trajectory.py unpack --no-clobber <pack> <out_dir>
+
+默认 unpack 会覆盖已有文件，不用于恢复。--no-clobber 只向显式指定的目录排他创建。
 """
 from __future__ import annotations
 
 import argparse
 import hashlib
 import json
+import ntpath
 import os
 import shutil
+import stat
 import subprocess
 import sys
+import unicodedata
 from dataclasses import dataclass
-from pathlib import Path
+from pathlib import Path, PureWindowsPath
 
 ROOT = Path(__file__).resolve().parents[1]
 STORIES = ROOT / "stories"
@@ -149,13 +155,48 @@ def read_records(pack: Path) -> list[dict]:
     return [json.loads(line) for line in raw.splitlines() if line.strip()]
 
 
-def unpacked(pack: Path) -> tuple[dict, dict[str, bytes]]:
+def unpacked(pack: Path, *, strict: bool = False) -> tuple[dict, dict[str, bytes]]:
     """读出 meta 与逐件全文（展开出来的字节就是要写回磁盘的字节）。"""
     records = read_records(pack)
     meta = records[0]
     files = {record["name"]: record["text"].encode("utf-8")
              for record in records[1:] if record.get("type") == "file"}
+    if strict and (meta.get("type") != "pack" or len(files) != len(records) - 1):
+        raise ValueError("包头无效，或包中有重复或非文件记录")
     return meta, files
+
+
+def event_members(pack: Path) -> tuple[dict, dict[str, bytes]]:
+    return selected_members(pack, {"events"})
+
+
+def selected_members(pack: Path, roles: set[str]) -> tuple[dict, dict[str, bytes]]:
+    """只读取指定角色的成员，逐件核对摘要。整包一致性仍由 check 验证。"""
+    try:
+        from compression import zstd as codec
+    except ImportError:
+        meta, files = unpacked(pack, strict=True)
+        chosen = {k: v for k, v in files.items() if role_of(k) in roles}
+        expected = {e["name"]: e["sha256"] for e in meta["files"] if role_of(e["name"]) in roles}
+        if {k: digest(v) for k, v in chosen.items()} != expected:
+            raise ValueError(f"工件校验失败：{pack.name}")
+        return meta, chosen
+    chosen = {}
+    with codec.open(pack, "rb") as stream:
+        meta = json.loads(stream.readline())
+        for entry in meta["files"]:
+            name = entry["name"]
+            if role_of(name) not in roles:
+                while chunk := stream.readline(1024 * 1024):
+                    if chunk.endswith(b"\n"):
+                        break
+                continue
+            row = json.loads(stream.readline())
+            raw = row["text"].encode("utf-8")
+            if row["name"] != name or digest(raw) != entry["sha256"]:
+                raise ValueError(f"工件校验失败：{pack.name}")
+            chosen[name] = raw
+    return meta, chosen
 
 
 def pack_problems(pack: Path) -> list[str]:
@@ -164,14 +205,21 @@ def pack_problems(pack: Path) -> list[str]:
         meta, files = unpacked(pack)
     except (subprocess.CalledProcessError, ValueError, KeyError, IndexError) as error:
         return [f"读不出（{type(error).__name__}）"]
+    return _pack_problems(meta, files)
+
+
+def _pack_problems(meta: dict, files: dict[str, bytes], *, strict: bool = False) -> list[str]:
     if meta.get("format") != FORMAT:
         return [f"格式不是 {FORMAT}：{meta.get('format')!r}"]
     problems: list[str] = []
-    members = {entry["name"]: entry for entry in meta.get("files") or []}
+    entries = meta.get("files") or []
+    members = {entry["name"]: entry for entry in entries}
+    if strict and len(members) != len(entries):
+        problems.append("包内清单有重复件名")
     for name, entry in sorted(members.items()):
         if name not in files:
             problems.append(f"缺件：{name}")
-        elif digest(files[name]) != entry["sha256"]:
+        elif (strict and len(files[name]) != entry["bytes"]) or digest(files[name]) != entry["sha256"]:
             problems.append(f"记录与全文不一致：{name}")
     for name in sorted(set(files) - set(members)):
         problems.append(f"多出记录：{name}")
@@ -254,18 +302,98 @@ def check(stories_root: Path = STORIES, packs_root: Path = RUNS, *,
     return problems
 
 
-def unpack(pack: Path, out_dir: Path | None = None, *, root: Path = ROOT) -> tuple[Path, int]:
-    """把工件展开成可读的原始四件，并自校验（逐件摘要）。"""
-    problems = pack_problems(pack)
+class UnpackConflict(Exception):
+    def __init__(self, conflicts: list[dict]):
+        super().__init__("解包目标已存在")
+        self.conflicts = conflicts
+
+
+def _describe_existing(path: Path, info: os.stat_result) -> dict:
+    mode = info.st_mode
+    kind = ("file" if stat.S_ISREG(mode) else "directory" if stat.S_ISDIR(mode)
+            else "symlink" if stat.S_ISLNK(mode) else "other")
+    row = {"path": str(path), "kind": kind,
+           "existing_bytes": None, "existing_sha256": None}
+    if kind == "file":
+        row["existing_bytes"] = info.st_size
+        try:
+            with path.open("rb") as source:
+                sha256 = hashlib.sha256()
+                for chunk in iter(lambda: source.read(1024 * 1024), b""):
+                    sha256.update(chunk)
+                row["existing_sha256"] = sha256.hexdigest()
+        except OSError as error:
+            row["read_error"] = str(error)
+    return row
+
+
+def _unpack_conflicts(target_dir: Path, names: list[str]) -> list[dict]:
+    # 找出挡住整个目录路径的条目；最终目标不能是符号链接。
+    for directory in (target_dir, *target_dir.parents):
+        try:
+            info = directory.lstat() if directory == target_dir else directory.stat()
+        except (FileNotFoundError, NotADirectoryError):
+            continue
+        if not stat.S_ISDIR(info.st_mode):
+            return [_describe_existing(directory, directory.lstat())]
+        break
+    conflicts = []
+    for name in names:
+        path = target_dir / name
+        try:
+            info = path.lstat()  # 断链也算占位，不读取链接指向的文件。
+        except FileNotFoundError:
+            continue
+        conflicts.append(_describe_existing(path, info))
+    return conflicts
+
+
+def _validate_member_names(names: list[str]) -> None:
+    seen = set()
+    for name in names:
+        reserved = (ntpath.isreserved(name) if hasattr(ntpath, "isreserved")
+                    else PureWindowsPath(name).is_reserved())
+        if (not name or name in (".", "..") or name != name.rstrip(". ") or reserved
+                or any(c in '<>:"/\\|?*' or ord(c) < 32 for c in name)):
+            raise ValueError(f"包内件名不是单个安全文件名：{name!r}")
+        folded = unicodedata.normalize("NFC", name.casefold())
+        if folded in seen:
+            raise ValueError(f"包内件名可能指向同一文件：{name!r}")
+        seen.add(folded)
+
+
+def unpack(pack: Path, out_dir: Path | None = None, *, root: Path = ROOT,
+           no_clobber: bool = False) -> tuple[Path, int]:
+    """展开并核对逐件摘要。默认覆盖；no_clobber 需要显式目录。"""
+    if no_clobber:
+        if out_dir is None or ".." in out_dir.parts:
+            raise ValueError("--no-clobber 需要显式指定不含 .. 的 <out_dir>")
+        meta, files = unpacked(pack, strict=True)
+        problems = _pack_problems(meta, files, strict=True)
+    else:
+        problems = pack_problems(pack)
     if problems:
         raise SystemExit("；".join(f"{problem}：{pack.name}" for problem in problems))
-    meta, files = unpacked(pack)
+    if not no_clobber:
+        meta, files = unpacked(pack)
     target_dir = out_dir if out_dir is not None else root / meta["dir"]
-    target_dir.mkdir(parents=True, exist_ok=True)
+    names = sorted(files)
+    if no_clobber:
+        _validate_member_names(names)
+        conflicts = _unpack_conflicts(target_dir, names)
+        if conflicts:
+            raise UnpackConflict(conflicts)
     stamp = pack.stat().st_mtime
-    for name, raw in sorted(files.items()):
+    target_dir.mkdir(parents=True, exist_ok=True)
+    for name in names:
         target = target_dir / name
-        target.write_bytes(raw)
+        raw = files[name]
+        if no_clobber:
+            # 即使预检后突然出现同名文件，也不覆盖。
+            with target.open("xb") as destination:
+                destination.write(raw)
+        else:
+            target.write_bytes(raw)
         if digest(target.read_bytes()) != digest(raw):
             raise SystemExit(f"展开后校验失败：{target}")
         # 展开出来的四件不晚于工件本身：它们是工件生出来的，不是跑出来的。
@@ -274,12 +402,19 @@ def unpack(pack: Path, out_dir: Path | None = None, *, root: Path = ROOT) -> tup
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser = argparse.ArgumentParser(
+        description=__doc__.splitlines()[0],
+        epilog="默认 unpack 会覆盖同名文件，不用于恢复；请用 --no-clobber 和独占目录。",
+    )
     parser.add_argument("command", choices=("pack", "check", "unpack"))
     parser.add_argument("paths", nargs="*")
     parser.add_argument("--force", action="store_true", help="pack 时重写内容没变的工件")
     parser.add_argument("--verbose", action="store_true")
-    args = parser.parse_args(argv)
+    parser.add_argument("--no-clobber", action="store_true",
+                        help="unpack 时须指定输出目录；有冲突则整包不写，输出 JSON")
+    args = parser.parse_intermixed_args(argv)
+    if args.no_clobber and (args.command != "unpack" or len(args.paths) != 2):
+        parser.error("--no-clobber 只用于 unpack <pack> <out_dir>")
 
     if args.command == "pack":
         written = skipped = raw_bytes = packed_bytes = 0
@@ -311,7 +446,22 @@ def main(argv: list[str] | None = None) -> int:
     if len(args.paths) not in (1, 2):
         parser.error("unpack 需要 <pack> [<out_dir>]")
     out_dir = Path(args.paths[1]) if len(args.paths) == 2 else None
-    target_dir, count = unpack(Path(args.paths[0]), out_dir)
+    pack = Path(args.paths[0])
+    if args.no_clobber:
+        summary = {"pack": str(pack), "destination": str(out_dir)}
+        try:
+            _, count = unpack(pack, out_dir, no_clobber=args.no_clobber)
+        except UnpackConflict as conflict:
+            print(json.dumps(dict(summary, status="conflict", written=0,
+                                  conflicts=conflict.conflicts)))
+            return 3
+        except (SystemExit, OSError, subprocess.CalledProcessError, ValueError, KeyError,
+                IndexError, TypeError, AttributeError) as error:
+            print(json.dumps(dict(summary, status="error", error=str(error))))
+            return 1
+        print(json.dumps(dict(summary, status="ok", written=count, conflicts=[])))
+        return 0
+    target_dir, count = unpack(pack, out_dir)
     print(f"展开 {args.paths[0]} → {target_dir}（{count} 件，逐件摘要一致）")
     return 0
 

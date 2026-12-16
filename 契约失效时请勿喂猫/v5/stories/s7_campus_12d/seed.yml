@@ -409,7 +409,7 @@ objects:
     state:
       marks: [{text: "3月27日08:00至17:00可查询缺件说明、项目方案与代签核实的到件情况。尚未核实的事保留未核实，不以观察结束代替结案。", ink: printed, style: printed}]
   - {id: project_name, name: 无障碍改造项目, kind: concept, prose: 核查公共通行路线的学生项目}
-  - {id: childhood_promise, name: 童年旧诺, kind: concept, prose: 两个人分别记得的一段旧约定，内容不在公共记录里}
+  - {id: childhood_promise, name: 童年旧诺, kind: concept, prose: 两个人各自记着的一段旧约定，内容不在公共记录里}
   - {id: storm_history, name: 2013年台风夜, kind: concept, prose: 多份记录涉及的旧灾害，亲历者的视角并不相同}
   - {id: local_school, name: 小学, kind: concept, prose: 纸质台账中的受援地点}
   - {id: pumps, name: 两台抽水泵, kind: concept, prose: 历史记录中的器材，不在当前现场}

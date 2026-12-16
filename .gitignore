@@ -32,6 +32,9 @@ worktrees/
 *.log
 /契约失效时请勿喂猫/v4/logs/drive-boot.txt
 
+# 本机的工具副本。可使用系统 zstd 或 scripts/stdlib-bin 中的适配器。
+/契约失效时请勿喂猫/v5/.tools/
+
 # Python environments and packaging metadata
 .venv/
 venv/

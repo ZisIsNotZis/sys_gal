@@ -153,7 +153,9 @@ def main(argv=None):
     print(json.dumps({"artifact_dir": str(out), "status": run.status, "speech_style": args.speech_style,
                       "summary": {k: v for k, v in run.summary.items() if not isinstance(v, list)},
                       "usage_cumulative": {k: run.spend.get(k) for k in
-                      ("prompt_tokens", "completion_tokens", "total_tokens")}}, ensure_ascii=False), flush=True)
+                      ("prompt_tokens", "completion_tokens", "total_tokens",
+                       "prompt_cache_hit_tokens", "prompt_cache_miss_tokens")}},
+                     ensure_ascii=False), flush=True)
     return 2 if run.status in ("provider_failed", "scheduler_deadlock", "spend_ceiling") else 0
 
 

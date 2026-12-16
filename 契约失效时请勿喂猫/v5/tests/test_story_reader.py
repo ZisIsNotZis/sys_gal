@@ -239,3 +239,134 @@ class StoryReaderTests(unittest.TestCase):
             main(['sealed.json', '--output', 'reader', '--bookmark', '早段=2026-03-16 23:03',
                   '--bookmark', '晚段=2026-03-17 14:00'])
         self.assertEqual(generated.call_args.args[3], ['早段=2026-03-16 23:03', '晚段=2026-03-17 14:00'])
+
+    def test_sealed_pack_is_refused_by_a_named_check_not_by_the_utf8_decoder(self):
+        """A `.zst` must be refused with a reason. `UnicodeDecodeError` is a
+        `ValueError` subclass, so `assertRaises(ValueError)` alone stays green on
+        a decode failure; this pins the exact type and the message content."""
+        with tempfile.TemporaryDirectory() as td:
+            home = Path(td)
+            pack = home/'run.jsonl.zst'
+            pack.write_bytes(b'\x28\xb5\x2f\xfd\x00\x58\x00\x00\x00\x00\x00\xff')
+            with self.assertRaises(ValueError) as raised:
+                generate(pack, home/'reader')
+            self.assertIs(type(raised.exception), ValueError)
+            message = str(raised.exception)
+            self.assertIn('unpack', message)
+            self.assertIn('.zst', message)
+            self.assertNotIn('codec can', message)
+
+    def test_prose_is_refused_with_a_readable_reason_not_a_json_decoder_error(self):
+        with tempfile.TemporaryDirectory() as td:
+            home = Path(td)
+            prose = home/'a.md'
+            prose.write_text('# 第一夜\n\n“吃饭了没有？”\n', encoding='utf8')
+            with self.assertRaises(ValueError) as raised:
+                generate(prose, home/'reader')
+            self.assertIs(type(raised.exception), ValueError)
+            self.assertIn('.md', str(raised.exception))
+
+    def test_real_zstd_pack_on_disk_is_refused_by_the_same_check(self):
+        """Negative control on a real artefact: the refusal reads the real zstd magic,
+        not a hand-made header. Skipped only if the tracked pack is absent."""
+        pack = Path(__file__).resolve().parents[1]/'runs'/'s1_last_bus-a.jsonl.zst'
+        if not pack.is_file():
+            self.skipTest('tracked pack absent')
+        with tempfile.TemporaryDirectory() as td:
+            with self.assertRaises(ValueError) as raised:
+                generate(pack, Path(td)/'reader')
+            self.assertIs(type(raised.exception), ValueError)
+            self.assertIn('zstd', str(raised.exception))
+
+    def test_unpacked_checkpoint_still_renders_a_page(self):
+        """The check must not over-refuse: a sealed run.json still produces a page."""
+        with tempfile.TemporaryDirectory() as td:
+            home = Path(td)
+            source = home/'source'/'run.json'
+            source.parent.mkdir()
+            saved = fixture()
+            saved['items'] = [turn()]
+            source.write_text(json.dumps(saved), encoding='utf8')
+            page = generate(source, home/'reader')
+            self.assertTrue(page.is_file())
+            self.assertGreater(page.stat().st_size, 0)
+
+    # --- transcript name fallback (#887) -------------------------------------
+    # Names live in `transcript.md` for packs whose checkpoint carries no entity
+    # table. The recovery is position *and* minute anchored, so a reordered or
+    # padded page must yield no names at all rather than a wrong name on a real body.
+
+    def transcript(self, times, names, tag='[角色]'):
+        lines = ['# 《探针》', '']
+        for at, name in zip(times, names):
+            lines += ['`%s` **%02d:%02d** %s 读 通知' % (tag, at//60 % 24, at % 60, name),
+                      '> 你读着通知。', '']
+        return '\n'.join(lines)
+
+    def unnamed(self, times, actors):
+        return {'status': 'operator_checkpoint',
+                'checkpoint': {'state': {'world': {'date': '2026-03-16', 'clock': 480}}},
+                'items': [{'kind': 'turn', 'actor': actor, 'verb': 'read', 'ok': True, 'at': at,
+                           'target': '通知', 'texts': ['本人结果']}
+                          for actor, at in zip(actors, times)]}
+
+    def test_transcript_names_reach_the_reader_and_the_page(self):
+        saved = self.unnamed([500, 501, 502], ['a', 'b', 'a'])
+        prose = self.transcript([500, 501, 502], ['甲', '乙', '甲'])
+        rows = extract(saved, '探针', prose)['rows']
+        self.assertEqual([r['actors'] for r in rows], [['甲'], ['乙'], ['甲']])
+        with tempfile.TemporaryDirectory() as td:
+            home = Path(td)
+            source = home/'source'/'run.json'
+            source.parent.mkdir()
+            source.write_text(json.dumps(saved), encoding='utf8')
+            (source.parent/'transcript.md').write_text(prose, encoding='utf8')
+            parser = Parser()
+            parser.feed(generate(source, home/'reader').read_text(encoding='utf8'))
+            self.assertNotIn('未具名角色', parser.scripts[0])
+
+    def test_reordered_transcript_yields_no_names(self):
+        saved = self.unnamed([500, 501], ['a', 'b'])
+        intact = extract(saved, '探针', self.transcript([500, 501], ['甲', '乙']))['rows']
+        # The whole line moves, timestamp included: the page is out of chronological
+        # order, so position+minute cannot both hold and the page is void.
+        swapped = extract(saved, '探针', self.transcript([501, 500], ['乙', '甲']))['rows']
+        self.assertEqual([r['actors'] for r in intact], [['甲'], ['乙']])
+        self.assertEqual([r['actors'] for r in swapped], [['未具名角色'], ['未具名角色']])
+
+    def test_renamed_but_in_order_page_is_indistinguishable_and_not_claimed(self):
+        """Control on the limit of the check: swapping only the names keeps every
+        invariant, so the reader would show the wrong name on a real body. The
+        record cannot tell that apart from the truth; this test records it as a
+        known, unpatchable limit rather than pretending the check covers it."""
+        saved = self.unnamed([500, 501], ['a', 'b'])
+        rows = extract(saved, '探针', self.transcript([500, 501], ['乙', '甲']))['rows']
+        self.assertEqual([r['actors'] for r in rows], [['乙'], ['甲']])
+
+    def test_transcript_that_does_not_line_up_invents_no_names(self):
+        saved = self.unnamed([500, 501], ['a', 'b'])
+        good = self.transcript([500, 501], ['甲', '乙'])
+        cases = {
+            'missing line': self.transcript([500], ['甲']),
+            'extra line': self.transcript([500, 501, 502], ['甲', '乙', '丙']),
+            'minute moved': self.transcript([500, 511], ['甲', '乙']),
+            'same actor, same name twice': self.transcript([500, 502], ['甲', '甲']),
+            'no role lines': self.transcript([500, 501], ['甲', '乙'], tag='[脚本]'),
+            'no prose': '',
+        }
+        for tag, prose in cases.items():
+            with self.subTest(tag):
+                rows = extract(saved, '探针', prose)['rows']
+                self.assertEqual([r['actors'] for r in rows], [['未具名角色']] * 2)
+        self.assertEqual([r['actors'] for r in extract(saved, '探针', good)['rows']], [['甲'], ['乙']])
+        # One actor cannot carry two names: the whole page is void.
+        single = self.unnamed([500, 501], ['a', 'a'])
+        rows = extract(single, '探针', self.transcript([500, 501], ['甲', '阿甲']))['rows']
+        self.assertEqual([r['actors'] for r in rows], [['未具名角色'], ['未具名角色']])
+
+    def test_checkpoint_names_win_and_transcript_cannot_change_named_packs(self):
+        saved = fixture()
+        saved['items'] = [turn()]
+        prose = self.transcript([500], ['不该出现的名字'])
+        self.assertEqual(extract(saved, '探针'), extract(saved, '探针', prose))
+        self.assertEqual(extract(saved, '探针', prose)['rows'][0]['actors'], ['陈默'])

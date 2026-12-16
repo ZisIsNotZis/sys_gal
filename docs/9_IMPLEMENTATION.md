@@ -2,6 +2,8 @@
 
 ## EXPLICIT — 跑之前必跑的门（在 `契约失效时请勿喂猫/v5` 下）
 
+Linux 缺少 zstd 时，Python 3.14 及以上可在当前终端执行 `export PATH="$PATH:$PWD/scripts/stdlib-bin"`。该目录的适配器仅支持本项目打包和解包参数。
+
 ```text
 python3 -m unittest discover -s tests -p 'test_*.py'
 python3 scripts/v5_lint.py --strict
@@ -10,6 +12,10 @@ python3 scripts/pack_trajectory.py check
 ```
 
 四条全绿才算这一棵树是可引用的。`v5_lint` 管结构（引用可解析、每个状态键有渲染、孤儿概念、引擎盲区、种子严格形状）；`anti_cheat` 管反作弊三检；`pack_trajectory check` 管轨迹是不是都在 git 里且还原得回去。预门不是"先跑跑看"的理由：红即阻断。
+
+**区分还原与回放。** 打包检查核对成员、摘要和本地原件。回归测试还会从归档读取指定轨迹，逐事件验证世界摘要和行动时的感知。它只覆盖选中的证据。其他世界轨迹可用 [回放入口](../契约失效时请勿喂猫/v5/README.md#复核历史脚本) 单独核对。
+
+历史基线为提交 `19142fb` 的 54 份包。补上入口与文档后的实测（同一把尺子、同一 54 件包）：文档默认口径整条闭合 **34 / 54**，完全闭合包里的事件 23,316 / 24,889；显式用仓里 `seed.yml` 仍是 13 / 54、469 / 24,889。剩下的 20 件里有 15 件需要那一局当时的历史种子（不在默认路径上），1 件永久不可回放（引擎中途拒绕自环，`exit 2`），2 件包里零事件，2 件当时种子从未进过 git。
 
 另有自己的一份历史失败台账 `tests/test_historical_failures.py`：每一条观察到的缺陷对应一个会变红的测试，编号 `R01…`，新的缺陷往后排。台账是这道门里最有价值的东西——它让"这个错我们已经犯过一次"成为可运行的断言。
 
@@ -22,11 +28,11 @@ python3 scripts/pack_trajectory.py check
 
 ## EXPLICIT — 一次 provider 运行的纪律
 
-1. 本次接手的用户授权覆盖为目标所需的多轮 DeepSeek `deepseek-flash` 实验（`none`/`low`），无需逐局再次询问。每局仍预设回合、输出 token、超时与重试边界，用量记入自己的 `run.json → spend`；未经核实的价格不猜。每次读完轨迹再决定下一轮，不做无观察的批量烧跑。其他受限授权仍以其明确上限为准。
+1. 当前主线通过指定的两个内网地址访问同一台 Qwen4-35B-A3B 服务器，凭据由进程环境变量 `V5_API_KEY` 提供，不写入仓库。先在本机终端用 `read -rs V5_API_KEY && export V5_API_KEY` 注入。每段设回合上限，用量从响应读取，不估算价格。旧模型专用实验不可直接运行。
 2. 每次调用产出唯一的运行目录，绝不覆盖。
 3. 跑完 `pack`，`check` 绿，再引用任何读数。
 4. 跑完必须人工读轨迹：先读早、中、晚与失败边界处的代表回合，再读对应世界事件与该回合上下文；报告以具体行为与因果问题开头，不以计数或 clean/failed 结尾。协议在 `AGENTS.md`。
-5. provider 不稳是常态：带退避的重试、失联有界放行；重试预算耗尽的失败是终局，存成失败轨迹。
+5. 单次网络超时 7,200 秒。临时断连、超时、限流和服务端暂不可用时串行切换地址，指数退避带抖动，上限 300 秒，默认不耗尽。保留原请求窗口检查。明确拒绝或格式错误不无限重抽。每个逻辑请求的重试共用幂等键，成功回包才记一次动作；服务端是否去重未证实，进程重启后也不能保证上游只计算一次。显式有界测试仍核对预算耗尽时的失败轨迹。
 6. 中断了不重来：从最后一个检查点续跑，事件号与版本连续，会话历史保留。
 
 ## INFERRED — 轨迹哪一件都不许丢
@@ -35,7 +41,7 @@ python3 scripts/pack_trajectory.py check
 
 ## INFERRED — 环境与约定
 
-- Python 3，运行依赖 `PyYAML`，打包用 `zstd`。本次 Windows 实测使用 `C:/Users/Administrator/.cache/sys_gal-py310/Scripts/python.exe`（3.10）与 `C:/Users/Administrator/.cache/sys_gal-tools/zstd.exe`；默认 Python 3.14 未装 PyYAML，不能把默认解释器与已验证环境混用。命令中的 `python3` 是所选且装好依赖的解释器。
+- Python 3 和 PyYAML。zstd 安装或替代方式见本页开头。
 - 目录即包名，用下划线：`stories/s4_night_shop/`。
 - 引擎保持 story-neutral：`engine/` 的源码里不出现故事名词（lint 的盲区检查就是这一条）。
 - 种子严格：未知字段即报错，不许静默丢弃。

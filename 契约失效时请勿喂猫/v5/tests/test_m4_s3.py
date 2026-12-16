@@ -34,6 +34,11 @@ def _mem(world, who: str) -> str:
     return " ".join(text for _at, text in world.memory.get(who, []))
 
 
+def private_hearers(world, phrase: str) -> set[str]:
+    """谁的记忆里逐字出现了这句私话。`speak(to=…)` 的判据就是拿它比的。"""
+    return {who for who in world.memory if phrase in _mem(world, who)}
+
+
 class StoryTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
@@ -93,8 +98,7 @@ class StoryTests(unittest.TestCase):
 class PrivateSpeechTests(unittest.TestCase):
     def test_private_words_reach_exactly_one_listener(self):
         world = play("a").world
-        heard = [p for p in world.memory if PRIVATE_PHRASE in _mem(world, p)]
-        self.assertEqual(set(heard), {"a", "warden"})
+        self.assertEqual(private_hearers(world, PRIVATE_PHRASE), {"a", "warden"})
         for outsider in ("b", "c", "neighbour"):
             self.assertNotIn(PRIVATE_PHRASE, _mem(world, outsider), outsider)
             self.assertIn("低声说话", _mem(world, outsider), outsider)
@@ -107,6 +111,46 @@ class PrivateSpeechTests(unittest.TestCase):
     def test_the_summary_says_which_kind_the_decisive_sentence_was(self):
         self.assertEqual(summary(play("a"))["决定性那句话"], "私下")
         self.assertEqual(summary(play("b"))["决定性那句话"], "当众")
+
+    def test_broadcasting_a_private_line_makes_the_reading_red(self):
+        """反向控制：把「私下」改成广播，同一句判据必须变红。
+
+        上面三条只有正向断言（私话只进两个人、公开话进所有人）。它们能抓错，但
+        没有任何东西证明它们**会**抓错——`docs/2_GOAL.md` 第②类要求坏掉时有东西
+        变红，否则那条判据不算存在。这里当场把私话也送给在场的旁人，再用**同一个**
+        `private_hearers` 读一遍，结果必须不再等于 `{"a", "warden"}`。
+
+        变异不落盘：只在内存里换掉 `REGISTRY["speak"].render`，跑完还原。
+        **改模块属性不够** —— `Rule` 在 import 时就把函数对象收进去了，改
+        `concepts._speak_render` 影响不到引擎真正调用的那一个（本单亲眼踩过：
+        改完仍绿，与 `mutants4.py` 里那三次探针自伤同一个原因）。
+        """
+        import dataclasses
+
+        from engine.rules import REGISTRY
+        from library import concepts
+
+        original = REGISTRY["speak"].render
+
+        def broadcast(ctx):
+            rows = original(ctx)
+            to = ctx.args.get("to")
+            if not to:
+                return rows
+            return rows + [(p, f"（别人也听见了）{ctx.args['text']}")
+                           for p in concepts._onlookers(ctx.world, ctx.actor, to)
+                           if p != to]
+
+        REGISTRY["speak"] = dataclasses.replace(REGISTRY["speak"], render=broadcast)
+        try:
+            leaked = private_hearers(play("a").world, PRIVATE_PHRASE)
+        finally:
+            REGISTRY["speak"] = dataclasses.replace(REGISTRY["speak"], render=original)
+        self.assertNotEqual(leaked, {"a", "warden"},
+                            "广播了私话，听者集合居然没变：这条判据没有牙")
+        self.assertTrue(leaked - {"a", "warden"}, leaked)
+        # 复位后同一条读数必须回到绿，证明红是变异造成的而不是环境
+        self.assertEqual(private_hearers(play("a").world, PRIVATE_PHRASE), {"a", "warden"})
 
 
 class DeadlineTests(unittest.TestCase):

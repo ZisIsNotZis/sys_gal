@@ -72,12 +72,28 @@ class ProviderPaused(RuntimeError):
 
 
 def _usage(raw: dict[str, Any]) -> dict[str, int]:
-    """provider 报的用量，归一成三个数；两种接口的键名都认（chat 与 responses）。"""
+    """provider 报的用量，归一成三个数；两种接口的键名都认（chat 与 responses）。
+
+    上游还报缓存命中/未命中（`prompt_cache_hit_tokens` / `prompt_cache_miss_tokens`，
+    responses 侧叫 `input_tokens_details.cached_tokens`）。从前这里只留三个键，那两个数
+    在落盘前就被扔了 —— 于是「缓存命中率」既没有读数，也没有任何历史归档能事后补出来。
+    只有上游真的报了这个键才带它，不补零：缺席与「命中 0」是两件事。
+    """
     prompt = int(raw.get("prompt_tokens", raw.get("input_tokens", 0)) or 0)
     completion = int(raw.get("completion_tokens", raw.get("output_tokens", 0)) or 0)
     total = int(raw.get("total_tokens", 0) or 0) or prompt + completion
-    return {"prompt_tokens": prompt, "completion_tokens": completion,
-            "total_tokens": total}
+    usage = {"prompt_tokens": prompt, "completion_tokens": completion,
+             "total_tokens": total}
+    details = raw.get("prompt_tokens_details") or raw.get("input_tokens_details") or {}
+    hit = raw.get("prompt_cache_hit_tokens")
+    if hit is None and isinstance(details, dict):
+        hit = details.get("cached_tokens")
+    miss = raw.get("prompt_cache_miss_tokens")
+    if hit is not None:
+        usage["prompt_cache_hit_tokens"] = int(hit or 0)
+    if miss is not None:
+        usage["prompt_cache_miss_tokens"] = int(miss or 0)
+    return usage
 
 
 class DecisionParseError(RuntimeError):

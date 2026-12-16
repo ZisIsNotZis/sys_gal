@@ -14,6 +14,7 @@
 """
 from __future__ import annotations
 
+import hashlib
 import json
 import os
 import shutil
@@ -22,6 +23,7 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
@@ -135,6 +137,162 @@ class PackTests(unittest.TestCase):
         self.assertEqual(self.check(), [])
         for name, text in BUNDLE.items():
             self.assertEqual((self.bundle_home / name).read_text(encoding="utf-8"), text, name)
+
+    # ---- 解包：先检查整包的目标，再排他创建 --------------------------------
+
+    def _unpack_cli(self, pack, *args):
+        return subprocess.run([sys.executable, str(ROOT / "scripts/pack_trajectory.py"),
+                               "unpack", "--no-clobber", str(pack), *map(str, args)],
+                              cwd=self.root, capture_output=True, text=True, encoding="utf-8")
+
+    def test_no_clobber_rejects_one_modified_last_member_before_any_write(self):
+        self.pack_all()
+        pack = self.packs / f"s9_probe-a{packer.SUFFIX}"
+        out = self.root / "staged"
+        out.mkdir()
+        target = out / "a.md"  # 最后才会写的那件；前三件不存在。
+        existing = b"locally modified transcript\n"
+        target.write_bytes(existing)
+        before = (out.stat().st_mtime_ns, target.stat().st_mtime_ns)
+
+        result = self._unpack_cli(pack, out)
+
+        self.assertEqual(target.read_bytes(), existing, result.stdout)
+        self.assertEqual(list(out.iterdir()), [target])
+        self.assertEqual((out.stat().st_mtime_ns, target.stat().st_mtime_ns), before)
+        self.assertEqual(result.returncode, 3, result.stderr)
+        self.assertEqual(json.loads(result.stdout), {
+            "status": "conflict", "pack": str(pack), "destination": str(out), "written": 0,
+            "conflicts": [{"path": str(target), "kind": "file", "existing_bytes": len(existing),
+                           "existing_sha256": hashlib.sha256(existing).hexdigest()}],
+        })
+
+    def test_no_clobber_reports_all_collisions_including_identical_bytes(self):
+        self.pack_all()
+        pack = self.packs / f"s9_probe-a{packer.SUFFIX}"
+        out = self.root / "staged"
+        out.mkdir()
+        existing = {"a.context.md": BUNDLE["a.context.md"].encode(), "a.md": b"edited"}
+        for name, raw in existing.items():
+            (out / name).write_bytes(raw)
+        blocked = out / "a.events.json"
+        blocked.mkdir()
+
+        result = self._unpack_cli(pack, out)
+
+        self.assertEqual(result.returncode, 3, result.stderr)
+        summary = json.loads(result.stdout)
+        rows = {Path(row["path"]).name: row for row in summary["conflicts"]}
+        self.assertEqual(summary["written"], 0)
+        self.assertEqual(set(rows), {*existing, blocked.name})
+        self.assertEqual({p.name for p in out.iterdir()}, set(rows))
+        for name, raw in existing.items():
+            self.assertEqual((out / name).read_bytes(), raw)
+            self.assertEqual(rows[name]["existing_bytes"], len(raw))
+            self.assertEqual(rows[name]["existing_sha256"], hashlib.sha256(raw).hexdigest())
+        self.assertEqual(rows[blocked.name]["kind"], "directory")
+        self.assertIsNone(rows[blocked.name]["existing_sha256"])
+
+    def test_no_clobber_denies_a_dangling_symlink(self):
+        self.pack_all()
+        pack = self.packs / f"s9_probe-a{packer.SUFFIX}"
+        out = self.root / "staged"
+        out.mkdir()
+        link = out / "a.md"
+        missing = self.root / "do-not-create"
+        try:
+            link.symlink_to(missing)
+        except OSError as error:
+            self.skipTest(f"cannot create symlink: {error}")
+
+        result = self._unpack_cli(pack, out)
+
+        self.assertEqual(result.returncode, 3, result.stderr)
+        self.assertEqual(json.loads(result.stdout)["conflicts"], [{
+            "path": str(link), "kind": "symlink", "existing_bytes": None, "existing_sha256": None,
+        }])
+        self.assertFalse(missing.exists())
+        self.assertEqual(list(out.iterdir()), [link])
+        self.assertTrue(link.is_symlink())
+
+    def test_no_clobber_extracts_with_unrelated_files_present(self):
+        self.pack_all()
+        pack = self.packs / f"s9_probe-a{packer.SUFFIX}"
+        out = self.root / "staged"
+        out.mkdir()
+        note = out / "local-note"
+        note.write_bytes(b"keep me")
+
+        result = self._unpack_cli(pack, out)
+
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(json.loads(result.stdout), {
+            "status": "ok", "pack": str(pack), "destination": str(out), "written": 4,
+            "conflicts": [],
+        })
+        self.assertEqual(note.read_bytes(), b"keep me")
+        self.assertEqual({p.name for p in out.iterdir()}, {*BUNDLE, note.name})
+        for name, text in BUNDLE.items():
+            self.assertEqual((out / name).read_bytes(), text.encode())
+
+    def test_no_clobber_never_falls_back_to_the_embedded_dir(self):
+        self.pack_all()
+        pack = self.packs / f"s9_probe-a{packer.SUFFIX}"
+        result = self._unpack_cli(pack)
+        self.assertEqual(result.returncode, 2, result.stdout)
+        self.assertIn("<out_dir>", result.stderr)
+
+    def test_no_clobber_rejects_an_invalid_member_before_creating_destination(self):
+        self.pack_all()
+        pack = self.packs / f"s9_probe-a{packer.SUFFIX}"
+        records = packer.read_records(pack)
+        # 清单和内容仍相互吻合，但这个件名不应该出现在任何目标目录之外。
+        records[0]["files"][-1]["name"] = records[-1]["name"] = "../escaped.md"
+        body = "".join(json.dumps(row, ensure_ascii=False) + "\n" for row in records).encode()
+        subprocess.run([packer.zstd(), "-19", "-q", "-f", "-o", str(pack)], input=body, check=True)
+        out = self.root / "staged"
+
+        result = self._unpack_cli(pack, out)
+
+        self.assertEqual(result.returncode, 1, result.stderr)
+        self.assertEqual(json.loads(result.stdout)["status"], "error")
+        self.assertFalse(out.exists())
+        self.assertFalse((self.root / "escaped.md").exists())
+
+    def test_no_clobber_refuses_parent_steps_that_mkdir_could_resolve(self):
+        self.pack_all()
+        pack = self.packs / f"s9_probe-a{packer.SUFFIX}"
+        out = self.root / "staged"
+        out.mkdir()
+        existing = out / "a.md"
+        existing.write_bytes(b"keep me")
+        missing = self.root / "missing"
+
+        result = self._unpack_cli(pack, missing / ".." / out.name)
+
+        self.assertEqual(result.returncode, 1, result.stderr)
+        self.assertEqual(json.loads(result.stdout)["status"], "error")
+        self.assertEqual(list(out.iterdir()), [existing])
+        self.assertEqual(existing.read_bytes(), b"keep me")
+        self.assertFalse(missing.exists())
+
+    def test_no_clobber_exclusively_creates_after_preflight(self):
+        self.pack_all()
+        pack = self.packs / f"s9_probe-a{packer.SUFFIX}"
+        out = self.root / "staged"
+        out.mkdir()
+        target = out / "a.context.md"  # 第一件；模拟预检之后才占位。
+
+        def late_file(destination, names):
+            self.assertEqual(destination / names[0], target)
+            target.write_bytes(b"created after preflight")
+            return []
+
+        with patch.object(packer, "_unpack_conflicts", side_effect=late_file):
+            with self.assertRaises(FileExistsError):
+                packer.unpack(pack, out, no_clobber=True)
+        self.assertEqual(list(out.iterdir()), [target])
+        self.assertEqual(target.read_bytes(), b"created after preflight")
 
     # ---- 反向控制 1：少一份 context.md -----------------------------------
 
