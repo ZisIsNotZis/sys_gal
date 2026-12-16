@@ -4,13 +4,22 @@ from pathlib import Path
 from html import escape
 import re
 import sys
+import shutil
+import os
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
 from scripts.run_crossing import decode_text, read_verdict, phase_of, ROOT, requests, tool, check_events, resolve, day, last_frame, dump
 from scripts import pack_trajectory as packs
 
 
 def verify(path):
-    meta,files=packs.unpacked(path,strict=True)
+    if not shutil.which('zstd') and sys.version_info>=(3,14):
+        os.environ['PATH']=str(ROOT/'scripts/stdlib-bin')+os.pathsep+os.environ.get('PATH','')
+    issues=packs.pack_problems(path)
+    if issues:
+        raise ValueError(issues)
+    meta,files=packs.unpacked(path)
+    if len(packs.read_records(path))!=1+len(files):
+        raise ValueError('重复或非文件记录')
     if meta['story']!='_crossing' or set(files)!={'context.md','events.jsonl','run.json','transcript.md'}:
         raise ValueError('缺少完整四件')
     state=json.loads(files['run.json'])
