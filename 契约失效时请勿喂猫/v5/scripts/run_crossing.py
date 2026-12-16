@@ -26,6 +26,8 @@ WRITE=ROLE+'''你只写此岸的本地戏。第一人称“我”是当前视角
 中文口语，台词用「」，一段一两句，长短有别。现场对话要够多，人物不必说完整句。写够一场有起落的戏，约2100至2500汉字，别堆景物和回忆。开头不写日期、天气、海风或抽象感想。不要重复写信、拆信、等船或操作器材的步骤。正文不复写今天寄出的文字，纸笺随后由系统投递。不要提章节、系统或写作。少用比喻，禁止人生总结和“不是……而是……”式金句。停在一个值得多看两秒的动作或一句话上。'''
 REVIEW='''你负责连续性校对。核对本地视角、地点、因果、已确认选择和信件。大错才退修：停航时两位主角见面或用其他途径传话、知道对岸秘密却无信件来源、互寄实物、同日收到刚寄出的信、明明已完成的核心选择又翻案、明确与回执或本场信件矛盾、把视角写反、正文退化为重复或输出格式损坏。未寄信、梦境、想象、角色撒谎、没提到无关事项、称谓和行文喜好均不算错。要有直接证据。只检查这份新场景和便签，不修改既有史实。'''
 
+FIELDS['polish']=FIELDS['write']
+
 def tool(verb):
     props={k:dict(type='string',description=v) for k,v in FIELDS[verb].items()}
     return [dict(type='function',function=dict(name=verb,description='提交本轮结果',parameters=dict(
@@ -33,10 +35,20 @@ def tool(verb):
 
 def requests(seed, events, phase, pending):
     facts=view(seed,events)
+    if pending.get('edition')==2:
+        facts+='\n【时间线】来信都是本人今晨已读。纸笺由世界在今晚投递箱收取，明天送达。正文不描写去寄信或写信过程。两岸均无共同传话人。除今日可选项，不能重新决定合同、报名、买毛衣、暗房、交件等核心事项。'
+        if phase=='choose':
+            facts+='回信若写，像对一个很熟的人说话。宁可短而有细节，别给对方写勉励与工作总结。可以承认以前没说的事。'
+        if phase=='write':
+            facts+='正文约两千五百汉字。人物有自己的欲望、窘迫和幽默感，不要写成工作日报。第一段从一句惹麻烦的台词或意外开场，不要总用海风、票根、合上抽屉等意象。配角只用职务或亲属称谓。'
     if phase=='choose':
         return CHOOSE,facts+'\n【可选】'+dump(options(events))+('\n前一份无效。严格抄写可选键。纸笺缩到80字以内，不能复用过去寄出的原文。' if pending.get('bad_choices') else '')
     decision=pending['decision']
     facts+='\n【唯一批准的结果】'+decision['receipt']+'\n【本场结束后才寄出】'+(decision['letter'] or '没有寄信')
+    if phase=='polish':
+        return ('你是小说校对编辑。保持视角、语言节奏和全部有效场面。仅修正事实出错的语句及相邻衔接，保留其余原句。'
+                '核对校对意见是否真的成立，不能为修错而把角色关系写成另一个故事。只提交修订后的标题、整场小说和本岸便签。不要解释。'
+                '不能增加新的两岸联系、共同历史和旁白总结。'), facts+'\n【原稿】'+dump(pending['draft'])+'\n【待核对】'+pending['fix']
     if phase=='review':
         return REVIEW,facts+'\n【新场景】'+dump(pending['draft'])
     voice=('我叫于夏。我跟人打赌的时候嘴比脑子快，手上会留着没洗干净的颜色。不要每场都打赌。',
@@ -59,14 +71,21 @@ def write_state(out,state,seal=False):
     tmp.write_text(dump(state),encoding='utf8')
     tmp.replace(out/'run.json')
 
+def phase_of(p):
+    if p.get('edition')==2 and 'draft' in p and p.get('fix'):
+        return 'polish'
+    return 'choose' if 'decision' not in p else 'write' if 'draft' not in p else 'review'
+
+
 def advance(state,provider,out):
     events=state['events']
     p=state['pending']
-    phase='choose' if 'decision' not in p else 'write' if 'draft' not in p else 'review'
+    p['edition']=2
+    phase=phase_of(p)
     system,user=requests(state['seed'],events,phase,p)
     messages=[dict(role='system',content=system),dict(role='user',content=user)]
     tools=tool(phase)
-    t=dict(day=day(len(events)),phase=phase,request_messages=messages,tools=tools)
+    t=dict(day=day(len(events)),edition=2,phase=phase,request_messages=messages,tools=tools)
     state['turns'].append(t)
     try:
         reply=provider.decide(messages,tools)
@@ -84,25 +103,25 @@ def advance(state,provider,out):
             p['bad_choices']=p.get('bad_choices',0)+1
             if p['bad_choices']>=2:
                 raise
-    elif phase=='write':
+    elif phase in ('write','polish'):
         if any(not s.strip() or '<parameter' in s or '</tool_call' in s for s in a.values()):
             raise ValueError('正文或便签无效')
         p['draft']=a
+        if phase=='polish':
+            events.append({**p['decision'],**a})
+            state['pending']={}
     elif a['result'].strip()=='通过':
         events.append({**p['decision'],**p['draft']})
         state['pending']={}
     elif a['result'].strip()=='退修' and a['note'].strip():
         p['revisions']=p.get('revisions',0)+1
         p['fix']=a['note']
-        del p['draft']
-        if p['revisions']>=3:
-            raise ValueError('连续三稿退修，停止扩写')
     else:
         raise ValueError('校对未明确裁决')
     write_state(out,state)
     print(len(events),phase,t.get('rejected',a.get('result','')),flush=True)
 
-def play(out,provider,days,previous=None):
+def play(out,provider,days,previous=None,editor_note=''):
     seed=yaml.safe_load(SEED.read_text())
     state=dict(seed=seed,model=MODEL,turns=[],events=[],pending={})
     if previous:
@@ -111,6 +130,13 @@ def play(out,provider,days,previous=None):
             raise ValueError('存档不适用')
         check_events(state)
         state['parent']=previous.parent.name
+        if editor_note:
+            if not state['pending'].get('fix') or state['turns'][-2]['phase']!='write':
+                raise ValueError('没有可修的旧稿')
+            state.setdefault('notes',{})[str(len(state['turns']))]=editor_note
+            draft=json.loads(json.loads(state['turns'][-2]['raw'])['function']['arguments'])
+            state['pending']['draft']=draft
+            state['pending']['fix']+=' '+editor_note
     out.mkdir(parents=True,exist_ok=False)
     state.update(status='running',options=provider.request_options(),commit=subprocess.check_output(
         ['git','rev-parse','HEAD'],cwd=ROOT,text=True).strip())
@@ -140,6 +166,7 @@ def main():
     parser=argparse.ArgumentParser()
     parser.add_argument('--days',type=int,required=True,choices=range(1,57))
     parser.add_argument('--resume',type=Path)
+    parser.add_argument('--editor-note',default='')
     args=parser.parse_args()
     gates()
     pilot_seed_gate(SEED)
@@ -149,7 +176,7 @@ def main():
     out=HOME/f'agent-{time.strftime("%Y%m%dT%H%M%S")}-{os.getpid()}-{uuid.uuid4().hex[:8]}-crossing'
     print(out,flush=True)
     try:
-        play(out,provider,args.days,args.resume)
+        play(out,provider,args.days,args.resume,args.editor_note)
     finally:
         for action in ('pack','check'):
             subprocess.run([sys.executable,'scripts/pack_trajectory.py',action],cwd=ROOT,check=True)

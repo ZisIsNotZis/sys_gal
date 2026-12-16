@@ -74,3 +74,18 @@ class CrossingTests(unittest.TestCase):
             check_events(state)
             state['events'][0]['place']='北岸'
             self.assertRaises(ValueError,check_events,state)
+
+    def test_revision_does_not_resubmit_a_choice(self):
+        class Edit(Fake):
+            def decide(self,req,tools):
+                phase=tools[0]['function']['name']
+                if phase=='review':
+                    return Decision(phase,dict(result='退修',note='信尚未到'))
+                if phase=='polish':
+                    return Decision(phase,dict(scene='改后',record='记录',title='标题'))
+                return super().decide(req,tools)
+        with tempfile.TemporaryDirectory() as root:
+            state=play(Path(root)/'book',Edit(),1)
+            self.assertEqual(state['events'][0]['scene'],'改后')
+            self.assertEqual(state['events'][0]['letter'],'纸笺')
+            self.assertEqual([t['phase'] for t in state['turns']],['choose','write','review','polish'])
