@@ -29,6 +29,17 @@ class PrivateRecollectionTests(unittest.TestCase):
     def recall(self, query, actor="jia"):
         return submit(self.world, self.log, actor, "recall", {"query": query})
 
+    def test_opening_is_searchable_only_by_its_owner(self):
+        seed = Path(__file__).resolve().parents[1] / "experiments" / "courtyard_leak.yml"
+        self.world = load(seed)
+        first = self.recall("答应", "chen_mo").texts
+        self.assertIn("另一处还在滴水", first[0])
+        self.assertIn("开局经历", first[0])
+        self.assertIn(str(self.world.date), first[0])
+        self.assertEqual(first, self.recall("答应", "chen_mo").texts)
+        for other in ("chen_mother", "tang_xiaolan"):
+            self.assertIn("没有匹配", self.recall("滴水", other).texts[0])
+
     def test_own_old_perception_is_retrieved_with_original_time(self):
         self.world.memory["jia"].append([1171, "乙说：明早我会回来核对。"])
         for i in range(10):

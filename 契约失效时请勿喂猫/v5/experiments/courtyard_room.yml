@@ -1,0 +1,63 @@
+story: campus-courtyard-local-pilot
+date: 2026-03-18
+start_clock: 1080
+places:
+  - id: courtyard_gate
+    name: 院门口
+    prose: 门廊外的一段空地
+    state: {scene_boundary: true}
+  - id: courtyard_porch
+    name: 门廊
+    parent: courtyard_gate
+    prose: 一段有顶的门廊
+  - id: courtyard_room
+    name: 屋里
+    parent: courtyard_porch
+    prose: 门廊里侧的一间小屋，门开着
+  - id: chen_mo_offstage
+    name: 场景外
+    state: {private_to: chen_mo, offstage_for: chen_mo}
+  - id: chen_mother_offstage
+    name: 场景外
+    state: {private_to: chen_mother, offstage_for: chen_mother}
+  - id: tang_xiaolan_offstage
+    name: 场景外
+    state: {private_to: tang_xiaolan, offstage_for: tang_xiaolan}
+people:
+  - id: chen_mo
+    name: 陈默
+    parent: courtyard_porch
+    prose: 年轻人，日常衣着
+    identity: 你是陈默。白天你答应帮人补好两处漏雨的地方，收工前一处已经干了，另一处还在滴水。你还没把没做成的部分告诉母亲。你怕承认自己答应早了，也怕她担心，平时常用一句都好带过。你认识唐小岚，但不知道她此刻想不想谈话，也不知道她自己的心事。
+    knows: [chen_mother, tang_xiaolan, courtyard_gate, courtyard_porch, daytime_help]
+    state: {offstage_place: chen_mo_offstage}
+  - id: chen_mother
+    name: 陈默妈
+    parent: courtyard_porch
+    prose: 中年妇人，日常衣着
+    identity: 你是陈默的母亲。你知道他白天帮人办事，不知道具体做得怎样。你关心他有没有吃，也希望他把做不到的事早一点说清，不想只听一句都好。你手里的这份饼干原留作自己的回程食物。旁边的年轻女子你还不认识，她和儿子怎样相处你不知道。
+    knows: [chen_mo, courtyard_gate, courtyard_porch, daytime_help]
+    state: {offstage_place: chen_mother_offstage}
+  - id: tang_xiaolan
+    name: 唐小岚
+    parent: courtyard_gate
+    prose: 年轻女子，日常衣着
+    identity: 你是唐小岚，你认识陈默。你希望不靠讲消息也有人肯和你一起待着，又怕自己再把别人的私事当成话题。你不知道陈默白天做了什么，也不认识眼前那位中年妇人。手里的这份茶是你个人买的。别人愿不愿意与你待在一起，你还不知道。
+    knows: [chen_mo, courtyard_gate, courtyard_porch]
+    state: {offstage_place: tang_xiaolan_offstage}
+objects:
+  - id: daytime_help
+    name: 白天的帮忙
+    kind: concept
+    prose: 白天已经发生过的一次帮忙，具体经过来自各人自己的经历
+  - id: wrapped_biscuits
+    name: 封装饼干
+    parent: chen_mother
+    prose: 一包饼干
+    state: {portable: true, consumable: true}
+  - id: personal_tea
+    name: 一份茶
+    parent: tang_xiaolan
+    prose: 一份常温茶
+    state: {portable: true, consumable: true}
+schedule: []

@@ -95,6 +95,18 @@ class CourtyardPilotTests(unittest.TestCase):
                 with self.subTest(mutation=mutation), self.assertRaises(ValueError):
                     pilot.pilot_seed_gate(path)
 
+    def test_room_only_adds_a_place_and_allows_a_real_return(self):
+        room = yaml.safe_load(pilot.ROOM_SEED.read_text(encoding='utf8'))
+        room['places'].remove(next(p for p in room['places'] if p['id'] == 'courtyard_room'))
+        self.assertEqual(room, yaml.safe_load(pilot.DETAILED_SEED.read_text(encoding='utf8')))
+        world = pilot.pilot_seed_gate(pilot.ROOM_SEED)
+        log = EventLog()
+        for name, expected in [('屋里', 'courtyard_room'), ('门廊', 'courtyard_porch')]:
+            result = submit(world, log, 'chen_mother', 'move', {'target': name})
+            self.assertTrue(result.ok, result.reason)
+            self.assertEqual(world.place_of('chen_mother'), expected)
+        self.assertEqual(world.place_of('chen_mo'), 'courtyard_porch')
+
     def test_detail_is_known_only_by_the_person_who_went(self):
         from engine.prompt import system_prompt, turn_message
         initial = yaml.safe_load(pilot.DEFAULT_SEED.read_text(encoding='utf8'))

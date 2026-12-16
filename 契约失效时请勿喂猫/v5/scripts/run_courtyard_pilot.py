@@ -31,6 +31,7 @@ from stories.agent_loop import play
 
 DEFAULT_SEED = ROOT / 'experiments' / 'courtyard_pilot.yml'
 DETAILED_SEED = DEFAULT_SEED.with_name('courtyard_leak.yml')
+ROOM_SEED = DEFAULT_SEED.with_name('courtyard_room.yml')
 ORDER = ('chen_mo', 'chen_mother', 'tang_xiaolan')
 TITLE = '校园门廊：半小时私人选择试点（独立初始条件）'
 UNTIL = 1110
@@ -150,6 +151,7 @@ def main(argv=None):
     parser.add_argument('--check-only', action='store_true', help='run every offline gate without calling a provider')
     parser.add_argument('--thinking', choices=('none',), default='none')
     parser.add_argument('--detail', action='store_true', help='only Chen knows which repair failed')
+    parser.add_argument('--room', action='store_true', help='use detailed condition with an accessible room')
     parser.add_argument('--turns', type=int, default=None, help='cumulative per-actor ceiling: initial <=12, resume <=24')
     parser.add_argument('--resume', type=Path, help='sealed pilot run.json; restore full shared-loop checkpoint')
     parser.add_argument('--until', type=int, default=None, help='world minute, resume window ends no later than 1140 (19:00)')
@@ -163,7 +165,7 @@ def main(argv=None):
     # No provider construction occurs until BOTH the original four gates and
     # the additional experimental-seed checks have completed.
     gates()
-    seed_path = DETAILED_SEED if args.detail else DEFAULT_SEED
+    seed_path = ROOM_SEED if args.room else DETAILED_SEED if args.detail else DEFAULT_SEED
     pilot_seed_gate(seed_path)
     source = resume_gate(args.resume, args.turns, until, seed_path) if args.resume else None
     if args.check_only:
@@ -179,7 +181,7 @@ def main(argv=None):
             source_hash.update(path.read_bytes())
     commit = subprocess.run(['git', 'rev-parse', 'HEAD'], cwd=ROOT, capture_output=True,
                             text=True, check=True).stdout.strip()
-    provenance = {'background_detail': args.detail, 'experiment': 'campus-courtyard-local-pilot', 'condition': 'causal_continuation' if args.resume else 'independent_initial_state',
+    provenance = {'background_detail': args.detail or args.room, 'room': args.room, 'experiment': 'campus-courtyard-local-pilot', 'condition': 'causal_continuation' if args.resume else 'independent_initial_state',
                   'not_a_new_world': True, 'not_a_continuation_or_twelve_day_acceptance': not bool(args.resume),
                   'not_twelve_day_acceptance': True,
                   'code_commit': commit, 'code_sha256': source_hash.hexdigest(),
