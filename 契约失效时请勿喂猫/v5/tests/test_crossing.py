@@ -104,3 +104,10 @@ class CrossingTests(unittest.TestCase):
             self.assertEqual(len(state['events']),1)
             self.assertIn('rejected',state['turns'][1])
             self.assertNotIn('旧稿</parameter',str(state['turns'][2]))
+
+    def test_review_echo_only_if_exact_and_complete(self):
+        from scripts.run_crossing import read_verdict,dump
+        row='<tool_call><function=review><parameter=result>退修</parameter><parameter=note>尚未开船</parameter></function></tool_call>'
+        self.assertEqual(read_verdict(dump({'content':row+'\n'+row}))['note'],'尚未开船')
+        for bad in (row[:-1],row+row.replace('退修','通过'),row.replace('review','choose')):
+            self.assertRaises(ValueError,read_verdict,dump({'content':bad}))

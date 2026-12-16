@@ -13,7 +13,7 @@ ROOT=Path(__file__).resolve().parents[1]
 sys.path.insert(0,str(ROOT))
 from scripts.run_tide import SEED, dump, yaml, pilot_seed_gate, gates
 from scripts.tide_world import day, view, options, resolve, last_frame, NAMES
-from engine.agent import MODEL, ChatProvider
+from engine.agent import MODEL, ChatProvider, Decision, ProviderReadinessError
 
 HOME=ROOT/'stories/_crossing/runs'
 FIELDS={
@@ -93,6 +93,26 @@ def defect(a,actor):
     return ''
 
 
+def read_verdict(raw):
+    """Only recover an exact, complete review (the backend may echo it twice)."""
+    text=json.loads(raw).get('content') or ''
+    rows=text.strip().split('</tool_call>')
+    if rows.pop() or len(rows) not in (1,2) or len(set(x.strip() for x in rows))!=1:
+        raise ValueError('校对格式损坏')
+    match=re.fullmatch(r'<tool_call>\s*<function=review>\s*<parameter=result>\s*(通过|退修)\s*</parameter>\s*<parameter=note>\s*([^<>]*)</parameter>\s*</function>',rows[0].strip())
+    if not match:
+        raise ValueError('非校对回执')
+    return {'result':match[1],'note':match[2].strip()}
+
+
+def recover_verdict(p,turn):
+    verdict=read_verdict(turn['raw'])
+    if verdict['result']!='退修' or not verdict['note']:
+        raise ValueError('旧失败档仅接受明确退修意见')
+    p['fix']=verdict['note']
+    turn['recovered_review']=verdict
+
+
 def advance(state,provider,out):
     events=state['events']
     p=state['pending']
@@ -104,7 +124,18 @@ def advance(state,provider,out):
     t=dict(day=day(len(events)),edition=3,phase=phase,request_messages=messages,tools=tools)
     state['turns'].append(t)
     try:
-        reply=provider.decide(messages,tools)
+        try:
+            reply=provider.decide(messages,tools)
+        except ProviderReadinessError as exc:
+            if phase!='review' or not exc.raw:
+                raise
+            try:
+                verdict=read_verdict(exc.raw)
+            except (ValueError,AttributeError):
+                raise exc
+            t['review_envelope']=exc.raw
+            reply=Decision('review',verdict,dump({'function':{'name':'review','arguments':dump(verdict)}}),
+                           exc.latency,exc.usage)
     except Exception as exc:
         t.update(error=type(exc).__name__,raw=getattr(exc,'raw',''),usage=getattr(exc,'usage',{}))
         state['status']='provider_failed'
@@ -153,6 +184,9 @@ def play(out,provider,days,previous=None,editor_note=''):
             raise ValueError('存档不适用')
         check_events(state)
         state['parent']=previous.parent.name
+        last=state['turns'][-1]
+        if last.get('error')=='ProviderReadinessError' and last['phase']=='review':
+            recover_verdict(state['pending'],last)
         if editor_note:
             if not state['pending'].get('fix') or state['turns'][-2]['phase']!='write':
                 raise ValueError('没有可修的旧稿')
