@@ -112,8 +112,27 @@ def generate():
         (5,'乙没能把钥匙放在桌上。这里的桌子只写在布景里。'),7,(8,'乙放下钥匙。'),(9,'丙拿起钥匙。'),10,11,(12,'丙又把钥匙放下。')])
     b = right.render([(1,'甲开了锁。'),(2,'乙拉开抽屉。'),(4,'甲读借条。「今借到现金一千元，三个月内归还。甲」'),
         (5,'乙读了一遍。'),(6,'丙也读了一遍。'),7,8,(9,'丙盯着纸上的两笔字。'),10,12])
+    vague, leak = (Scene(k) for k in ('ae4c5dcc', 'b0fa58c6'))
+    mistaken = vague.render([
+        2, (3, '唐小岚从院门口走过来。'), 4, 5, 6, 8, 9,
+        (12, '母亲把饼干交给陈默。'), 13, 17, 18, 19, 21, 22, 23, 24,
+        (26, '陈默吃完了饼干。'), 28])
+    tomorrow = leak.render([
+        1, 2, 3, 4, 5, (6, '唐小岚走进门廊。'), 7, 8, (9, '陈默拿了饼干。'),
+        10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20,
+        (21, '唐小岚向陈默许诺明早同行。'), 22, (23, '陈默把饼干交给唐小岚。'),
+        24, (25, '母亲想进屋，没有走成。'), 29])
+    room = Scene('3c6a35ca')
+    visit = room.render([
+        1, 2, (3, '唐小岚走进门廊。'), 4, 5, 6, 7, 8, 9,
+        (10, '唐小岚先进了屋。'), 11, (12, '陈默走到院门口。'),
+        (13, '陈默离开了她们的视野。'), (15, '母亲也走进了屋。'), 16,
+        (17, '唐小岚低声告诉母亲自己的名字。'), (18, '陈默回到院门口。'),
+        (19, '他走过门廊。'), (20, '他进了屋。'), 21, 22])
     template = Path(__file__).with_name('scenes.html').read_text(encoding='utf-8')
-    for name, text in {'porch':p,'parcel':q,'left':a,'right':b,'porch_pack':porch.source,
+    for name, text in {'visit':visit, 'room_pack':room.source,
+                       'mistaken':mistaken, 'tomorrow':tomorrow,
+                       'vague_pack':vague.source, 'leak_pack':leak.source, 'porch':p,'parcel':q,'left':a,'right':b,'porch_pack':porch.source,
                        'parcel_pack':parcel.source,'left_pack':left.source,'right_pack':right.source}.items():
         template = template.replace('{{'+name+'}}',text)
     return template

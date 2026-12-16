@@ -41,6 +41,22 @@ class DirectDialogueMemoryTests(unittest.TestCase):
         self.assertTrue(r.ok,r.reason)
         return r
 
+    def test_own_undirected_words_survive_movement_without_assigning_listeners(self):
+        for i in range(5):
+            result = submit(self.w, self.log, 'a', 'speak', {'text': f'旧话第{i}句'})
+            self.assertTrue(result.ok)
+        self.assertNotIn('own_speech', block(self.w, 'a', log=self.log))
+        self.speak(text='只告诉一个人')
+        for i in range(8):
+            self.w.memory['a'].append([100+i, '走过一处地方'])
+        restored = EventLog.from_json(self.log.to_json())
+        ctx = block(self.w, 'a', log=restored)
+        self.assertEqual(len(ctx['own_speech']), 4)
+        self.assertNotIn('旧话第0句', render_block(ctx))
+        self.assertIn('旧话第1句', render_block(ctx))
+        self.assertNotIn('只告诉一个人', str(ctx['own_speech']))
+        self.assertNotIn('own_speech', block(self.w, 'b', log=restored))
+
     def test_private_sender_receiver_keep_original_but_unhearing_witness_does_not(self):
         r=self.speak()
         self.assertIs(r.event.note['dialogue'],True)

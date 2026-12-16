@@ -215,6 +215,23 @@ def direct_dialogues(world: World, log: EventLog, actor: str, limit: int = 48) -
     return [text for event_rows in (rows[-limit:] if limit > 0 else []) for text in event_rows]
 
 
+def own_public_speech(world: World, log: EventLog, actor: str) -> list[str]:
+    """Last four undirected utterances, without assuming anyone heard them."""
+    rows = []
+    for event in reversed(log.events):
+        if (event.kind != "intent" or event.actor != actor or event.what != "speak"
+                or event.note.get("dialogue") or event.note.get("attention")):
+            continue
+        for atom in event.atoms:
+            if (atom.get("op") == "remember" and atom.get("e") == actor
+                    and isinstance(atom.get("v"), str) and type(atom.get("at")) is int):
+                rows.append(f"{clock_label(atom['at'], world.date)} {atom['v']}")
+                break
+        if len(rows) == 4:
+            break
+    return rows[::-1]
+
+
 def block(world: World, actor: str, n_recent: int = 6,
           log: EventLog | None = None) -> dict[str, Any]:
     """一次回合开始时的完整上下文，用于记录与审计。"""
@@ -233,6 +250,9 @@ def block(world: World, actor: str, n_recent: int = 6,
         removed = observed_removals(world, log, actor)
         if removed:
             ctx['observed_removals'] = removed
+        spoken = [row for row in own_public_speech(world, log, actor) if row not in ctx["recent"]]
+        if spoken:
+            ctx["own_speech"] = spoken
         dialogue = direct_dialogues(world, log, actor)
         if dialogue:
             ctx["direct_dialogue"] = dialogue
@@ -262,6 +282,9 @@ def render_block(ctx: dict[str, Any]) -> str:
     if ctx.get("action_receipts"):
         lines.append("【本人做过的动作回执（当时结果，不代表当前状态或事项结清）】"
                      + " / ".join(ctx["action_receipts"]))
+    if ctx.get("own_speech"):
+        lines.append("【你之前说过的话（不代表别人听见了，也不代表事情已经办好）】"
+                     + " / ".join(ctx["own_speech"]))
     if ctx.get("direct_dialogue"):
         lines.append("【本人实际参与的定向对话（当时发言，不等于事实或如今立场）】"
                      + " / ".join(ctx["direct_dialogue"]))
