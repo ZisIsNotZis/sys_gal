@@ -41,8 +41,11 @@ def dump(x):
 def stamp(seed, i):
     return (dt.date.fromisoformat(seed['date'])+dt.timedelta(days=i//2)).isoformat()
 
-def messages(seed, events, version=2):
-    if version==2 and len(events)>=2:
+def messages(seed, events, version=3):
+    if version>=3 and len(events)>=28:
+        from scripts.tide_calendar import later
+        return later(seed,events,stamp)
+    if version>=2 and len(events)>=2:
         from scripts.tide_calendar import prompt
         return prompt(seed,events,stamp)
     i=len(events)
@@ -89,7 +92,7 @@ def save(out, state):
         tmp.replace(out/name)
 
 def run(seed, provider, out, limit, previous=None):
-    state={'version':2,'seed':seed,'status':'running','model':MODEL,'events':[],'turns':[],
+    state={'version':3,'seed':seed,'status':'running','model':MODEL,'events':[],'turns':[],
            'source':hashlib.sha256(Path(__file__).read_bytes()).hexdigest(),
            'commit':subprocess.check_output(['git','rev-parse','HEAD'],cwd=ROOT,text=True).strip()}
     if previous:
