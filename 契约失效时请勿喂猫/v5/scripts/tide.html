@@ -1,0 +1,48 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>渡船不载客 · 两岸来信</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#faf7ee;color:#1d3437;font:18px/1.95 'Noto Serif CJK SC','Songti SC',serif}
+main,footer,nav,header div{max-width:42rem;margin:auto;padding:0 5vw;box-sizing:content-box}
+header{background:#143d4a;color:#fffaee;padding:2em 0 0;overflow:hidden}header svg{display:block;width:100%;height:95px}
+h1{font-size:clamp(2rem,8vw,4.3rem);letter-spacing:.06em;margin:.25em 0}h2{font-size:1.65rem;margin:0 0 1em}
+small,nav,footer,button,select,summary{font:15px/1.7 system-ui,sans-serif}small{color:#a04d32}header small,header a{color:#f4d7ac}
+nav,footer{display:flex;align-items:center;justify-content:space-between;gap:.5em;padding-block:1em}
+nav{position:sticky;top:0;background:#faf7eef7;border-bottom:1px solid #c7d6ce}
+button,select{background:#e4eee7;border:0;padding:.55em .85em;color:#143d4a;border-radius:4px;cursor:pointer}
+button:disabled{opacity:.4}section{padding-top:2.5em}aside{white-space:pre-wrap;padding:1.3em 1.5em;background:#f4e8cd;border-left:4px solid #c75e3d;box-shadow:1px 3px 0 #eadcbf}
+aside b{font-size:.85em;color:#974a2b}a{color:#185852}details{padding:1em 0}summary{cursor:pointer}footer{margin-bottom:10vh}p{margin:.9em 0}
+@media(max-width:420px){button,select{font-size:14px;padding:.5em}body{font-size:17px}}
+</style>
+<header><div><small>双视角实验稿　/　<a href="../index.html">返回项目看板</a></small>
+<h1>渡船不载客</h1>六年前，他们本来要一起去学电影。<br>这个夏天，船还在开，只肯捎一张纸。</div>
+<svg viewBox="0 0 900 95" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><circle cx="600" cy="60" r="44" fill="#f5a272"/><path d="M0 69Q200 53 460 70T900 66V95H0" fill="#538b8a"/><path fill="#ece1c5" d="M405 51h94l-15 19h-57zM441 35h35v13h-35zM459 17h3v18h-3z"/><path fill="#faf7ee" d="M0 85Q230 72 452 84T900 83V95H0"/></svg></header>
+<nav><button id="prev">← 前一天</button><select aria-label="阅读日期" id="days">{{links}}</select><button id="next">后一天 →</button></nav>
+<main><details><summary>创作说明 · {{days}} 天，去除完全重复行后 {{count}} 个汉字</summary>
+<p>这是未经润色的实验稿。人物背景、两岸规则与日期由编者设定，两个独立的模型会话各自创作本岸戏份和纸笺，配角也由当场作者扮演。设计上只有纸笺跨岸。实际有三次信件混入私有记录，也有角色自行写出跨海会面。阅读版标出损坏信件，保留剧情矛盾。场景按时间并排，无手写补戏。第三周开头有一次分岸事实校对。日期选择会记在网址中。</p>
+<a download href="../契约失效时请勿喂猫/v5/runs/{{pack}}">下载完整模型记录</a></details>
+<details><summary>带着问题选读 · 含剧透</summary>
+<p><a href="#1">灯塔的底座</a>　于夏拿什么垫住灯塔？对面也有一张没写的纸。</p>
+<p><a href="#6">那件毛衣</a>　今天于夏买了毛衣。翻到第二天，看她还记不记得。</p>
+<p><a href="#15">不该来的人</a>　船不载客，于夏笔下却出现了陆川。换到陆川的视角，他知道这件事吗？</p>
+<p><a href="#34">请你听噪音</a>　于夏把贝壳和布条做成一件给陆川的礼物。两人对那一天的叙述能否拼在一起？</p>
+<p><a href="#56">最后一班</a>　两个人说起同一个晚上。读完再看他们各自身处哪一岸。</p>
+</details>
+{{pages}}</main>
+<footer><a href="../index.html">项目看板</a><button id="more">接着读 →</button></footer>
+<script>
+const pages=[...document.querySelectorAll('article')],sel=document.querySelector('select')
+function display(){
+ const day=Math.max(0,Math.min(pages.length-1,parseInt(location.hash.slice(1),10)-1||0))
+ pages.forEach((p,i)=>p.hidden=i!==day)
+ sel.selectedIndex=day
+ document.querySelector('#prev').disabled=!day
+ document.querySelector('#next').disabled=day===pages.length-1
+ document.querySelector('#more').hidden=day===pages.length-1
+ if(location.hash)window.scrollTo(0,document.querySelector('header').offsetHeight)
+}
+sel.onchange=()=>location.hash=sel.selectedIndex+1
+document.querySelector('#prev').onclick=()=>location.hash=sel.selectedIndex
+document.querySelector('#more').onclick=document.querySelector('#next').onclick=()=>location.hash=sel.selectedIndex+2
+window.onhashchange=display
+display()
+</script></html>
