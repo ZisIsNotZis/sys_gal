@@ -59,6 +59,12 @@ def messages(seed, events):
                 ' 这是八周故事的第'+str(i//14+1)+'周。')
     if i>=108:
         rows.append('故事即将收束。这是你最后两场之一。最后一班纸笺在8月30日，不续写通航后的事。')
+    if i>=2:
+        rows.append('时段限制：只写今天'+('清早至上午十点' if i%2==0 else '中午十二点至下午三点')+
+                    '的本地现场，结束在寄信截止之前。不是每天都得去码头。不要连续用相同道具、动作、金额、跑腿或者纸张的特写做戏。'
+                    '场景里不要复印纸笺原文。样片可能有不同冲印副本，不能据此断言另一岸有什么。'
+                    '身份资料写的是7月6日以前的状况，若和后来的经历冲突，以后来的为准。'
+                    '若收过信，回应可以体现在实际行动里。别把人写成只顾忙工作的机器。')
     return [dict(role='system',content=system),dict(role='user',content='\n'.join(rows))]
 
 def save(out, state):
@@ -87,13 +93,18 @@ def run(seed, provider, out, limit, previous=None):
         prior=json.loads(previous.read_text(encoding='utf8'))
         if prior['seed']!=seed or prior['model']!=MODEL or len(prior['events'])>=limit:
             raise ValueError('恢复条件不符')
-        state.update(events=prior['events'],turns=prior['turns'],parent=previous.parent.name)
+        state.update(events=prior['events'],turns=prior['turns'][:len(prior['events'])],parent=previous.parent.name)
+        if len(state['turns'])!=len(state['events']):
+            raise ValueError('缺少已执行的回合')
+        for i,(event,turn) in enumerate(zip(state['events'],state['turns'])):
+            if turn['request_messages']!=messages(seed,state['events'][:i]):
+                raise ValueError('已完成回合的历史发生变化')
     out.mkdir(parents=True,exist_ok=False)
     events=state['events']
     save(out,state)
     for i in range(len(events),limit):
         req=messages(seed,events)
-        t=dict(date=stamp(seed,i),actor=seed['people'][i%2]['name'],request_messages=req)
+        t=dict(options=provider.request_options() if isinstance(provider,ChatProvider) else {},date=stamp(seed,i),actor=seed['people'][i%2]['name'],request_messages=req)
         state['turns'].append(t)
         try:
             decision=provider.decide(req,TOOLS)
@@ -102,7 +113,8 @@ def run(seed, provider, out, limit, previous=None):
             if not a['scene'].strip() or not a['record'].strip():
                 raise ValueError('空场景或空记录')
         except Exception as exc:
-            t.update(error=type(exc).__name__,raw=t.get('raw',getattr(exc,'raw','')))
+            t.update(error=type(exc).__name__,raw=t.get('raw',getattr(exc,'raw','')),
+                     usage=getattr(exc,'usage',{}),metadata=getattr(exc,'metadata',{}))
             state['status']='provider_failed'
             save(out,state)
             raise
@@ -121,7 +133,8 @@ def main():
     pilot_seed_gate(SEED)
     seed=yaml.safe_load(SEED.read_text())
     provider=ChatProvider.from_env(MODEL)
-    provider.max_tokens=5000
+    provider.max_tokens=12288
+    provider.reasoning_effort="none"
     out=HOME/f'agent-{time.strftime("%Y%m%dT%H%M%S")}-{os.getpid()}-{uuid.uuid4().hex[:8]}-tide'
     print(out,flush=True)
     try:
