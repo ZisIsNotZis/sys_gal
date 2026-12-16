@@ -111,3 +111,12 @@ class CrossingTests(unittest.TestCase):
         self.assertEqual(read_verdict(dump({'content':row+'\n'+row}))['note'],'尚未开船')
         for bad in (row[:-1],row+row.replace('退修','通过'),row.replace('review','choose')):
             self.assertRaises(ValueError,read_verdict,dump({'content':bad}))
+
+class TextToolTests(unittest.TestCase):
+    def test_exact_envelope(self):
+        from scripts.run_crossing import decode_text
+        call='<tool_call><function=choose><parameter=action>甲</parameter><parameter=letter></parameter></function></tool_call>'
+        self.assertEqual(decode_text(json.dumps(dict(content=call)),'choose'),dict(action='甲',letter=''))
+        for bad in (call*2,call[:-1],call.replace('choose','write'),call.replace('letter','action')):
+            with self.assertRaises(ValueError):
+                decode_text(json.dumps(dict(content=bad)),'choose')

@@ -105,6 +105,21 @@ def read_verdict(raw):
     return {'result':match[1],'note':match[2].strip()}
 
 
+def decode_text(raw,phase):
+    obj=json.loads(raw)
+    if not isinstance(obj,dict) or obj.get('tool_calls') or not isinstance(obj.get('content'),str):
+        raise ValueError('非独立文本回执')
+    if phase=='review':
+        return read_verdict(raw)
+    pattern=r'\s*<tool_call>\s*<function='+phase+'>'
+    for field in FIELDS[phase]:
+        pattern+=r'\s*<parameter='+field+r'>([^<>]*)</parameter>'
+    m=re.fullmatch(pattern+r'\s*</function>\s*</tool_call>\s*',obj['content'])
+    if not m:
+        raise ValueError('工具参数不完整或存在歧义')
+    return dict(zip(FIELDS[phase],(v.strip() for v in m.groups())))
+
+
 def recover_verdict(p,turn):
     verdict=read_verdict(turn['raw'])
     if verdict['result']!='退修' or not verdict['note']:
@@ -124,18 +139,32 @@ def advance(state,provider,out):
     t=dict(day=day(len(events)),edition=3,phase=phase,request_messages=messages,tools=tools)
     state['turns'].append(t)
     try:
-        try:
-            reply=provider.decide(messages,tools)
-        except ProviderReadinessError as exc:
-            if phase!='review' or not exc.raw:
-                raise
+        old=state['turns'][-2] if len(state['turns'])>1 else {}
+        envelope=None
+        if (old.get('error')=='ProviderReadinessError' and old['phase']==phase
+                and old['request_messages']==messages and old['tools']==tools):
             try:
-                verdict=read_verdict(exc.raw)
-            except (ValueError,AttributeError):
-                raise exc
-            t['review_envelope']=exc.raw
-            reply=Decision('review',verdict,dump({'function':{'name':'review','arguments':dump(verdict)}}),
-                           exc.latency,exc.usage)
+                args=decode_text(old['raw'],phase)
+            except ValueError:
+                pass
+            else:
+                envelope=old['raw']
+                t['recovered_from']=len(state['turns'])-2
+                latency,usage=0,{}
+        if envelope is None:
+            try:
+                reply=provider.decide(messages,tools)
+            except ProviderReadinessError as exc:
+                if not exc.raw:
+                    raise
+                try:
+                    args=decode_text(exc.raw,phase)
+                except ValueError:
+                    raise exc
+                envelope,latency,usage=exc.raw,exc.latency,exc.usage
+        if envelope:
+            t['tool_envelope']=envelope
+            reply=Decision(phase,args,dump({'function':{'name':phase,'arguments':dump(args)}}),latency,usage)
     except Exception as exc:
         t.update(error=type(exc).__name__,raw=getattr(exc,'raw',''),usage=getattr(exc,'usage',{}))
         state['status']='provider_failed'
